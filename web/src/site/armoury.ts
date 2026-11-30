@@ -8,7 +8,7 @@ import {
 } from '../../../core/armoury';
 import { UPGRADE_LEVELS, WEAPON_NAMES } from '../../../core/config';
 import type { WeaponKind } from '../../../core/types';
-import { armoury, armouryPost, esc, fmt, itemArt, type ArmouryView } from './kit';
+import { armouryState, armouryPost, esc, fmt, itemArt, signInThen, type ArmouryView } from './kit';
 
 type Slot = 'ranked' | 'open';
 const GROUPS: Array<[string, string]> = [['weapon', 'Weapons'], ['gear', 'Gear'], ['supply', 'Supplies']];
@@ -231,7 +231,8 @@ export function mountArmoury(root: HTMLElement): void {
     dirty = true; msg = ''; draw();
   });
 
-  void armoury().then((x) => {
+  void armouryState().then((x) => {
+    if (x === 'expired') { root.innerHTML = '<div class="card" style="max-width:640px"><h3>Sign in again</h3><p>Your sign-in on this device has run out. Sign in to open the armoury.</p><p style="margin-top:16px"><button class="btn" type="button" data-signin>Sign in</button></p></div>'; root.querySelector('[data-signin]')?.addEventListener('click', () => signInThen(() => location.reload())); return; }
     if (!x) { root.innerHTML = '<p class="muted">The armoury is not reachable right now. Try again in a moment.</p>'; return; }
     take(x); draw();
   });

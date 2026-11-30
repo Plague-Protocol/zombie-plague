@@ -165,10 +165,20 @@ function keepLoadouts(v: ArmouryView): void {
 }
 /** The account's armoury (and the device's copy of its loadouts brought up to date). */
 export async function armoury(): Promise<ArmouryView | null> {
+  const v = await armouryState();
+  return v === 'expired' ? null : v;
+}
+/** Same, but says when the server turned the sign-in away. */
+export async function armouryState(): Promise<ArmouryView | 'expired' | null> {
   if (!account()) return null;
-  const v = await api<ArmouryView>('/armoury');
-  if (v) keepLoadouts(v);
-  return v;
+  try {
+    const r = await fetch(`${apiBase()}/armoury`, { headers: auth(), signal: AbortSignal.timeout(15000) });
+    if (r.status === 401) return 'expired'; // the sign-in the device kept has run out (they last a week)
+    if (!r.ok) return null;
+    const v = (await r.json()) as ArmouryView;
+    keepLoadouts(v);
+    return v;
+  } catch { return null; }
 }
 /** Buy, borrow or save loadouts: the armoury as it is after, or why not. */
 export async function armouryPost(path: 'buy' | 'borrow' | 'return' | 'lend' | 'unlist' | 'loadout' | 'topup', body: unknown): Promise<{ view?: ArmouryView; error?: string }> {
