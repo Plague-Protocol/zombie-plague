@@ -3,6 +3,7 @@
 // this runs, so it is usually ready by the time someone picks a night; the buttons that start it wait for it.
 import './site/site.css';
 import { account, armoury, esc, heartbeat, ICON, isAdmin, shown, signInThen, board } from './site/kit';
+import { plain } from './net/errors';
 import { isMuted, onMute, setMuted } from './seams/mute';
 import { drawPromos, startPromos } from './site/promos';
 import { admin, armouryPage, home, how, notFound, play, profile, ranks, type Ctx, type Page } from './site/pages';
@@ -143,7 +144,7 @@ function armPlay(): void {
   for (const b of app.querySelectorAll<HTMLButtonElement>('[data-play]')) b.disabled = !game;
   for (const l of app.querySelectorAll<HTMLElement>('[data-loading]')) {
     if (game) l.hidden = true;
-    else if (gameErr) { l.className = 'err'; l.textContent = `The game could not load (${gameErr}). Reload the page to try again.`; }
+    else if (gameErr) { l.className = 'err'; l.textContent = 'The game could not load. Reload the page to try again.'; }
     else if (gameSlow && !l.dataset.slow) {
       l.dataset.slow = '1';
       l.innerHTML = '<i></i>Still loading the city&hellip; a slow connection takes a while. <button class="linkish" type="button" data-reload>Reload</button> if it stays stuck.';
@@ -192,7 +193,7 @@ if (location.search.includes('authResult')) {
     const n = document.createElement('div');
     n.className = 'mine';
     n.setAttribute('role', 'status');
-    n.innerHTML = `Google sign-in did not finish: ${esc(e instanceof Error ? e.message.slice(0, 120) : 'try again')}. <button class="linkish" type="button" data-signin>Try again</button>`;
+    n.innerHTML = `Google sign-in did not finish: ${esc(plain(e, 'try again'))}. <button class="linkish" type="button" data-signin>Try again</button>`;
     document.getElementById('page')?.prepend(n);
   });
 }

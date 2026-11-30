@@ -18,6 +18,7 @@ import { makeDecoder } from '../../../core/codec';
 import { ROOM_DT, type ClientMsg, type Eligibility, type OpenRoom, type SeatInfo, type ServerMsg } from '../../../core/protocol';
 import { ROOM_PLAYERS_MAX, ROOM_TASKS, ZOMBIE_HEALTH } from '../../../core/config';
 import { account, signIn, signInSocial, socialAvailable, type Account } from './account';
+import { plain } from './errors';
 
 /** What the page lends this module. */
 export interface Host {
@@ -234,7 +235,7 @@ export function openLobby(host: Host, opts: { join?: string; staked?: string; ac
   /** Run a wallet step, showing what it is waiting for. */
   const chainStep = async (what: string, f: (m: typeof import('./stake'), cfg: import('./stake').StakeConfig) => Promise<void>, symbol?: string) => {
     err = ''; note = what; draw();
-    try { const m = await loadStake(); await f(m, cfgOf(symbol)); } catch (e) { err = e instanceof Error ? e.message.slice(0, 160) : 'The wallet refused.'; }
+    try { const m = await loadStake(); await f(m, cfgOf(symbol)); } catch (e) { err = plain(e, 'The wallet did not go through. Nothing was spent.'); }
     note = ''; draw();
   };
   const name = () => (localStorage.getItem(KEY_NAME) ?? '').slice(0, 20);
@@ -388,13 +389,13 @@ export function openLobby(host: Host, opts: { join?: string; staked?: string; ac
     const signedIn = (a: Account) => { me = a; ws?.close(); ws = null; if (stacks.length) void checkElig(); if (invite) { const code = invite; connect(() => send({ t: 'join', code })); } void import('../site/kit').then((k) => k.armoury()).then((x) => { if (x) zpHave = x.cash; draw(); }); draw(); };
     if ((window as unknown as { ethereum?: unknown }).ethereum) {
       const si = btn('Sign in with wallet');
-      si.onclick = async () => { si.disabled = true; try { signedIn(await signIn(httpUrl(url))); } catch (e) { err = e instanceof Error ? e.message : 'Sign-in failed.'; draw(); } };
+      si.onclick = async () => { si.disabled = true; try { signedIn(await signIn(httpUrl(url))); } catch (e) { err = plain(e, 'Sign-in did not work. Try again.'); draw(); } };
       c.append(si);
     }
     if (socialAvailable()) {
       for (const how of ['google', 'passkey'] as const) {
         const b = btn(how === 'google' ? 'Sign in with Google' : 'Sign in with a passkey', true);
-        b.onclick = async () => { b.disabled = true; try { signedIn(await signInSocial(httpUrl(url), how)); } catch (e) { err = e instanceof Error ? e.message : 'Sign-in failed.'; draw(); } };
+        b.onclick = async () => { b.disabled = true; try { signedIn(await signInSocial(httpUrl(url), how)); } catch (e) { err = plain(e, 'Sign-in did not work. Try again.'); draw(); } };
         c.append(b);
       }
     }

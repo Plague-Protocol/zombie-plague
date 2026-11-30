@@ -9,6 +9,7 @@ import {
 import { UPGRADE_LEVELS, WEAPON_NAMES } from '../../../core/config';
 import type { WeaponKind } from '../../../core/types';
 import { armoury, armouryPost, esc, fmt, itemArt, type ArmouryView } from './kit';
+import { plain } from '../net/errors';
 
 type Slot = 'ranked' | 'open';
 const GROUPS: Array<[string, string]> = [['weapon', 'Weapons'], ['gear', 'Gear'], ['supply', 'Supplies']];
@@ -179,7 +180,7 @@ export function mountArmoury(root: HTMLElement): void {
       try { localStorage.setItem(PENDING, tx); } catch { /* counted now or never shown */ }
       msg = 'Paid. Counting it…'; draw();
       await count(tx);
-    } catch (e) { err = e instanceof Error ? e.message.slice(0, 160) : 'The wallet refused.'; msg = ''; }
+    } catch (e) { err = plain(e, 'The payment did not go through. Nothing was spent.'); msg = ''; }
     busy = false; draw();
   }
 

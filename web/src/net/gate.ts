@@ -1,4 +1,5 @@
 // The guest's allowance runs out: the game waits behind this until the player signs in. Loaded only then.
+import { plain } from './errors';
 import { apiBase, signIn, signInSocial, socialAvailable } from './account';
 
 const CSS = `
@@ -33,7 +34,7 @@ export function showGate(done: () => void, opts: { title?: string; text?: string
       for (const x of root.querySelectorAll('button')) (x as HTMLButtonElement).disabled = true;
       err.textContent = '';
       try { await how(); root.remove(); done(); }
-      catch (e) { err.textContent = e instanceof Error ? e.message.slice(0, 140) : 'Sign-in failed.'; for (const x of root.querySelectorAll('button')) (x as HTMLButtonElement).disabled = false; }
+      catch (e) { err.textContent = plain(e, 'Sign-in did not work. Try again.'); for (const x of root.querySelectorAll('button')) (x as HTMLButtonElement).disabled = false; }
     };
     root.append(b);
   };
