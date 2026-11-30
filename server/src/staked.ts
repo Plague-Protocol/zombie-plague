@@ -6,6 +6,7 @@ import type { Chain } from './chain.ts';
 import type { Eligibility } from '../../core/protocol.ts';
 import { Hub, type Conn, type RoundResult } from './rooms.ts';
 import type { Store } from './store.ts';
+import { part } from './log.ts';
 
 export interface StakedOptions {
   /** One contract per stake token, by its symbol (USDm, USDT). */
@@ -53,7 +54,7 @@ export class Staked {
     this.o = { minAgeMs: DEFAULTS.minAgeMs, minOkRuns: DEFAULTS.minOkRuns, failedDays: DEFAULTS.failedDays, now: Date.now, ...o };
   }
 
-  private say(m: string): void { (this.o.log ?? console.log)(`[staked] ${m}`); }
+  private say(m: string): void { (this.o.log ?? ((x: string) => part('staked').info(x)))(m); }
 
   /** May this account take a seat in a staked room (asked before any money moves, and again when they sit)? */
   async check(accountId: string | null): Promise<Eligibility> {
