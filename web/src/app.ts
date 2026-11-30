@@ -186,6 +186,16 @@ app.addEventListener('submit', (e) => {
 window.addEventListener('popstate', render);
 
 render();
+// back from Google (see net/social.ts): finish the sign-in the page was sent away to do
+if (location.search.includes('authResult')) {
+  void import('./net/account').then((m) => m.finishSocial(m.apiBase())).then((a) => { if (a) ctx.refresh(); }).catch((e: unknown) => {
+    const n = document.createElement('div');
+    n.className = 'mine';
+    n.setAttribute('role', 'status');
+    n.innerHTML = `Google sign-in did not finish: ${esc(e instanceof Error ? e.message.slice(0, 120) : 'try again')}. <button class="linkish" type="button" data-signin>Try again</button>`;
+    document.getElementById('page')?.prepend(n);
+  });
+}
 startPromos(() => app.querySelector<HTMLElement>('[data-k=promos]')); // bounties, prizes, deals: under the header on every page
 checkAdmin();
 void armoury(); // the device's copy of your loadouts, for the game to start nights with

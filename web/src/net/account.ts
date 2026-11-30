@@ -47,6 +47,16 @@ export async function signInSocial(api: string, how: 'google' | 'passkey'): Prom
   return proveAddress(api, w.address, w.sign);
 }
 
+/** Back from Google (the page was sent away to sign in and returned): finish the sign-in. null if this was not such a return. */
+export async function finishSocial(api: string): Promise<Account | null> {
+  const pending = (() => { try { return sessionStorage.getItem('zp.social'); } catch { return null; } })();
+  if (!pending || !new URLSearchParams(location.search).has('authResult')) return null;
+  try { sessionStorage.removeItem('zp.social'); } catch { /* nothing */ }
+  const { resumeSocial } = await import('./social');
+  const w = await resumeSocial();
+  return proveAddress(api, w.address, w.sign);
+}
+
 /** The server's challenge: it hands over a nonce, the wallet signs the sign-in message holding it, the server checks and gives a token. */
 async function proveAddress(api: string, address: string, sign: (message: string) => Promise<string>): Promise<Account> {
   const n = await post<{ nonce: string }>(api, '/auth/nonce', { address });
