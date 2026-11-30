@@ -91,7 +91,7 @@ export class Hud {
   private crouchBtn = $('btn-crouch');
   private lastInf = -1;
   private lastClock = '';
-  private toastTimer = 0;
+  private toasts = new Map<string, { el: HTMLElement; timer: number }>();
   private hurtTimer = 0;
   private lastTimer = '';
   private lastTask = '';
@@ -146,11 +146,24 @@ export class Hud {
   /** Told how to follow the objective (once on this device). */
   private toldWay = false;
 
-  toast(text: string, ms = 1800): void {
-    this.toastEl.textContent = text;
-    this.toastEl.classList.add('on');
-    clearTimeout(this.toastTimer);
-    this.toastTimer = window.setTimeout(() => this.toastEl.classList.remove('on'), ms);
+  /** A short message over the play: a card in a small stack, coloured for what it is (the same words again only renew the card). */
+  toast(text: string, ms = 1800, kind: 'info' | 'danger' | 'warn' | 'good' = 'info'): void {
+    const old = this.toasts.get(text);
+    if (old) { clearTimeout(old.timer); old.el.classList.remove('out'); old.timer = window.setTimeout(() => this.dropToast(text), ms); return; }
+    const el = document.createElement('div');
+    el.className = kind === 'info' ? 'zt' : `zt ${kind}`;
+    el.textContent = text;
+    this.toastEl.appendChild(el);
+    this.toasts.set(text, { el, timer: window.setTimeout(() => this.dropToast(text), ms) });
+    while (this.toasts.size > 3) this.dropToast(this.toasts.keys().next().value as string); // never a wall over the game
+  }
+  private dropToast(text: string): void {
+    const t = this.toasts.get(text);
+    if (!t) return;
+    clearTimeout(t.timer);
+    this.toasts.delete(text);
+    t.el.classList.add('out');
+    window.setTimeout(() => t.el.remove(), 320);
   }
 
   update(s: GameState, view: GameView): void {

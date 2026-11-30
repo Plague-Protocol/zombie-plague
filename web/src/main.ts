@@ -325,7 +325,7 @@ function openTalk(objectiveChanged: boolean): void {
 function advance(): void {
   const bonus = chapterBonus(state);
   begin(fresh((husk) => nextChapter(state, husk), state.chapter + 1), false);
-  if (bonus > 0) hud.toast(`+${bonus} scrap for time to spare`);
+  if (bonus > 0) hud.toast(`+${bonus} scrap for time to spare`, 1800, 'good');
 }
 
 function startPlay(): void {
@@ -349,7 +349,7 @@ function finish(): void {
     replay: rec.log(),
   };
   void noopProgress.saveRun(anonymousSession, result);
-  if (localStorage.getItem('zp.account')) void import('./net/account').then(async (m) => { const up = await m.uploadRun(result); if (up?.score !== undefined) hud.toast(`Score ${up.score.toLocaleString()}${up.bank ? ` · +${up.bank.earned + up.bank.ration} ZP${up.bank.fees ? `, ${up.bank.fees} ZP loan fee` : ''}` : ''}`); else if (up && !up.replayOk && up.reason) hud.toast(`Not counted: ${up.reason}`); for (let c = 0; c < 3; c++) serverSelves.set(c, await m.lastSelfFromServer(c)); });
+  if (localStorage.getItem('zp.account')) void import('./net/account').then(async (m) => { const up = await m.uploadRun(result); if (up?.score !== undefined) hud.toast(`Score ${up.score.toLocaleString()}${up.bank ? ` · +${up.bank.earned + up.bank.ration} ZP${up.bank.fees ? `, ${up.bank.fees} ZP loan fee` : ''}` : ''}`, 4000, 'good'); else if (up && !up.replayOk && up.reason) hud.toast(`Not counted: ${up.reason}`, 4500, 'warn'); for (let c = 0; c < 3; c++) serverSelves.set(c, await m.lastSelfFromServer(c)); });
   // gone down on foot: the film of what gets up, then the ending over that face
   if (GameView.turns(state)) hud.playFilm(() => hud.showEnd(state), () => sound?.turned());
   else hud.showEnd(state);
@@ -389,9 +389,9 @@ function narrate(events: readonly GameEvent[]): void {
       case 'escort-behind': dialogue.say(escortBehind(currentTask(state))); break;
       case 'puzzle-open': { const t = task(e.id); if (t) openPuzzle(t); break; }
       case 'puzzle-wrong': hud.toast('That is not it.'); break;
-      case 'clear-start': hud.toast(`${e.count} of them, and they've seen you. Fight!`); view.shake(0.4); break;
-      case 'flare-lit': hud.toast('The flare is pulling them in. Keep away from it.'); break;
-      case 'horde': hud.toast('They heard that. Here they come!'); view.shake(0.6); break;
+      case 'clear-start': hud.toast(`${e.count} of them, and they've seen you. Fight!`, 1800, 'danger'); view.shake(0.4); break;
+      case 'flare-lit': hud.toast('The flare is pulling them in. Keep away from it.', 1800, 'warn'); break;
+      case 'horde': hud.toast('They heard that. Here they come!', 1800, 'danger'); view.shake(0.6); break;
       case 'task-done': { const t = task(e.id); if (t) convo.push(...doneFor(t, finalChapter(state))); break; }
       case 'tier-up': dialogue.say(tierLines(e.tier)); view.shake(0.5); break;
       case 'safehouse-locked':
@@ -410,21 +410,21 @@ function narrate(events: readonly GameEvent[]): void {
         if (e.reason === 'caught' || e.reason === 'time') rememberSelf(state); // you will be here next time
         break;
       case 'player-hit': hud.hurt(); view.shake(0.4); break;
-      case 'bitten': if (e.seconds > 0.5) { hud.surge(); hud.toast(`Bitten. The infection jumps ${Math.round(e.seconds)} seconds.`); } break;
+      case 'bitten': if (e.seconds > 0.5) { hud.surge(); hud.toast(`Bitten. The infection jumps ${Math.round(e.seconds)} seconds.`, 2400, 'danger'); } break;
       case 'light': hud.toast(e.on ? 'Light on' : 'Light off: they see less of you'); if (!e.on) once('light'); break;
       // the new moves: said plainly the first time each night, briefly after that
       case 'crouch': hud.toast(e.on ? (tell('crouch') ? 'Crouched: slow and quiet, and they have to be much closer to spot you' : 'Crouched') : 'Standing', 3200); break;
       case 'hide': hud.toast(e.on ? (tell('hide') ? 'Hidden. Only the ones that saw you go in will come. Push the stick or press Use to come out' : 'Hidden') : 'Out of hiding', 3200); break;
       case 'climbed': hud.toast(e.up ? (tell('roof') ? 'On the roof. Most of them cannot follow you up, but runners and stalkers climb' : 'On the roof') : 'Back on the street', 3600); break;
-      case 'zombie-climbed': if (e.up) { hud.toast('One is coming over the edge!'); view.shake(0.3); } break;
+      case 'zombie-climbed': if (e.up) { hud.toast('One is coming over the edge!', 1800, 'danger'); view.shake(0.3); } break;
       case 'omen': once('omen'); break;
       case 'halved': once('halved'); break;
-      case 'grabbed': hud.toast('It has your leg! Kill it or drag it with you.'); view.shake(0.3); break;
-      case 'burst': hud.toast('They are coming up out of the ground!'); view.shake(0.5); break;
+      case 'grabbed': hud.toast('It has your leg! Kill it or drag it with you.', 1800, 'danger'); view.shake(0.3); break;
+      case 'burst': hud.toast('They are coming up out of the ground!', 1800, 'danger'); view.shake(0.5); break;
       case 'dormant-wake': view.shake(0.35); once('dormant'); break;
-      case 'scream': hud.toast(e.count > 0 ? `A screamer! ${e.count} more know where you are.` : 'A screamer!'); view.shake(0.5); once('scream'); break;
+      case 'scream': hud.toast(e.count > 0 ? `A screamer! ${e.count} more know where you are.` : 'A screamer!', 1800, 'danger'); view.shake(0.5); once('scream'); break;
       case 'cough':
-        if (e.who) { hud.toast(`${e.who} is coughing.`); once('cough', true); }
+        if (e.who) { hud.toast(`${e.who} is coughing.`, 1800, 'warn'); once('cough', true); }
         else if (!told.has('own-cough')) { told.add('own-cough'); hud.toast('You cough. Anything close heard that.'); }
         break;
       case 'checked': hud.toast(e.bitten ? `${e.name} is bitten. Leave them here (LEAVE), or they turn beside you.` : `${e.name} is clean.`); if (e.bitten) view.shake(0.3); break;

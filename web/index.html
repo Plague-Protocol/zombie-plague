@@ -122,9 +122,21 @@
   #card h2 { margin: 0; font-size: 44px; letter-spacing: .35em; font-weight: 300; text-indent: .35em; }
   #card p { margin: 10px 0 0; font-size: 13px; letter-spacing: .25em; text-transform: uppercase; opacity: .7; }
 
-  #toast { position: fixed; top: 120px; left: 8%; right: 8%; text-align: center; line-height: 1.3; font-weight: 600; pointer-events: none; font-size: 14px;
-    text-shadow: 0 1px 3px #000; opacity: 0; transition: opacity .3s; z-index: 4; }
-  #toast.on { opacity: 1; }
+  /* messages while you play: a short stack of small cards, newest last, a colour and a mark for what kind it is (src/ui/hud.ts) */
+  #toast { position: fixed; top: 120px; left: 50%; transform: translateX(-50%); width: min(92vw, 440px); z-index: 4; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  #toast .zt { --c: #a8c46a; display: flex; align-items: center; gap: 9px; max-width: 100%; padding: 8px 13px 8px 10px; border-radius: 8px;
+    background: rgba(8,12,8,.8); border: 1px solid rgba(255,255,255,.08); border-left: 3px solid var(--c); box-shadow: 0 6px 18px rgba(0,0,0,.45);
+    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); font-size: 14px; font-weight: 600; line-height: 1.3; text-align: left;
+    animation: zt-in .22s ease-out; transition: opacity .3s, transform .3s; }
+  #toast .zt::before { content: 'i'; flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--c); color: #060b06;
+    font: 700 12px/18px system-ui, sans-serif; text-align: center; }
+  #toast .zt.danger { --c: #d94a3a; } #toast .zt.danger::before { content: '!'; }
+  #toast .zt.warn { --c: #e0a030; } #toast .zt.warn::before { content: '!'; }
+  #toast .zt.good { --c: #6b8e23; } #toast .zt.good::before { content: '\2713'; }
+  #toast .zt.out { opacity: 0; transform: translateY(-6px); }
+  @keyframes zt-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { #toast .zt { animation: none; transition: none; } }
   #stick { position: fixed; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; z-index: 4;
     border: 2px solid rgba(255,255,255,.3); background: rgba(255,255,255,.06); display: none; pointer-events: none; }
   #knob { position: absolute; left: 35px; top: 35px; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.5); }
@@ -437,7 +449,7 @@
 </div>
 <div id="arrow"><span id="arrow-icon">&#9650;</span><small id="arrow-dist"></small></div>
 <div id="hold"><div id="hold-bar"></div></div>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <div id="card"><h2 id="card-title"></h2><p id="card-sub"></p></div>
 <div id="subs"><div class="who" id="subs-who"></div><div class="text" id="subs-text"></div></div>
 <div id="tap-catcher"></div>
