@@ -119,10 +119,14 @@ window.addEventListener('zp:expired', () => {
   document.getElementById('page')?.prepend(n);
 });
 
+/** Back from Google and not yet signed in: the pages wait, rather than flash the signed-out version first. */
+let returning = (() => { try { return !!sessionStorage.getItem('zp.social') && location.search.includes('authResult'); } catch { return false; } })();
+
 function render(): void {
   const page = ROUTES[path()] ?? notFound;
   app.innerHTML = shell();
   const main = app.querySelector<HTMLElement>('#page')!;
+  if (returning) { main.innerHTML = '<div class="wrap page"><div class="loading"><i></i>Signing you in&hellip;</div></div>'; return; }
   main.innerHTML = page.html();
   document.title = page === home ? 'Zombie Plague' : `${page.title} · Zombie Plague`;
   drawPromos(app.querySelector<HTMLElement>('[data-k=promos]'));
@@ -188,8 +192,10 @@ window.addEventListener('popstate', render);
 
 render();
 // back from Google (see net/social.ts): finish the sign-in the page was sent away to do
-if (location.search.includes('authResult')) {
-  void import('./net/account').then((m) => m.finishSocial(m.apiBase())).then((a) => { if (a) ctx.refresh(); }).catch((e: unknown) => {
+if (returning) {
+  const done = () => { returning = false; ctx.refresh(); };
+  void import('./net/account').then((m) => m.finishSocial(m.apiBase())).then(done, (e: unknown) => {
+    done();
     const n = document.createElement('div');
     n.className = 'mine';
     n.setAttribute('role', 'status');
