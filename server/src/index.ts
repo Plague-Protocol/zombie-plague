@@ -14,12 +14,11 @@ import { rpcReceipts } from './topup.ts';
 import { MemoryStore, PgStore, type Store } from './store.ts';
 import { attachWs } from './ws.ts';
 import { Presence } from './presence.ts';
-import { log, part } from './log.ts';
 
 const cfg = loadConfig();
 const content = ContentRegistry.fromDir(cfg.CONTENT_DIR);
 const store: Store = cfg.DATABASE_URL ? await PgStore.connect(cfg.DATABASE_URL) : new MemoryStore();
-if (!cfg.DATABASE_URL) log.warn('DATABASE_URL is not set: accounts and runs are kept in memory and lost on restart');
+if (!cfg.DATABASE_URL) console.warn('DATABASE_URL is not set: accounts and runs are kept in memory and lost on restart');
 const auth = new Auth(cfg.JWT_SECRET, makeSignatureChecker(cfg.CELO_RPC));
 const chains: Record<string, ViemChain> = {};
 if (cfg.STAKED) for (const st of cfg.stacks) chains[st.symbol] = new ViemChain({ rpc: cfg.CELO_RPC!, chainId: cfg.CHAIN_ID, rooms: st.rooms, key: cfg.BACKEND_KEY! });
@@ -36,21 +35,21 @@ const zp = new ZpBank(store);
 await zp.recover();
 const hub = new Hub({
   contentVersion: () => content.latest,
-  onZpRefund: (accountId, ref, amount) => { zp.refund(accountId, ref, amount).catch((e) => log.error({ err: e, accountId, ref, amount }, 'zp refund failed')); },
+  onZpRefund: (accountId, ref, amount) => { zp.refund(accountId, ref, amount).catch((e) => console.error('zp refund failed', e)); },
   onRound: (r) => {
     void staked?.onRound(r);
-    if (r.zp) zp.settle(r.zp.uid, r.zp.stake, r.zp.seats).catch((e) => log.error({ err: e }, 'zp settle failed (refunded on the next start)'));
+    if (r.zp) zp.settle(r.zp.uid, r.zp.stake, r.zp.seats).catch((e) => console.error('zp settle failed (refunded on the next start)', e));
     // the rooms leaderboard: each signed-in seat's part in the round
     const rows = r.placements.flatMap((p) => { const id = r.seats[p.seat]?.accountId; return id ? [{ accountId: id, code: r.code, status: p.status, kills: p.kills, escaped: p.status === 'escaped' }] : []; });
-    if (rows.length) store.addRoundSeats(rows).catch((e) => log.error({ err: e, code: r.code }, 'round not recorded'));
+    if (rows.length) store.addRoundSeats(rows).catch((e) => console.error('round not recorded', e));
     // and what they earned: a little for taking part, more for getting out (within the daily cap)
-    for (const x of rows) payForRound(store, x.accountId, `${x.code}:${r.seats.findIndex((s) => s?.accountId === x.accountId)}:${Date.now()}`, x.escaped, new Date()).catch((e) => log.error({ err: e, code: r.code }, 'round not paid'));
+    for (const x of rows) payForRound(store, x.accountId, `${x.code}:${r.seats.findIndex((s) => s?.accountId === x.accountId)}:${Date.now()}`, x.escaped, new Date()).catch((e) => console.error('round not paid', e));
   },
 });
 if (chain) {
   staked = new Staked({ chains, store, hub, minAgeMs: cfg.STAKED_MIN_ACCOUNT_HOURS * 3600e3, minOkRuns: cfg.STAKED_MIN_OK_RUNS });
   const owed = await staked.resume();
-  if (owed) part('staked').info({ owed }, 'resumed unsettled rooms');
+  if (owed) console.log(`[staked] resumed ${owed} unsettled room(s)`);
   staked.start();
   setInterval(() => { void staked!.resume(); }, 60_000).unref();
 }
@@ -66,7 +65,7 @@ if (funds) { void funds.syncAll(); setInterval(() => { void funds.syncAll(); }, 
 registerAdmin(app, { store, auth, hub, staked, chains, funds, topup: topup && { symbol: topup.config.symbol, rate: topup.config.rate, treasury: topup.config.treasury, decimals: topup.config.decimals }, admins: cfg.admins, startedAt: Date.now(), db: cfg.DATABASE_URL ? 'postgres' : 'memory', content: () => content.latest });
 await app.listen({ port: cfg.PORT, host: '0.0.0.0' });
 const closeWs = attachWs(app.server, { hub, auth, store, origins: cfg.origins, staked, zp, presence });
-log.info({ port: cfg.PORT, content: content.latest, db: cfg.DATABASE_URL ? 'postgres' : 'memory' }, 'outbreak server listening');
+console.log(`outbreak server on :${cfg.PORT} (content v${content.latest}, ${cfg.DATABASE_URL ? 'postgres' : 'memory'})`);
 
 const stop = async () => { staked?.stop(); closeWs(); hub.close(); await app.close(); await store.close(); process.exit(0); };
 process.on('SIGTERM', stop);

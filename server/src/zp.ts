@@ -6,7 +6,6 @@
 //   zpdone   0       same ref as the stake: this stake is settled (won or lost)
 // A stake with neither a refund nor a done row was cut short (a restart mid-round): recover() hands it back.
 import type { Store } from './store.ts';
-import { part } from './log.ts';
 
 /** The stakes on offer, in ZP. */
 export const ZP_STAKES = [50, 100, 250, 500, 1000] as const;
@@ -27,7 +26,7 @@ export function zpPayout(stake: number, seats: ZpSeat[]): { fee: number; share: 
 }
 
 export class ZpBank {
-  constructor(private store: Store, private log: (m: string) => void = (m) => part('zp').info(m)) {}
+  constructor(private store: Store, private log: (m: string) => void = (m) => console.log(`[zp] ${m}`)) {}
 
   /** Take a stake. False: not enough ZP. */
   async stake(accountId: string, ref: string, amount: number): Promise<boolean> {

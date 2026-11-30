@@ -4,7 +4,6 @@
 // never settled, a waiting room past its expiry, a payout the token refused that the player must claim.
 import type { ChainLog } from './chain.ts';
 import type { FundEvent, Settlement, Store } from './store.ts';
-import { part } from './log.ts';
 
 export interface FundsOptions {
   logs: Record<string, ChainLog>;
@@ -22,7 +21,7 @@ export class Funds {
   private errors = new Map<string, string>();
   constructor(private o: FundsOptions) {}
 
-  private say(m: string): void { (this.o.log ?? ((x: string) => part('funds').info(x)))(m); }
+  private say(m: string): void { (this.o.log ?? console.log)(`[funds] ${m}`); }
   lastError(stack: string): string | null { return this.errors.get(stack) ?? null; }
 
   /** Read every token's new events. One sync per token at a time; a second call waits for the first. */
