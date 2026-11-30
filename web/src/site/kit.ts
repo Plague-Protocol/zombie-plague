@@ -1,5 +1,5 @@
 // What the site's pages share: escaping, icons, the server's boards and account, sign-in.
-import { account, apiBase, type Account } from '../net/account';
+import { account, apiBase, expired, type Account } from '../net/account';
 import type { Loadout, Owned } from '../../../core/armoury';
 
 export { account, apiBase, type Account };
@@ -64,6 +64,7 @@ const auth = (): Record<string, string> => { const me = account(); return me ? {
 export async function api<T>(path: string): Promise<T | null> {
   try {
     const r = await fetch(`${apiBase()}${path}`, { headers: auth(), signal: AbortSignal.timeout(8000) });
+    expired(account()?.token, r.status);
     return r.ok ? ((await r.json()) as T) : null;
   } catch { return null; }
 }
@@ -101,6 +102,7 @@ export interface Me {
 /** Set the name others see; the copy kept on this device follows. */
 export async function setName(name: string): Promise<string | null> {
   const r = await fetch(`${apiBase()}/me`, { method: 'POST', headers: { 'content-type': 'application/json', ...auth() }, body: JSON.stringify({ name }) }).catch(() => null);
+  if (r && expired(account()?.token, r.status)) return 'Your sign-in ran out. Sign in again.';
   if (!r?.ok) return r?.status === 409 ? 'That name is taken. Try another.' : r?.status === 400 ? 'Letters, numbers, spaces and _ . \' - only, up to 20.' : 'The server did not take it. Try again.';
   const set = ((await r.json().catch(() => ({}))) as { name?: string }).name ?? name;
   try { const a = account(); if (a) localStorage.setItem('zp.account', JSON.stringify({ ...a, name: set })); } catch { /* the server has it */ }
@@ -165,26 +167,17 @@ function keepLoadouts(v: ArmouryView): void {
 }
 /** The account's armoury (and the device's copy of its loadouts brought up to date). */
 export async function armoury(): Promise<ArmouryView | null> {
-  const v = await armouryState();
-  return v === 'expired' ? null : v;
-}
-/** Same, but says when the server turned the sign-in away. */
-export async function armouryState(): Promise<ArmouryView | 'expired' | null> {
   if (!account()) return null;
-  try {
-    const r = await fetch(`${apiBase()}/armoury`, { headers: auth(), signal: AbortSignal.timeout(15000) });
-    if (r.status === 401) return 'expired'; // the sign-in the device kept has run out (they last a week)
-    if (!r.ok) return null;
-    const v = (await r.json()) as ArmouryView;
-    keepLoadouts(v);
-    return v;
-  } catch { return null; }
+  const v = await api<ArmouryView>('/armoury');
+  if (v) keepLoadouts(v);
+  return v;
 }
 /** Buy, borrow or save loadouts: the armoury as it is after, or why not. */
 export async function armouryPost(path: 'buy' | 'borrow' | 'return' | 'lend' | 'unlist' | 'loadout' | 'topup', body: unknown): Promise<{ view?: ArmouryView; error?: string }> {
   try {
     const r = await fetch(`${apiBase()}/armoury/${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...auth() }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
     const j = await r.json() as ArmouryView & { error?: string };
+    if (expired(account()?.token, r.status)) return { error: 'Your sign-in ran out. Sign in again.' };
     if (!r.ok) return { error: j.error ?? 'The server said no.' };
     keepLoadouts(j);
     return { view: j };

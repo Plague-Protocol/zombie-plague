@@ -108,6 +108,16 @@ const ctx: Ctx = {
   admin: (into) => { void import('./net/admin').then((m) => m.openAdmin(into)); },
 };
 
+// a token the server no longer accepts was just dropped: show the signed-out page, with a note
+window.addEventListener('zp:expired', () => {
+  ctx.refresh();
+  const n = document.createElement('div');
+  n.className = 'mine';
+  n.setAttribute('role', 'status');
+  n.innerHTML = 'Your sign-in ran out. <button class="linkish" type="button" data-signin>Sign in again</button>';
+  document.getElementById('page')?.prepend(n);
+});
+
 function render(): void {
   const page = ROUTES[path()] ?? notFound;
   app.innerHTML = shell();

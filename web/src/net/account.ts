@@ -14,6 +14,14 @@ export function account(): Account | null {
   try { return JSON.parse(localStorage.getItem(KEY) ?? 'null') as Account | null; } catch { return null; }
 }
 export function signOut(): void { try { localStorage.removeItem(KEY); } catch { /* nothing to clear */ } }
+/** The server turned this token away (they last a week): forget the sign-in, so the page stops treating the player as signed in. */
+export function expired(token: string | undefined, status: number): boolean {
+  if (status !== 401 || !token || account()?.token !== token) return false;
+  signOut();
+  window.dispatchEvent(new Event('zp:expired'));
+  return true;
+}
+export const EXPIRED = 'Your sign-in ran out. Sign in again.';
 
 const hex = (s: string) => `0x${Array.from(new TextEncoder().encode(s)).map((b) => b.toString(16).padStart(2, '0')).join('')}`;
 
@@ -52,7 +60,7 @@ async function proveAddress(api: string, address: string, sign: (message: string
 
 async function post<T>(api: string, path: string, body: unknown, token?: string): Promise<T> {
   const r = await fetch(`${api}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
-  if (!r.ok) throw new Error(r.status === 401 ? 'Signature not accepted.' : r.status === 429 ? 'Slow down.' : `Server said ${r.status}.`);
+  if (!r.ok) throw new Error(expired(token, r.status) ? EXPIRED : r.status === 401 ? 'Signature not accepted.' : r.status === 429 ? 'Slow down.' : `Server said ${r.status}.`);
   return (await r.json()) as T;
 }
 
@@ -72,7 +80,7 @@ export async function uploadRun(r: RunResult): Promise<{ replayOk: boolean; reas
     return await post<{ replayOk: boolean; reason?: string; score?: number; parts?: Record<string, number>; bank?: Banked }>(apiBase(), '/runs', {
       result: { seed: r.seed, chapter: r.chapter, outcome: r.outcome, lossReason: r.lossReason, secondsLeft: r.secondsLeft, replay: r.replay },
     }, acc.token);
-  } catch { return null; }
+  } catch (e) { return e instanceof Error && e.message === EXPIRED ? { replayOk: false, reason: EXPIRED } : null; }
 }
 
 /** Where this account's last self is waiting in a chapter (the server's word, not the device's). */
@@ -81,7 +89,7 @@ export async function lastSelfFromServer(chapter: number): Promise<Husk | null> 
   if (!acc) return null;
   try {
     const r = await fetch(`${apiBase()}/last-self?chapter=${chapter}`, { headers: { authorization: `Bearer ${acc.token}` } });
-    if (!r.ok) return null;
+    if (!r.ok) { expired(acc.token, r.status); return null; }
     const j = (await r.json()) as { husk: { pos: { x: number; y: number }; weapon: Husk['weapon'] } | null };
     return j.husk;
   } catch { return null; }
