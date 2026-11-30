@@ -40,6 +40,8 @@ export function showGate(done: () => void, opts: { title?: string; text?: string
   const wallet = !!(window as unknown as { ethereum?: unknown }).ethereum;
   if (wallet) go('Sign in with wallet', () => signIn(apiBase()));
   if (socialAvailable()) {
+    // fetch the Google/passkey code now, while the box is open: loaded on the tap, the pop-up opens too long after it and the browser blocks it
+    void import('./social').catch(() => {});
     go('Sign in with Google', () => signInSocial(apiBase(), 'google'), wallet);
     go('Sign in with a passkey', () => signInSocial(apiBase(), 'passkey'), true);
   }
