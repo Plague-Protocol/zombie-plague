@@ -405,6 +405,18 @@ export class GameView {
       const bag = storyItem('medkit');
       bag.position.set(v.fetchPos.x, this.groundAt(s, v.fetchPos), v.fetchPos.y);
       this.level.add(gl, bag);
+      if (v.door) { // the doorway they are holed up in: a frame in the wall, the door pulled to behind them, dark inside
+        const nx = v.pos.x - v.door.x, nz = v.pos.y - v.door.y, l = Math.hypot(nx, nz) || 1;
+        const d = new MeshBuilder();
+        for (const u of [-0.75, 0.75]) d.box(u, 1.25, 0.08, 0.2, 2.5, 0.18, 0x4a3a2c);
+        d.box(0, 2.55, 0.08, 1.7, 0.2, 0.18, 0x4a3a2c).box(0, 0.04, 0.35, 1.5, 0.08, 0.5, 0x5a5c60); // lintel, step
+        d.box(-0.45, 1.15, 0.12, 0.08, 2.2, 0.55, 0x3a2a20); // the door, open a crack
+        const frame = new Group().add(new Mesh(d.build(), new MeshLambertMaterial({ vertexColors: true })));
+        frame.add(new Mesh(new MeshBuilder().box(0, 1.2, 0.02, 1.3, 2.4, 0.03, 0x050404).build(), new MeshBasicMaterial({ vertexColors: true })));
+        frame.position.set(v.door.x, this.groundAt(s, v.pos), v.door.y);
+        frame.rotation.y = Math.atan2(nx / l, nz / l);
+        this.level.add(frame);
+      }
       this.survivors.set(v.id, { actor, glint: gl, bag });
     }
     this.bottle.visible = false;
@@ -818,7 +830,9 @@ export class GameView {
     if (this.outro || this.turn) this.target.set(this.player.root.position.x, 0, this.player.root.position.z);
     else this.target.set(p.x + s.player.vel.x * lead, 0, p.y + s.player.vel.y * lead);
     this.focus.lerp(this.target, 1 - Math.exp(-5 * dt));
-    this.zoom += ((this.turn ? 0.48 : this.outro ? (this.outro.kind === 'heli' ? 1.3 : 1.15) : car ? 1.55 + Math.min(0.5, Math.abs(car.speed) / 30) : 1) - this.zoom) * (1 - Math.exp(-2 * dt));
+    // at work on something (a step, a search, a refuel, a word): the camera leans in on your hands, then back out
+    const working = !car && s.phase === 'playing' && (s.hold.taskId !== null || (s.work !== null && s.work.kind !== 'climb' && s.work.kind !== 'check'));
+    this.zoom += ((this.turn ? 0.48 : this.outro ? (this.outro.kind === 'heli' ? 1.3 : 1.15) : car ? 1.55 + Math.min(0.5, Math.abs(car.speed) / 30) : working ? 0.62 : 1) - this.zoom) * (1 - Math.exp(-(working ? 3 : 2) * dt));
     const c = this.cinematic;
     const dist = this.distance * this.zoom * (1 + (1 - c) * 1.6);
     const elev = ELEVATION + (1 - c) * 0.35;
@@ -1001,7 +1015,10 @@ export class GameView {
       const near = Math.hypot(s.player.pos.x - v.pos.x, s.player.pos.y - v.pos.y);
       // they turn to you when you come close, and talk while you are with them
       const talking = s.work?.kind === 'talk' && s.work.id === v.id;
-      r.actor.play(talking ? 'Talk' : 'Idle', { fade: 0.3 });
+      // down low in their doorway, out of sight, until you are close (or it is done and they have nothing to fear from you)
+      const hiding = !talking && v.status !== 'done' && near > 9;
+      if (hiding) r.actor.play('Kneel', { startAt: 0.12, timeScale: 0.0001, fade: 0.4 });
+      else r.actor.play(talking ? 'Talk' : 'Idle', { fade: 0.3 });
       const face = near < 10 ? Math.atan2(s.player.pos.y - v.pos.y, s.player.pos.x - v.pos.x) : Math.PI / 2 - r.actor.yawAngle;
       r.actor.update(v.pos.x, v.pos.y, face, dt, near < 40);
       const something = v.status === 'waiting' || v.status === 'ready' || (v.status === 'asked' && v.carrying);

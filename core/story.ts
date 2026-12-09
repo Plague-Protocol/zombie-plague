@@ -142,8 +142,8 @@ export function survivorLines(v: Survivor, moment: 'asked' | 'reminder' | 'fetch
   switch (moment) {
     case 'asked':
       return v.request === 'fetch'
-        ? [L(`${me}|Thank God, a living face. My medical bag, I dropped it running. It's on the street a couple of blocks from here. Bring it back and I'll make it worth your while.`), L(`${HERO}|Stay down. I'll find it.`)]
-        : [L(`${me}|Don't shout! They're all around this corner, waiting for me to move. Clear them out and I'll make it worth your while.`), L(`${HERO}|Stay behind me.`)];
+        ? [L(`${me}|Thank God, a living face. I've been hiding in this doorway since it started. My medical bag, I dropped it running. It's on the street a couple of blocks from here. Bring it back and I'll make it worth your while.`), L(`${HERO}|Stay down, stay in there. I'll find it.`)]
+        : [L(`${me}|Don't shout! They've had me pinned in this doorway for an hour, scratching at the door. Clear them off and I'll make it worth your while.`), L(`${HERO}|Stay inside.`)];
     case 'reminder':
       return [L(v.request === 'fetch' ? `${me}|The bag. Please. It's marked on your map.` : `${me}|They're still out there. I can hear them.`)];
     case 'fetched':

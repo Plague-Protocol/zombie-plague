@@ -1,4 +1,4 @@
-import { clearLeft, currentTask, escortGroup, finalChapter, infection, interactionFor, isGun, latchedOn, playerVehicle, requiredDone, roomProgress, taskTarget, type GameState } from '../../../core/state';
+import { atWork, clearLeft, currentTask, escortGroup, finalChapter, infection, interactionFor, isGun, latchedOn, playerVehicle, requiredDone, roomProgress, taskTarget, type GameState } from '../../../core/state';
 import { ending, exitLabel, objectiveFor, shortName, verbFor } from '../../../core/story';
 import { ANTIVIRAL_KEEP, CHAPTERS, GEAR, PLAYER_HEALTH, VEHICLES, WEAPON_NAMES } from '../../../core/config';
 import type { Interaction } from '../../../core/types';
@@ -271,9 +271,12 @@ export class Hud {
       this.carHealth.textContent = `${car.kind === 'bike' ? 'Bike' : 'Car'} ${hp}%  ·  Fuel ${fuel}%${s.pumping ? ' (filling)' : fuel === 0 ? ' (empty)' : ''}${on ? `  ·  ${on} on it!` : ''}`;
       this.carHealth.style.color = fuel < 15 || on > 0 || hp < 40 ? '#ff8a6a' : '';
     }
-    // at the wheel or hidden, the game ignores fire, reload, swap and throw: their buttons go, so nothing on screen does nothing
-    const unarmed = !!car || s.player.hide !== null;
+    // at the wheel, hidden or at a job, the game ignores fire, reload, swap and throw: their buttons go, so nothing on
+    // screen does nothing; at a job the rest go too (light, crouch, use), and it plays out with only the stick and map
+    const busy = s.phase === 'playing' && atWork(s);
+    const unarmed = !!car || s.player.hide !== null || busy;
     if (document.body.classList.contains('unarmed') !== unarmed) document.body.classList.toggle('unarmed', unarmed);
+    if (document.body.classList.contains('at-work') !== busy) document.body.classList.toggle('at-work', busy);
     this.lightBtn.style.display = car ? 'none' : 'flex';
     this.crouchBtn.style.display = car || s.player.hide !== null ? 'none' : 'flex';
     if (this.crouchBtn.classList.contains('on') !== s.player.crouched) this.crouchBtn.classList.toggle('on', s.player.crouched);

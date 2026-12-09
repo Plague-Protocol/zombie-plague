@@ -275,7 +275,8 @@
   #btn-light { right: 170px; bottom: calc(env(safe-area-inset-bottom, 0px) + 122px); width: 52px; height: 52px; font-size: 9px; flex-direction: column;
     border-color: rgba(255,233,196,.75); }
   #btn-light b { font-size: 12px; }
-  body.unarmed #btn-fire, body.unarmed #btn-reload, body.unarmed #btn-swap, body.unarmed #btn-throw { display: none !important; } /* driving or hidden (src/ui/hud.ts) */
+  body.unarmed #btn-fire, body.unarmed #btn-reload, body.unarmed #btn-swap, body.unarmed #btn-throw { display: none !important; } /* driving, hidden or at a job (src/ui/hud.ts) */
+  body.at-work #btn-light, body.at-work #btn-crouch, body.at-work #btn-use { display: none !important; } /* a job plays itself out */
   body.zombie-hud #btn-reload, body.zombie-hud #btn-swap, body.zombie-hud #btn-throw, body.zombie-hud #btn-light, body.zombie-hud #btn-crouch, body.zombie-hud #btn-use { display: none !important; }
   body.zombie-hud #btn-fire { border-color: rgba(200,40,30,.95); background: rgba(90,10,6,.55); color: #ffb0a0; font-size: 18px; letter-spacing: .08em; }
   body.zombie-hud #btn-fire.cool { opacity: .45; }

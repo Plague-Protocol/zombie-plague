@@ -247,7 +247,7 @@ export function createGame(
     drops: [],
     stores: level.stores.map((st) => ({ ...st, pos: { ...st.pos } })),
     houses: level.houses.map((h) => ({ ...h, pos: { ...h.pos } })),
-    survivors: level.survivors.map((v) => ({ ...v, pos: { ...v.pos }, fetchPos: { ...v.fetchPos }, targets: [] })),
+    survivors: level.survivors.map((v) => ({ ...v, pos: { ...v.pos }, fetchPos: { ...v.fetchPos }, targets: [], ...(v.door ? { door: { ...v.door } } : {}) })),
     alarms: [],
     alarmUsed: [],
     thrown: [],
@@ -275,6 +275,7 @@ export function createGame(
   bindPlayer(state);
   populate(state);
   seedHorror(state, opts.husk ?? null);
+  besiege(state);
   refreshFlow(state);
   return state;
 }
@@ -621,6 +622,29 @@ function blockAt(s: GameState, p: Vec2): number {
 function fallenWanted(s: GameState): number {
   const f = byChapter(FALLEN, s);
   return Math.floor(s.fallOrder.length * (f.from + (f.to - f.from) * plagueProgress(s)));
+}
+
+/**
+ * A survivor who needs the infected cleared has them at the door from the start: a pack crowding the doorway they
+ * are holed up in, so you see why they cannot move long before you reach them. They are what the survivor asks you
+ * to clear (and if you clear them first, there is nothing left to ask).
+ */
+function besiege(s: GameState): void {
+  const rng = fork(s.seed, 'siege');
+  for (const v of s.survivors) {
+    if (v.request !== 'clear' || !v.door) continue;
+    const nx = v.pos.x - v.door.x, ny = v.pos.y - v.door.y, l = dhypot(nx, ny) || 1;
+    for (let k = 0; k < CLEAR_COUNT; k++) {
+      // in an arc in front of the door, 2.5 to 5 out, facing it
+      const side = (k / (CLEAR_COUNT - 1) - 0.5) * 2.4 + range(rng, -0.3, 0.3), out = range(rng, 2.5, 5);
+      const at = { x: v.pos.x + (nx / l) * out - (ny / l) * side, y: v.pos.y + (ny / l) * out + (nx / l) * side };
+      if (s.map.blocked[cellOf(s.map, at)] === 1) continue;
+      const z = addZombie(s, k === CLEAR_COUNT - 1 && next(rng) < 0.5 ? 'runner' : 'walker', at, false, rng);
+      z.heading = datan2(v.door.y - z.pos.y, v.door.x - z.pos.x);
+      z.siege = { x: v.pos.x + (nx / l) * 1.8 - (ny / l) * side * 0.6, y: v.pos.y + (ny / l) * 1.8 + (nx / l) * side * 0.6 };
+      v.targets.push(z.id);
+    }
+  }
 }
 
 /** A dose: the infection is held back (never past a full clock). Returns the seconds gained. */
@@ -1251,8 +1275,8 @@ function playerTurn(s: GameState, pl: Player, input: Input, dt: number): void {
   if (input.action) interact(s);
   pl.slowT = Math.max(0, pl.slowT - dt);
   if (pl.hide === null && pl.vehicleId === null) { // hidden: you keep still and keep quiet; at the wheel, you drive
-    updateWeapons(s, input, dt);
-    if (input.throw) throwBottle(s);
+    updateWeapons(s, atWork(s) ? handsFull(input) : input, dt);
+    if (input.throw && !atWork(s)) throwBottle(s);
   }
   if (pl.roof === null && pl.hide === null && pl.vehicleId === null) { takePickups(s); takeParts(s); }
   guardCurrent(s);
@@ -1317,8 +1341,8 @@ export function step(s: GameState, inputs: Input | readonly Input[], dt: number)
   s.player.invuln = Math.max(0, s.player.invuln - dt);
   s.player.slowT = Math.max(0, s.player.slowT - dt);
   if (s.player.vehicleId === null && s.player.hide === null) { // hidden: you keep still and keep quiet
-    updateWeapons(s, input, dt);
-    if (input.throw) throwBottle(s);
+    updateWeapons(s, atWork(s) ? handsFull(input) : input, dt);
+    if (input.throw && !atWork(s)) throwBottle(s);
     if (s.player.roof === null) takePickups(s);
   }
   if (s.player.roof === null && s.player.hide === null) takeParts(s);
@@ -1604,9 +1628,14 @@ function updateWork(s: GameState, dt: number): void {
 
 function talkTo(s: GameState, v: Survivor): void {
   if (v.status === 'waiting') {
+    if (v.request === 'clear' && v.targets.length > 0 && v.targets.every((id) => { const z = s.zombies.find((q) => q.id === id); return !z || z.action === 'dead'; })) {
+      v.status = 'done'; // you cleared their door on the way in: nothing left to ask, only thanks
+      reward(s, v);
+      return;
+    }
     v.status = 'asked';
-    if (v.request === 'clear') {
-      // they were cornered: the infected around them come out of hiding
+    if (v.request === 'clear' && v.targets.length === 0) {
+      // (no room for a pack at their door): the ones around them come out of hiding
       for (let k = 0; k < CLEAR_COUNT; k++) {
         const a = (k / CLEAR_COUNT) * Math.PI * 2 + next(s.rng);
         const r = range(s.rng, 7, 10);
@@ -2119,6 +2148,16 @@ export function onBody(s: GameState, p: Vec2): boolean {
 }
 
 /** One step of a body walking (also what a browser re-runs to predict its own movement in a room). */
+/**
+ * Hands busy, feet still: on a ladder, or at a job (a step, a search, a refuel, a word). Not checking another player in
+ * a room for a bite: they can walk off, and you go after them or give up.
+ */
+export function atWork(s: GameState): boolean {
+  return (s.work !== null && s.work.kind !== 'check') || s.hold.taskId !== null;
+}
+/** At work: no shot, no swing, no reload started, no swap (a reload already under way still finishes). */
+const handsFull = (input: Input): Input => ({ ...input, fire: false, reload: false, swap: false });
+
 export function movePlayer(s: GameState, input: Input, dt: number): void {
   let dx = input.dx, dy = input.dy;
   const len = dhypot(dx, dy);
@@ -2127,7 +2166,10 @@ export function movePlayer(s: GameState, input: Input, dt: number): void {
     if (len < HIDE_LEAVE) { s.player.vel = { x: 0, y: 0 }; return; }
     leaveHide(s);
   }
-  if (s.work?.kind === 'climb') { s.player.vel = { x: 0, y: 0 }; return; } // on the ladder
+  // on the ladder, or at work on a step, a search, a refuel, a word with someone: you see it through, hands busy, feet
+  // still (it is short, and they hold back while you do it), so the stick cannot walk you off it half done. Not when
+  // checking another player in a room for a bite: they can walk off, and you go after them or give up
+  if (atWork(s)) { s.player.vel = { x: 0, y: 0 }; return; }
   const top = PLAYER_SPEED * s.speedMul * (1 + (s.arsenal.perks?.speed ?? 0)) * (s.player.slowT > 0 ? GRAB_SLOW : 1) // a crawler on your leg
     * (s.player.roof === null && onBody(s, s.player.pos) ? BODY_SLOW : 1) // stepping over the dead
     * (s.player.crouched ? CROUCH_SPEED : 1);
@@ -2854,9 +2896,13 @@ function updateZombies(s: GameState, dt: number): void {
         }
       }
     } else {
-      // lost interest: stand, or shuffle about
+      // lost interest: stand, or shuffle about (or, at a survivor's door, go back to it and stay)
       z.wanderT -= dt;
-      if (z.wanderT <= 0) {
+      if (z.siege) {
+        const tx = z.siege.x - z.pos.x, ty = z.siege.y - z.pos.y, tl = dhypot(tx, ty);
+        z.wanderDir = tl > 0.6 ? { x: tx / tl, y: ty / tl } : { x: 0, y: 0 };
+        z.wanderT = 1;
+      } else if (z.wanderT <= 0) {
         z.wanderT = range(s.rng, 2, 5);
         if (next(s.rng) < 0.45) z.wanderDir = { x: 0, y: 0 };
         else {

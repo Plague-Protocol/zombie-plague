@@ -45,19 +45,20 @@ function recordRoom(seed: number, n: number) {
   return { log: JSON.parse(JSON.stringify(rec.log())) as RoomLog, hash: hashState(g) };
 }
 
+// the logs name content version 1: they are played and replayed against it, as the server does, then the latest is put back
+const v1 = JSON.parse(readFileSync(new URL('../public/content/v1.json', import.meta.url), 'utf8')) as Content;
+const withV1 = <T>(fn: () => T): T => { const latest = content(); setContent(v1); try { return fn(); } finally { setContent(latest); } };
+
 describe('replay fixtures', () => {
   if (process.env.UPDATE_FIXTURES) {
     it('writes the fixtures', () => {
-      const f: Fixtures = { night: recordNight(17), room: recordRoom(9, 4) };
+      const f: Fixtures = withV1(() => ({ night: recordNight(17), room: recordRoom(9, 4) }));
       writeFileSync(FILE, JSON.stringify(f));
-      expect(replay(f.night.log)).toBeTruthy();
+      expect(withV1(() => replay(f.night.log))).toBeTruthy();
     });
     return;
   }
   const f = JSON.parse(readFileSync(FILE, 'utf8')) as Fixtures;
-  // the logs were played against content version 1: replay them against it, as the server does, then put the latest back
-  const v1 = JSON.parse(readFileSync(new URL('../public/content/v1.json', import.meta.url), 'utf8')) as Content;
-  const withV1 = <T>(fn: () => T): T => { const latest = content(); setContent(v1); try { return fn(); } finally { setContent(latest); } };
 
   it('a recorded night replays to the recorded fingerprint', () => {
     expect(withV1(() => hashState(replay(f.night.log)))).toBe(f.night.hash);

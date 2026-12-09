@@ -200,6 +200,8 @@ export type ZombieKind = 'walker' | 'runner' | 'screamer' | 'stalker' | 'crawler
 export type ZombieAction = 'rise' | 'idle' | 'wander' | 'chase' | 'attack' | 'feed' | 'cling' | 'dead' | 'dormant' | 'scream';
 
 export interface Zombie {
+  /** At a survivor's door: where it goes back to whenever it is not after anyone (instead of shuffling off). */
+  siege?: Vec2;
   id: number;
   kind: ZombieKind;
   pos: Vec2;
@@ -284,6 +286,7 @@ export interface Survivor {
   carrying: boolean; // you have picked it up (fetch)
   targets: number[]; // the zombies to clear (clear)
   skin: number; // visual only
+  door?: Vec2; // the doorway they are holed up in (its point in the wall); they stand just in front of it
 }
 
 /** A car alarm going off: a noise everything nearby walks to. */

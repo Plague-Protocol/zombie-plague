@@ -188,22 +188,33 @@ export function generateLevel(seed: number, opts: { night?: number; chapter?: nu
     } else if (chance(mrng, 0.5)) h.mark = 'clear';
   }
 
-  // Survivors: holed up on the pavement well apart, each with something they need.
+  // Survivors: holed up in a doorway (never out in the open road), well apart, each with something they need.
   const srng = fork(seed, 'survivors');
   const survivors: Survivor[] = [];
   const names = shuffle(srng, [...SURVIVOR_NAMES]);
   const taken2 = [...taken, ...doors];
-  for (const p of shuffle(srng, map.points)) {
+  const shelters: Array<{ door: Vec2; pos: Vec2 }> = [];
+  for (const b of map.buildings) {
+    if (b.kind !== 'house' && b.kind !== 'shop' && b.kind !== 'tower' && b.kind !== 'warehouse') continue;
+    for (const [nx, ny] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) {
+      const door = { x: b.x + b.w / 2 + (nx * b.w) / 2, y: b.y + b.h / 2 + (ny * b.h) / 2 };
+      const pos = { x: door.x + nx * 0.9, y: door.y + ny * 0.9 };
+      // the doorway opens onto street you can walk to: room in front of it to stand and talk
+      if ([0.9, 2.2, 3.4].some((k) => map.reach[cellOf(map, { x: door.x + nx * k, y: door.y + ny * k })] !== 1)) continue;
+      shelters.push({ door, pos });
+    }
+  }
+  for (const sh of shuffle(srng, shelters)) {
     if (survivors.length >= SURVIVOR_COUNT) break;
-    if (dist(p, spawn) < 40 || taken2.some((q) => dist(p, q) < 10) || survivors.some((v) => dist(v.pos, p) < 60)) continue;
-    const pos = pavement(map, p, chance(srng, 0.5) ? 1 : -1);
-    if (!pos) continue;
+    const { pos, door } = sh;
+    if (dist(pos, spawn) < 40 || taken2.some((q) => dist(pos, q) < 10) || survivors.some((v) => dist(v.pos, pos) < 60)) continue;
+    const p = pos;
     const request: SurvivorRequest = survivors.length === 0 ? 'fetch' : pick(srng, ['clear', 'fetch'] as const);
     const reward: SurvivorReward = pick(srng, ['funds', 'ammo', 'weapon', 'intel'] as const);
     // what they need lies 25-60 units away, on the pavement
     const far = shuffle(srng, map.points).find((q) => { const d = dist(q, pos); return d > 25 && d < 60 && taken2.every((t) => dist(q, t) > 6); }) ?? p;
     const fetchPos = pavement(map, far, 1) ?? pavement(map, far, -1) ?? { ...far };
-    survivors.push({ id: survivors.length + 1, name: names[survivors.length]!, pos, request, reward, status: 'waiting', fetchPos, carrying: false, targets: [], skin: survivors.length % 2 });
+    survivors.push({ id: survivors.length + 1, name: names[survivors.length]!, pos, request, reward, status: 'waiting', fetchPos, carrying: false, targets: [], skin: survivors.length % 2, door });
     taken2.push(pos, fetchPos);
   }
 
