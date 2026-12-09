@@ -585,7 +585,7 @@
         "objective": "Clear the infected from the loading dock",
         "short": "the loading dock",
         "brief": [
-          "Emergency Radio|The shortcut to the tunnels runs through the depot's loading dock. There's a pack of them in there. Clear it, or go the long way round."
+          "Emergency Radio|The shortcut to the tunnels runs through the depot's loading dock. There's a pack of them in there, and it's the only way through. Put every one of them down before you go on."
         ],
         "done": [
           "Sam|That's the last of them. Breathe. Keep moving."

@@ -57,6 +57,26 @@ function veinSvg(): string {
   return `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${out.join('')}</svg>`;
 }
 
+/** The current mission in full, for the banner (null when there is nothing to do but survive). */
+export function missionFor(s: GameState): { step: string; title: string; sub: string; fight: boolean } | null {
+  const final = finalChapter(s), cur = currentTask(s);
+  if (requiredDone(s)) {
+    const room = s.mode === 'room';
+    return { step: 'THE WAY OUT IS OPEN', title: room ? 'Get to the exit' : exitLabel(final), sub: s.safehouseKnown ? 'Follow the arrow to the green ring on your map.' : 'Look around for the way out.', fight: false };
+  }
+  if (!cur) return null;
+  const steps = s.tasks.filter((x) => x.required);
+  const step = s.mode === 'room' ? (() => { const p = roomProgress(s); return `STEP ${Math.min(p.done + 1, p.need)} OF ${p.need}`; })()
+    : `STEP ${steps.filter((x) => x.done).length + 1} OF ${steps.length}`;
+  const title = objectiveFor(cur, final);
+  if (cur.kind === 'clear') {
+    const left = clearLeft(s, cur);
+    if (left === null) return { step, title, sub: 'Go to the yellow ring. They will come out when you get close: put them all down to go on.', fight: true };
+    return { step, title, sub: `${left} infected left, each under a red light. Only these count. The red arrow points to the nearest.`, fight: true };
+  }
+  return { step, title, sub: 'Follow the yellow arrow to the yellow ring on your map. Blue rings are extra jobs you can skip.', fight: false };
+}
+
 export class Hud {
   private timer = $('timer');
   private task = $('task');
@@ -95,9 +115,14 @@ export class Hud {
   private hurtTimer = 0;
   private lastTimer = '';
   private lastTask = '';
+  private mission = $('mission');
+  private missionTimer = 0;
+  /** The state last drawn (for a tap on the mission line). */
+  private shown: GameState | null = null;
 
   constructor(handlers: { retry: () => void; newNight: () => void }) {
     this.veins.innerHTML = veinSvg();
+    this.task.addEventListener('click', () => { if (this.shown?.phase === 'playing') this.showMission(this.shown); });
     $('retry').addEventListener('click', handlers.retry);
     $('new-night').addEventListener('click', handlers.newNight);
     window.addEventListener('keydown', (e) => {
@@ -112,6 +137,8 @@ export class Hud {
     this.endScreen.classList.remove('turned');
     this.stopFilm();
     this.lastTimer = this.lastTask = '';
+    clearTimeout(this.missionTimer);
+    this.mission.classList.remove('on');
   }
 
   cinema(on: boolean): void {
@@ -124,6 +151,22 @@ export class Hud {
     $('card-sub').textContent = sub;
     this.card.classList.add('on');
     window.setTimeout(() => this.card.classList.remove('on'), seconds * 1000);
+  }
+
+  /**
+   * The mission written out across the screen for a few seconds: which step, what to do in full, and how.
+   * Shown when a fight step starts, when you seem stuck, and whenever the line in the corner is tapped.
+   */
+  showMission(s: GameState, seconds = 4, sub?: string): void {
+    const m = missionFor(s);
+    if (!m) return;
+    $('mission-step').textContent = m.step;
+    $('mission-title').textContent = m.title;
+    $('mission-sub').textContent = sub ?? m.sub;
+    this.mission.classList.toggle('fight', m.fight);
+    this.mission.classList.add('on');
+    clearTimeout(this.missionTimer);
+    this.missionTimer = window.setTimeout(() => this.mission.classList.remove('on'), seconds * 1000);
   }
 
   /** A bite: the clock jumps, and you see it jump. */
@@ -167,6 +210,7 @@ export class Hud {
   }
 
   update(s: GameState, view: GameView): void {
+    this.shown = s;
     const t = fmt(s.remaining);
     if (t !== this.lastTimer) {
       this.lastTimer = t;
@@ -204,7 +248,8 @@ export class Hud {
       label = ready ? out : cur ? `STEP ${stepN}/${steps.length}: ${objectiveFor(cur, final, cur.kind === 'clear' ? clearLeft(s, cur) : null)}` : 'Find another way through';
     }
     const optional = s.tasks.filter((x) => !x.required && !x.done);
-    const html = `${label}${seat}${!ready && optional.length ? `<small>Optional, costs time: ${optional.map((o) => shortName(o)).join(', ')}</small>` : ''}`;
+    // the optional ones apart from it, and said to be optional (blue, as their rings)
+    const html = `${label}${seat}${!ready && optional.length ? `<small>Extra, if you have time (blue): ${optional.map((o) => shortName(o)).join(', ')}</small>` : ''}`;
     if (html !== this.lastTask) {
       this.lastTask = html;
       this.task.innerHTML = html;
@@ -226,6 +271,9 @@ export class Hud {
       this.carHealth.textContent = `${car.kind === 'bike' ? 'Bike' : 'Car'} ${hp}%  ·  Fuel ${fuel}%${s.pumping ? ' (filling)' : fuel === 0 ? ' (empty)' : ''}${on ? `  ·  ${on} on it!` : ''}`;
       this.carHealth.style.color = fuel < 15 || on > 0 || hp < 40 ? '#ff8a6a' : '';
     }
+    // at the wheel or hidden, the game ignores fire, reload, swap and throw: their buttons go, so nothing on screen does nothing
+    const unarmed = !!car || s.player.hide !== null;
+    if (document.body.classList.contains('unarmed') !== unarmed) document.body.classList.toggle('unarmed', unarmed);
     this.lightBtn.style.display = car ? 'none' : 'flex';
     this.crouchBtn.style.display = car || s.player.hide !== null ? 'none' : 'flex';
     if (this.crouchBtn.classList.contains('on') !== s.player.crouched) this.crouchBtn.classList.toggle('on', s.player.crouched);
@@ -290,6 +338,7 @@ export class Hud {
     if (target && s.phase === 'playing' && !view.onScreen(target)) {
       const ang = view.screenAngle(s.player.pos, target);
       this.arrow.style.display = 'block';
+      this.arrow.classList.toggle('foe', !ready && !!cur?.targets && (clearLeft(s, cur) ?? 0) > 0);
       this.arrowIcon.style.transform = `rotate(${ang + Math.PI / 2}rad)`;
       this.arrowDist.textContent = `${Math.round(Math.hypot(target.x - s.player.pos.x, target.y - s.player.pos.y) * 0.63)} m`;
     } else {

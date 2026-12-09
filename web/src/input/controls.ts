@@ -70,6 +70,7 @@ export class Controls {
       const release = () => { el.classList.remove('down'); up?.(); };
       el.addEventListener('pointerup', release);
       el.addEventListener('pointercancel', release);
+      el.addEventListener('lostpointercapture', release); // hidden under the finger (getting into a car): let go, or fire stays held
     };
     button('btn-fire', () => { this.fireHeld = true; }, () => { this.fireHeld = false; });
     button('btn-use', () => { this.queued.action = true; });

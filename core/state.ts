@@ -330,6 +330,16 @@ export function taskTarget(s: GameState, t: Task): Vec2 {
     t.parts.forEach((q, i) => { if (!t.got![i]) { const d = dist(q, s.player.pos); if (d < bd) { bd = d; best = q; } } });
     if (best) return best;
   }
+  // a clear step once they are out: the nearest one still standing
+  if (t.targets) {
+    let best: Vec2 | null = null, bd = Infinity;
+    for (const z of s.zombies) {
+      if (z.action === 'dead' || !t.targets.includes(z.id)) continue;
+      const d = dist(z.pos, s.player.pos);
+      if (d < bd) { bd = d; best = z.pos; }
+    }
+    if (best) return best;
+  }
   return t.pos;
 }
 
@@ -2496,7 +2506,14 @@ function updateClear(s: GameState): void {
     s.events.push({ type: 'clear-start', id: t.id, count: t.targets.length });
     return;
   }
-  const left = s.zombies.filter((z) => t.targets!.includes(z.id) && z.action !== 'dead').length;
+  let left = 0;
+  for (const z of s.zombies) {
+    if (!t.targets.includes(z.id) || z.action === 'dead') continue;
+    left++;
+    // the ones that count never give up and wander off: they keep coming, so the last one is never a hunt
+    // (unless you are hidden, when they lose you like the rest)
+    if (s.player.hide === null && z.action !== 'dormant') z.alertT = Math.max(z.alertT, 2);
+  }
   if (left === 0) completeTask(s, t);
 }
 

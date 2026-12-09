@@ -67,7 +67,14 @@ export function markers(s: GameState): Marker[] {
     const piece = stepDef(t.id).parts?.name;
     t.parts?.forEach((q, i) => { if (!t.got![i]) out.push({ pos: q, color: '#f2b630', size: 4, shape: 'dot', label: piece }); });
     // yellow is the main mission and nothing else; optional steps are blue, and named, so they are not taken for it
-    out.push({ pos: t.pos, color: t.required ? '#f2b630' : '#3f9be6', size: t === cur ? 7 : 5, shape: 'ring', label: t === cur ? objectiveFor(t, finalChapter(s), t.kind === 'clear' ? clearLeft(s, t) : null) : !t.required ? `${shortName(t)} (optional)` : undefined });
+    out.push({ pos: t.pos, color: t.required ? '#f2b630' : '#3f9be6', size: t === cur ? 7 : 5, shape: 'ring', label: t === cur ? objectiveFor(t, finalChapter(s), t.kind === 'clear' ? clearLeft(s, t) : null) : !t.required ? `Extra: ${shortName(t)}` : undefined });
+  }
+  // a clear step: each one that counts is a red dot, and the nearest keeps to the rim so you can always find it
+  if (cur?.targets) {
+    const pp0 = s.player.pos;
+    s.zombies.filter((z) => z.action !== 'dead' && cur.targets!.includes(z.id))
+      .sort((a, b) => Math.hypot(a.pos.x - pp0.x, a.pos.y - pp0.y) - Math.hypot(b.pos.x - pp0.x, b.pos.y - pp0.y))
+      .forEach((z, i) => out.push({ pos: z.pos, color: '#ff3b2f', size: 4, shape: 'dot', rim: i === 0 }));
   }
   if (s.safehouseKnown) out.push({ pos: s.safehouse, color: requiredDone(s) ? '#3ddc84' : '#d9534f', size: 8, shape: 'ring', label: finalChapter(s) ? 'Evac' : 'Subway' });
   if (s.escort) out.push({ pos: s.escort.pos, color: '#7fe08a', size: 4.5, shape: 'dot', label: s.escort.name });

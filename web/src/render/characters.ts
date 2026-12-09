@@ -1,6 +1,6 @@
 import {
   AnimationAction, AnimationClip, Matrix4, Quaternion, Vector3, AnimationMixer, EqualStencilFunc, GreaterDepth, KeepStencilOp, LoopOnce, LoopRepeat,
-  MeshBasicMaterial, MeshLambertMaterial, NearestFilter, Object3D, SkinnedMesh, SRGBColorSpace, TextureLoader, type Material,
+  LinearMipmapLinearFilter, MeshBasicMaterial, MeshLambertMaterial, NearestFilter, Object3D, SkinnedMesh, SRGBColorSpace, TextureLoader, type Material,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -71,9 +71,11 @@ async function skinMaterial(name: SkinName): Promise<Material> {
   const map = await new TextureLoader().loadAsync(`${import.meta.env.BASE_URL}assets/characters/${name}.png`);
   map.colorSpace = SRGBColorSpace;
   map.flipY = true; // the converted UVs use three's convention (v=0 at bottom), not glTF's
+  // crisp up close, but averaged when small on screen: one texel picked per pixel, with no mipmaps, makes a
+  // far-off face and hair sparkle as the body moves (worst lying still on the ground, where it is watched)
   map.magFilter = NearestFilter;
-  map.minFilter = NearestFilter;
-  map.generateMipmaps = false;
+  map.minFilter = LinearMipmapLinearFilter;
+  map.generateMipmaps = true;
   return new MeshLambertMaterial({ map });
 }
 /** Make sure a skin is loaded (the roster's are fetched the first time they are worn). */

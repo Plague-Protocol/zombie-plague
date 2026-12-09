@@ -235,9 +235,9 @@ export class GameView {
 
     // objective markers: a glowing ring on the ground and a faint shaft of light
     const ringMat = new MeshBasicMaterial({ transparent: true, blending: AdditiveBlending, depthWrite: false, opacity: 0.85 });
-    this.rings = new InstancedMesh(new RingGeometry(0.82, 1, 32).rotateX(-Math.PI / 2), ringMat, 16);
+    this.rings = new InstancedMesh(new RingGeometry(0.82, 1, 32).rotateX(-Math.PI / 2), ringMat, 24);
     const beamMat = new MeshBasicMaterial({ transparent: true, blending: AdditiveBlending, depthWrite: false, opacity: 0.18 });
-    this.beams = new InstancedMesh(new CylinderGeometry(0.5, 0.9, 14, 12, 1, true).translate(0, 7, 0), beamMat, 16);
+    this.beams = new InstancedMesh(new CylinderGeometry(0.5, 0.9, 14, 12, 1, true).translate(0, 7, 0), beamMat, 24);
     this.shadows = new InstancedMesh(
       new PlaneGeometry(1.6, 1.6).rotateX(-Math.PI / 2),
       new MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false }),
@@ -1706,6 +1706,8 @@ export class GameView {
     for (const t of shown) set(t.pos, TASK_RADIUS, t.required ? 0xf2b630 : 0x3f9be6, cur === t);
     if (s.safehouseKnown) set(s.safehouse, SAFEHOUSE_RADIUS, requiredDone(s) ? 0x3ddc84 : 0xd9534f, true);
     parts.forEach((q, k) => { if (!cur!.got![k]) set({ x: q.x + 1.2, y: q.y + 1.2 }, 1.3, 0xf2b630, true); }); // each fuse still to find
+    // a clear step: the ones that count, each under a red ring and shaft, so they are never taken for the rest
+    if (cur?.targets) for (const z of s.zombies) if (z.action !== 'dead' && cur.targets.includes(z.id)) set(z.pos, 0.95, 0xe0483a, true);
     this.rings.count = i;
     this.beams.count = i;
     this.tmp.scale.set(1, 1, 1);

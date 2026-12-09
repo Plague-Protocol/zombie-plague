@@ -45,6 +45,9 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
   const rng = createRng(seed ^ 0x51ed);
   const n = Math.ceil(map.size / CHUNK);
   const solids = Array.from({ length: n * n }, () => new MeshBuilder());
+  // the ground (asphalt, pavements, floors, marks on them) apart from the rest: it must not mark the screen for the
+  // x-ray silhouette, or a body lying on it (dead, caught, a corpse) shows through it in blue and red specks
+  const grounds = Array.from({ length: n * n }, () => new MeshBuilder());
   const glows = Array.from({ length: n * n }, () => new MeshBuilder());
   const chunkOf = (x: number, z: number) => {
     const i = Math.max(0, Math.min(n - 1, Math.floor(x / CHUNK))), j = Math.max(0, Math.min(n - 1, Math.floor(z / CHUNK)));
@@ -52,29 +55,30 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
   };
   const S = (x: number, z: number) => solids[chunkOf(x, z)]!;
   const G = (x: number, z: number) => glows[chunkOf(x, z)]!;
+  const F = (x: number, z: number) => grounds[chunkOf(x, z)]!;
   const lights: LightSource[] = [];
 
   // --- ground: asphalt per chunk, a wasteland beyond, raised pavements, lane dashes, crossings
-  S(0, 0).floor(-300, -300, map.size + 300, map.size + 300, -0.05, 0x0b0c0f);
+  F(0, 0).floor(-300, -300, map.size + 300, map.size + 300, -0.05, 0x0b0c0f);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const x0 = i * CHUNK, z0 = j * CHUNK;
-    S(x0 + 1, z0 + 1).floor(x0, z0, Math.min(map.size, x0 + CHUNK), Math.min(map.size, z0 + CHUNK), 0, 0x1b1e23);
+    F(x0 + 1, z0 + 1).floor(x0, z0, Math.min(map.size, x0 + CHUNK), Math.min(map.size, z0 + CHUNK), 0, 0x1b1e23);
   }
   for (const b of map.blocks) {
     if (b.district === 'water') continue;
     const top = b.district === 'park' ? 0x1d2a1b : b.district === 'outskirts' ? 0x2b2620 : b.district === 'industrial' ? 0x2a2b2d : 0x34363b;
-    S(b.x + 1, b.y + 1).box(b.x + BLOCK / 2, 0.075, b.y + BLOCK / 2, BLOCK, 0.15, BLOCK, 0x2b2d31, top);
+    F(b.x + 1, b.y + 1).box(b.x + BLOCK / 2, 0.075, b.y + BLOCK / 2, BLOCK, 0.15, BLOCK, 0x2b2d31, top);
   }
   for (const d of map.decor) {
-    const sb = S(d.x + d.w / 2, d.y + d.h / 2);
+    const sb = S(d.x + d.w / 2, d.y + d.h / 2), fb = F(d.x + d.w / 2, d.y + d.h / 2); // fb: flat on the ground
     switch (d.kind) {
-      case 'grass': sb.floor(d.x, d.y, d.x + d.w, d.y + d.h, 0.16, 0x1e2b1c); break;
-      case 'dirt': sb.floor(d.x + 0.5, d.y + 0.5, d.x + d.w - 0.5, d.y + d.h - 0.5, 0.16, 0x2e2821); break;
-      case 'plaza': sb.floor(d.x, d.y, d.x + d.w, d.y + d.h, 0.16, 0x3d3c39); break;
-      case 'lot': sb.floor(d.x + 0.5, d.y + 0.5, d.x + d.w - 0.5, d.y + d.h - 0.5, 0.16, 0x26272a); break;
+      case 'grass': fb.floor(d.x, d.y, d.x + d.w, d.y + d.h, 0.16, 0x1e2b1c); break;
+      case 'dirt': fb.floor(d.x + 0.5, d.y + 0.5, d.x + d.w - 0.5, d.y + d.h - 0.5, 0.16, 0x2e2821); break;
+      case 'plaza': fb.floor(d.x, d.y, d.x + d.w, d.y + d.h, 0.16, 0x3d3c39); break;
+      case 'lot': fb.floor(d.x + 0.5, d.y + 0.5, d.x + d.w - 0.5, d.y + d.h - 0.5, 0.16, 0x26272a); break;
       case 'pier': {
         sb.box(d.x + d.w / 2, -0.1, d.y + d.h / 2, d.w, 0.3, d.h, 0x2d2419, 0x3b2f22);
-        for (let z = d.y + 1.5; z < d.y + d.h; z += 1.2) sb.floor(d.x + 0.1, z, d.x + d.w - 0.1, z + 0.08, 0.06, 0x241c13);
+        for (let z = d.y + 1.5; z < d.y + d.h; z += 1.2) fb.floor(d.x + 0.1, z, d.x + d.w - 0.1, z + 0.08, 0.06, 0x241c13);
         break;
       }
       case 'canopy': {
@@ -100,7 +104,7 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         const n2 = int(rng, 3, 6);
         for (let k = 0; k < n2; k++) {
           const x = d.x + range(rng, 0, d.w), z = d.y + range(rng, 0, d.h), sz = range(rng, 0.15, 0.45);
-          sb.floor(x, z, x + sz, z + sz * range(rng, 0.6, 1.4), 0.03 + k * 0.002, pick(rng, [0x9a9690, 0x7a7670, 0x8a8a92, 0x6a5a48]));
+          fb.floor(x, z, x + sz, z + sz * range(rng, 0.6, 1.4), 0.03 + k * 0.002, pick(rng, [0x9a9690, 0x7a7670, 0x8a8a92, 0x6a5a48]));
         }
         break;
       }
@@ -108,11 +112,11 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         const col = pick(rng, [0x2a3a5a, 0x5a2222, 0x222428, 0x3a4a2a]);
         sb.box(d.x + d.w * 0.3, 0.2, d.y + d.h * 0.5, 0.75, 0.4, 0.5, col, new Color(col).offsetHSL(0, 0, 0.06).getHex());
         if (chance(rng, 0.6)) sb.box(d.x + d.w * 0.75, 0.15, d.y + d.h * 0.3, 0.55, 0.3, 0.4, 0x4a3a2a);
-        if (chance(rng, 0.5)) sb.floor(d.x + d.w * 0.5, d.y + d.h * 0.6, d.x + d.w * 0.5 + 0.5, d.y + d.h * 0.6 + 0.35, 0.03, 0xb8b4a8); // spilled clothes
+        if (chance(rng, 0.5)) fb.floor(d.x + d.w * 0.5, d.y + d.h * 0.6, d.x + d.w * 0.5 + 0.5, d.y + d.h * 0.6 + 0.35, 0.03, 0xb8b4a8); // spilled clothes
         break;
       }
       case 'weeds': { // an overgrown lot
-        sb.floor(d.x, d.y, d.x + d.w, d.y + d.h, 0.165, 0x26331f);
+        fb.floor(d.x, d.y, d.x + d.w, d.y + d.h, 0.165, 0x26331f);
         const n2 = int(rng, 6, 10);
         for (let k = 0; k < n2; k++) sb.prism(d.x + range(rng, 0.5, d.w - 0.5), 0.45, d.y + range(rng, 0.5, d.h - 0.5), range(rng, 0.25, 0.5), range(rng, 0.5, 1.1), 4, 0x2f4a24, 0x3a5a2c);
         break;
@@ -122,13 +126,13 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         const x1 = alongX ? d.x + d.w : d.x, z1 = alongX ? d.y : d.y + d.h;
         sb.box(d.x + d.w / 2, 0.3, d.y + d.h / 2, alongX ? d.w : 0.22, 0.22, alongX ? 0.22 : d.h, 0x3a3d42);
         sb.box(x1, 0.3, z1, 0.5, 0.25, 0.5, 0x2a2a2a);
-        sb.disc(x1, z1, 0.8, 0.02, 0x6a7078, 7, 0.6, int(rng, 1, 1e6)); // shattered glass
+        fb.disc(x1, z1, 0.8, 0.02, 0x6a7078, 7, 0.6, int(rng, 1, 1e6)); // shattered glass
         break;
       }
-      case 'scorch': sb.disc(d.x + d.w / 2, d.y + d.h / 2, Math.max(d.w, d.h) / 2, 0.018, 0x0d0c0b, 10, 0.55, int(rng, 1, 1e6)); break;
+      case 'scorch': fb.disc(d.x + d.w / 2, d.y + d.h / 2, Math.max(d.w, d.h) / 2, 0.018, 0x0d0c0b, 10, 0.55, int(rng, 1, 1e6)); break;
       case 'rails': { // ballast, sleepers and two rails
-        sb.floor(d.x, d.y, d.x + d.w, d.y + d.h, 0.165, 0x2c2723);
-        for (let x = d.x + 0.3; x < d.x + d.w; x += 1.1) sb.floor(x, d.y + 0.15, x + 0.35, d.y + d.h - 0.15, 0.17, 0x3a2a1e);
+        fb.floor(d.x, d.y, d.x + d.w, d.y + d.h, 0.165, 0x2c2723);
+        for (let x = d.x + 0.3; x < d.x + d.w; x += 1.1) fb.floor(x, d.y + 0.15, x + 0.35, d.y + d.h - 0.15, 0.17, 0x3a2a1e);
         for (const y of [d.y + 0.55, d.y + d.h - 0.65]) sb.box(d.x + d.w / 2, 0.22, y, d.w, 0.1, 0.1, 0x6a6c70, 0x8a8c90);
         break;
       }
@@ -148,10 +152,10 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
     for (let i = 0; i < BLOCKS; i++) {
       const a0 = STREET + i * PITCH;
       for (let d = a0 + 1.5; d < a0 + BLOCK - 1.5; d += 3.5) {
-        S(d, c).floor(d, c - 0.1, d + 1.8, c + 0.1, 0.01, 0x6b6247);
-        S(c, d).floor(c - 0.1, d, c + 0.1, d + 1.8, 0.01, 0x6b6247);
+        F(d, c).floor(d, c - 0.1, d + 1.8, c + 0.1, 0.01, 0x6b6247);
+        F(c, d).floor(c - 0.1, d, c + 0.1, d + 1.8, 0.01, 0x6b6247);
       }
-      if (chance(rng, 0.45)) for (let s = 0; s < 8; s++) S(a0, c).floor(a0 + 0.3, c - 3.9 + s * 1.05, a0 + 2.1, c - 3.4 + s * 1.05, 0.012, 0x55575c);
+      if (chance(rng, 0.45)) for (let s = 0; s < 8; s++) F(a0, c).floor(a0 + 0.3, c - 3.9 + s * 1.05, a0 + 2.1, c - 3.4 + s * 1.05, 0.012, 0x55575c);
     }
   }
   const stains = int(rng, 40, 60);
@@ -159,12 +163,12 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
     const p = pick(rng, map.points);
     const blood = chance(rng, 0.6);
     const x = p.x + range(rng, -3.5, 3.5), z = p.y + range(rng, -3.5, 3.5);
-    S(x, z).disc(x, z, range(rng, 0.5, 1.8), 0.015, blood ? 0x3a0d0d : 0x15161a, 11, 0.5, int(rng, 1, 1e6));
+    F(x, z).disc(x, z, range(rng, 0.5, 1.8), 0.015, blood ? 0x3a0d0d : 0x15161a, 11, 0.5, int(rng, 1, 1e6));
   }
 
   // --- the floor inside each walk-in building: dirty tiles, a stain or two
   for (const it of map.interiors) {
-    const sb = S(it.x + it.w / 2, it.y + it.h / 2);
+    const sb = F(it.x + it.w / 2, it.y + it.h / 2);
     sb.floor(it.x + 0.05, it.y + 0.05, it.x + it.w - 0.05, it.y + it.h - 0.05, 0.17, 0x34302a);
     for (let k = 0; k < 3; k++) {
       const x = it.x + range(rng, 1, it.w - 1), z = it.y + range(rng, 1, it.h - 1);
@@ -530,10 +534,12 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
     // mark pixels for the player's x-ray silhouette (drawn only where the city hides them)
     stencilWrite: true, stencilRef: 1, stencilFunc: AlwaysStencilFunc, stencilZPass: ReplaceStencilOp,
   }));
+  const groundMat = weather(new MeshLambertMaterial({ vertexColors: true }));
   const glowMat = new MeshBasicMaterial({ vertexColors: true });
   const group = new Group();
   let triangles = 0;
   for (let k = 0; k < n * n; k++) {
+    if (grounds[k]!.triangles > 0) { group.add(new Mesh(grounds[k]!.build(), groundMat)); triangles += grounds[k]!.triangles; }
     if (solids[k]!.triangles > 0) { group.add(new Mesh(solids[k]!.build(), solidMat)); triangles += solids[k]!.triangles; }
     if (glows[k]!.triangles > 0) { group.add(new Mesh(glows[k]!.build(), glowMat)); triangles += glows[k]!.triangles; }
   }

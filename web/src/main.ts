@@ -305,6 +305,24 @@ function nextUp(): NextUp | null {
   return { title, detail: m !== null ? `${m} m away. Follow the yellow arrow and the ring on your map.` : 'Look around.' };
 }
 
+/**
+ * No progress for a while: the mission again, in full, with the way to it. Sooner in a fight step
+ * (25 s without one going down), where the ones that count are easy to lose track of; a minute otherwise.
+ */
+let stuckT = 0, stuckKey = '';
+function watchStuck(dt: number): void {
+  const cur = currentTask(state);
+  const left = cur?.kind === 'clear' ? clearLeft(state, cur) : null;
+  const key = state.phase !== 'playing' || !cur || requiredDone(state) ? '' : `${cur.id}:${left}:${cur.got?.filter(Boolean).length ?? 0}`;
+  if (key !== stuckKey) { stuckKey = key; stuckT = 0; return; }
+  if (!key) return;
+  stuckT += dt;
+  if (stuckT < (left ? 25 : 60)) return;
+  stuckT = 0;
+  const to = taskTarget(state, cur!), m = Math.round(Math.hypot(to.x - state.player.pos.x, to.y - state.player.pos.y) * 0.63);
+  hud.showMission(state, 5, left ? `${left} left. The nearest is ${m} m away: follow the red arrow${m < 35 ? ', or hold your ground: they are coming for you' : ''}.` : `${m} m away. Follow the yellow arrow to the yellow ring on your map.`);
+}
+
 /** Open the Talk panel with what this frame had to say; the game holds until it is read. */
 function openTalk(objectiveChanged: boolean): void {
   if (mode === 'room') { dialogue.say(convo.splice(0)); return; } // nothing waits for anyone in a room
@@ -317,6 +335,7 @@ function openTalk(objectiveChanged: boolean): void {
   talk.show(lines, objectiveChanged ? nextUp() : null, () => {
     controls.reset();
     controls.enabled = !paused;
+    if (objectiveChanged && state.phase === 'playing') hud.showMission(state, 3.5); // what to do now, written out as play resumes
     act({ t: 'grace' }); // a moment to get moving before they come on again
   });
 }
@@ -389,7 +408,7 @@ function narrate(events: readonly GameEvent[]): void {
       case 'escort-behind': dialogue.say(escortBehind(currentTask(state))); break;
       case 'puzzle-open': { const t = task(e.id); if (t) openPuzzle(t); break; }
       case 'puzzle-wrong': hud.toast('That is not it.'); break;
-      case 'clear-start': hud.toast(`${e.count} of them, and they've seen you. Fight!`, 1800, 'danger'); view.shake(0.4); break;
+      case 'clear-start': hud.showMission(state, 5); hud.toast(`${e.count} of them, and they've seen you. Fight!`, 2600, 'danger'); view.shake(0.4); break;
       case 'flare-lit': hud.toast('The flare is pulling them in. Keep away from it.', 1800, 'warn'); break;
       case 'horde': hud.toast('They heard that. Here they come!', 1800, 'danger'); view.shake(0.6); break;
       case 'task-done': { const t = task(e.id); if (t) convo.push(...doneFor(t, finalChapter(state))); break; }
@@ -568,6 +587,7 @@ function frame(now: number): void {
     if (n === MAX_STEPS_PER_FRAME) acc = 0;
     guestTick(dt);
     narrate(pending);
+    watchStuck(dt);
     paT -= dt;
     if (paT <= 0 && state.phase === 'playing') { paT = 55 + Math.random() * 35; sound?.pa(); dialogue.say(paLine(paN++)); }
     if (state.phase !== 'playing' && endTimer < 0) {
