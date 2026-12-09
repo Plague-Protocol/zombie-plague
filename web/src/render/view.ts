@@ -25,8 +25,9 @@ const FOV = 32;
 const ELEVATION = (52 * Math.PI) / 180; // camera pitch: steeper than isometric so streets read
 const YAW = Math.PI / 4; // fixed yaw (matches the control mapping)
 const POOL_LIGHTS = Math.max(0, Math.min(6, Number(params.get('lights') ?? 3))); // real lights at nearby lamps/fires
-/** Scenes where you crouch to work (the rest, you stand). */
-const KNEEL_SCENES = ['generator', 'gate', 'chained-gate', 'jerrycans', 'medkit', 'survivor-talk', 'fuse-box', 'junction-box', 'gas-valve', 'crossroads', 'fallen-guard', 'fallen-woman', 'fallen-soldier', 'crashed-bus', 'phone-booth'];
+/** Steps you stand up to work, the thing at chest height: a counter, a desk, a door, a panel, a wheel, a gate, a phone, a talk. The rest is low down, and you kneel to it. */
+const STAND_SCENES = ['pharmacy', 'butcher', 'radio-shop', 'office-desk', 'map-crate', 'security-door', 'mother', 'shelter-door', 'church',
+  'fuse-box', 'gas-valve', 'gate', 'chained-gate', 'barricade', 'phone-booth', 'survivor-talk', 'loading-dock'];
 const FOG = 0x0a0e16; // a dark night blue, not black: the far streets fade into it
 // Real darkness: the sky and the moon give you shapes, not detail. What you see clearly is what your light touches.
 const SKY = 2.1, MOON = 1.25;
@@ -83,6 +84,8 @@ export class GameView {
   /** How many are drawn (set by the quality level): the nearest zombies, the nearest bodies. */
   limits = { zombies: 70, bodies: 40 };
   /** People at the steps: `alive` ones move (the fallen do not); `leaves` ones are gone once it is done. */
+  /** For each step, the thing you work on (you turn to face it) and whether you kneel to it. */
+  private jobs = new Map<TaskId, { x: number; y: number; kneel: boolean }>();
   private extras: Array<{ actor: Actor; task: TaskId; alive: boolean; leaves: boolean; door?: Vector3 }> = [];
   /** People walking in through a door (handed over), then gone. */
   private walkers: Array<{ actor: Actor; to: Vector3 }> = [];
@@ -442,6 +445,7 @@ export class GameView {
    * talk, or lie where they fell.
    */
   private buildTaskProps(s: GameState): Group {
+    this.jobs.clear();
     const out = new Group();
     const b = new MeshBuilder(); // static scenery, merged into one mesh
     const person = (task: TaskId, skin: 'humanMaleA' | 'humanFemaleA', clip: ClipName, at: Vec2, yaw: number,
@@ -682,11 +686,24 @@ export class GameView {
         default: break; // jerrycans, medkit: just the thing itself
       }
       if (def.item && itemAt) add(id, storyItem(def.item as StoryItem), itemAt.x, itemAt.z, itemAt.yaw ?? 0.4, false, itemAt.y !== undefined ? { y: itemAt.y } : {});
+      const on = t.door ?? (def.item && itemAt ? { x: itemAt.x, y: itemAt.z } : { x, y: z });
+      this.jobs.set(id, { x: on.x, y: on.y, kneel: !STAND_SCENES.includes(def.scene) });
       const piece = def.parts?.item as StoryItem | undefined;
       if (piece) t.parts?.forEach((q, i) => add(id, storyItem(piece), q.x + 1.2, q.y + 1.2, i * 1.3, false, { part: i }));
     }
     if (b.triangles) out.add(new Mesh(b.build(), (this.city!.group.children[0] as Mesh).material as Material));
     return out;
+  }
+
+  /** What you are working on, if you are at a job: the step's thing, the house, the survivor, the car you are filling. */
+  private jobAt(s: GameState): Vec2 | null {
+    if (s.hold.taskId !== null) return this.jobs.get(s.hold.taskId) ?? null;
+    const w = s.work;
+    if (!w) return null;
+    if (w.kind === 'search') return s.houses.find((h) => h.id === w.id)?.pos ?? null;
+    if (w.kind === 'talk') return s.survivors.find((v) => v.id === w.id)?.pos ?? null;
+    if (w.kind === 'refuel') return s.vehicles.find((v) => v.id === w.id)?.pos ?? null;
+    return null;
   }
 
   /** Where a point on the ground is on screen, in CSS pixels (null if it is behind the camera). */
@@ -887,7 +904,7 @@ export class GameView {
       if (door?.walking) this.player.play('Walk', { fade: 0.12 }); // through the doorway
       else if (work?.kind === 'climb') this.player.play('Walk', { timeScale: 0.75, fade: 0.15 }); // hand over hand up the rungs
       else if (s.player.hide !== null || (s.player.crouched && playerSpeed(s) < 0.3)) this.player.play('Kneel', { startAt: 0.12, timeScale: 0.0001, fade: 0.25 }); // down low
-      else if (hold && playerSpeed(s) < 0.6) this.player.play(KNEEL_SCENES.includes(stepDef(hold).scene) ? 'Kneel' : 'Interact', { fade: 0.25 });
+      else if (hold && playerSpeed(s) < 0.6) this.player.play(this.jobs.get(hold)?.kneel ? 'Kneel' : 'Interact', { fade: 0.25 });
       else if (work && playerSpeed(s) < 0.6) this.player.play(work.kind === 'refuel' ? 'Kneel' : work.kind === 'talk' ? 'Talk' : 'Interact', { fade: 0.25 });
       else if (g) { this.player.play(g.clip, { once: true, startAt: g.at, timeScale: g.rate, fade: 0.1, restart: g.fresh }); g.fresh = false; }
       else if (s.phase === 'won') this.player.play('Idle', { fade: 0.3 });
@@ -909,7 +926,8 @@ export class GameView {
       if (door.inside) this.player.root.visible = false; // in there, out of sight
     } else {
       this.player.crouch(!car && !caught && s.player.crouched && s.player.hide === null && playerSpeed(s) >= 0.3); // a low creep, knees bent
-      this.player.update(p.x, p.y, s.player.heading, dt, true);
+      const on = this.jobAt(s); // at work: turned to the thing being worked on
+      this.player.update(p.x, p.y, on && (on.x - p.x) ** 2 + (on.y - p.y) ** 2 > 0.04 ? Math.atan2(on.y - p.y, on.x - p.x) : s.player.heading, dt, true);
     }
     this.player.root.position.y = this.liftOf(s);
     // stepping over a body: high steps, lifted over it

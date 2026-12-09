@@ -85,17 +85,22 @@
   #arrow-icon { display: block; font-size: 22px; color: #f2b630; line-height: 1; }
   #arrow.foe #arrow-icon { color: #ff3b2f; } /* to the nearest one a clear step still needs */
 
-  /* the mission, written out across the screen when it starts, when it turns into a fight, and on a tap of the line in the corner */
-  #mission { position: fixed; left: 0; right: 0; top: 30%; z-index: 5; pointer-events: none; text-align: center; padding: 12px 6vw 14px;
-    background: linear-gradient(90deg, transparent, rgba(0,0,0,.72) 18%, rgba(0,0,0,.72) 82%, transparent); text-shadow: 0 1px 3px #000;
-    opacity: 0; transform: translateY(-6px); transition: opacity .35s, transform .35s; }
-  #mission.on { opacity: 1; transform: none; }
-  #mission small { display: block; font-size: 11px; letter-spacing: .22em; color: #c9b77a; }
-  #mission b { display: block; margin-top: 4px; font-size: 24px; letter-spacing: .04em; text-transform: uppercase; color: #f6cf5c; }
-  #mission span { display: block; margin-top: 6px; font-size: 14px; color: #e8e2d6; }
+  /* the mission, written out at the top of the screen (never across the middle, where you are): when it starts, when it turns
+     into a fight, when you seem stuck and on a tap of the line in the corner, which it stands in for while it shows */
+  #mission { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 50%; width: min(52vw, 560px); z-index: 5; pointer-events: none;
+    text-align: center; padding: 8px 16px 9px; border-radius: 10px; background: rgba(8,10,14,.62); border: 1px solid rgba(246,207,92,.25);
+    text-shadow: 0 1px 3px #000; opacity: 0; transform: translate(-50%, -8px); transition: opacity .35s, transform .35s; }
+  #mission.on { opacity: 1; transform: translate(-50%, 0); }
+  body.mission-on #task { opacity: 0; } /* the banner says the same, in full */
+  body.mission-on #arrow { top: 112px; }
+  body.mission-on #toast { top: 150px; }
+  #mission small { display: block; font-size: 10.5px; letter-spacing: .22em; color: #c9b77a; }
+  #mission b { display: block; margin-top: 2px; font-size: 20px; letter-spacing: .04em; text-transform: uppercase; color: #f6cf5c; }
+  #mission span { display: block; margin-top: 3px; font-size: 13px; color: #e8e2d6; }
+  #mission.fight { border-color: rgba(255,90,74,.4); }
   #mission.fight b { color: #ff5a4a; }
   body.cinema #mission, body.talking #mission { opacity: 0; }
-  @media (prefers-reduced-motion: reduce) { #mission { transition: none; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { #mission { transition: none; } }
   #hold { position: fixed; bottom: 26%; left: 50%; width: 120px; margin-left: -60px; height: 6px; border-radius: 3px;
     background: rgba(255,255,255,.18); display: none; pointer-events: none; z-index: 4; }
   #hold-bar { height: 100%; width: 0; border-radius: 3px; background: #f2b630; }
@@ -398,9 +403,12 @@
     #mute { margin-top: 4px; font-size: 10px; padding: 2px 6px; }
     #minimap { width: 80px; height: 80px; top: calc(env(safe-area-inset-top, 0px) + 6px); right: var(--r); }
     #arrow { top: 54px; }
-    #mission { top: 24%; padding: 8px 6vw 10px; }
-    #mission b { font-size: 19px; }
-    #mission span { font-size: 12.5px; }
+    #mission { top: calc(env(safe-area-inset-top, 0px) + 4px); width: 50vw; padding: 4px 12px 5px; }
+    #mission small { font-size: 9px; }
+    #mission b { font-size: 15px; margin-top: 1px; }
+    #mission span { font-size: 11.5px; margin-top: 1px; }
+    body.mission-on #arrow { top: 74px; }
+    body.mission-on #toast { top: 108px; }
     #toast { top: 60px; }
     /* thumb cluster, bottom right: fire in the corner, the rest in an arc around it */
     #btn-fire { width: 76px; height: 76px; right: calc(var(--r) + 8px); bottom: calc(var(--b) + 8px); font-size: 13px; }

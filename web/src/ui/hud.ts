@@ -165,8 +165,9 @@ export class Hud {
     $('mission-sub').textContent = sub ?? m.sub;
     this.mission.classList.toggle('fight', m.fight);
     this.mission.classList.add('on');
+    document.body.classList.add('mission-on');
     clearTimeout(this.missionTimer);
-    this.missionTimer = window.setTimeout(() => this.mission.classList.remove('on'), seconds * 1000);
+    this.missionTimer = window.setTimeout(() => { this.mission.classList.remove('on'); document.body.classList.remove('mission-on'); }, seconds * 1000);
   }
 
   /** A bite: the clock jumps, and you see it jump. */

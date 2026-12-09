@@ -318,6 +318,8 @@ function watchStuck(dt: number): void {
   if (!key) return;
   stuckT += dt;
   if (stuckT < (left ? 25 : 60)) return;
+  // not in the thick of it: one coming for you close by, and it waits until you are clear
+  if (state.zombies.some((z) => (z.action === 'chase' || z.action === 'attack') && Math.hypot(z.pos.x - state.player.pos.x, z.pos.y - state.player.pos.y) < 10)) return;
   stuckT = 0;
   const to = taskTarget(state, cur!), m = Math.round(Math.hypot(to.x - state.player.pos.x, to.y - state.player.pos.y) * 0.63);
   hud.showMission(state, 5, left ? `${left} left. The nearest is ${m} m away: follow the red arrow${m < 35 ? ', or hold your ground: they are coming for you' : ''}.` : `${m} m away. Follow the yellow arrow to the yellow ring on your map.`);

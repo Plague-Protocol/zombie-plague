@@ -394,6 +394,13 @@ function depsMet(s: GameState, t: Task): boolean {
 export function isBusy(s: GameState): boolean { // rooms too: a step's circle is as safe as it is alone
   return covered(s.cur);
 }
+/** How far from a step's centre the idle ones keep: its circle and a step beyond, so the ring stays clear. */
+const KEEP_OFF = TASK_RADIUS + 1.2;
+/** The centre of an unfinished step whose circle this point is in (or too close to), if any. */
+function ringAt(s: GameState, pos: Vec2): Vec2 | null {
+  for (const t of s.tasks) if (!t.done && dist(t.pos, pos) < KEEP_OFF) return t.pos;
+  return null;
+}
 const covered = (p: Player) => p.hold.taskId !== null || (p.work !== null && p.work.kind !== 'climb') || p.safeT > 0; // climbing is not cover
 
 export function playerVehicle(s: GameState): Vehicle | null {
@@ -2759,6 +2766,19 @@ function updateZombies(s: GameState, dt: number): void {
     // working an objective or talking to someone: the ones that were after you hold back and wait
     if (busy && (z.action === 'chase' || z.action === 'attack' || z.action === 'scream' || d < 12)) {
       if (z.action === 'attack') z.cooldown = ATTACK_COOLDOWN;
+      // one standing in the circle you are working in walks back out of it first
+      const job = s.hold.taskId !== null ? s.tasks.find((t) => t.id === s.hold.taskId)?.pos ?? p : p;
+      const ox = z.pos.x - job.x, oy = z.pos.y - job.y, ol = dhypot(ox, oy);
+      if (ol < KEEP_OFF && ol > 1e-6) {
+        const before = { x: z.pos.x, y: z.pos.y }, v = WALKER_SPEED_BY_TIER[0] * 0.8;
+        z.pos.x += (ox / ol) * v * dt;
+        z.pos.y += (oy / ol) * v * dt;
+        resolve(s.map, z.pos, ZOMBIE_RADIUS);
+        z.speed = dt > 0 ? dhypot(z.pos.x - before.x, z.pos.y - before.y) / dt : 0;
+        z.action = 'wander';
+        z.heading = datan2(oy, ox);
+        continue;
+      }
       z.action = 'idle';
       z.speed = 0;
       if (d > 1e-6) z.heading = datan2(dy, dx);
@@ -2911,6 +2931,8 @@ function updateZombies(s: GameState, dt: number): void {
         }
       }
       vx = z.wanderDir.x; vy = z.wanderDir.y;
+      const ring = ringAt(s, z.pos); // they do not loiter in a step's circle
+      if (ring) { const ox = z.pos.x - ring.x, oy = z.pos.y - ring.y, ol = dhypot(ox, oy) || 1; vx = ox / ol; vy = oy / ol; }
       const moving = vx !== 0 || vy !== 0;
       z.action = moving ? 'wander' : 'idle';
       v = moving ? Math.min(own, WALKER_SPEED_BY_TIER[0] * 0.7) : 0;
