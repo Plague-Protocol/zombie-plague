@@ -1,6 +1,7 @@
 // Rooms: several players in one district at once.
 import { describe, expect, it } from 'vitest';
 import { createRoom, currentTask, eventSeat, interactionFor, isRevealed, predictVehicle, roomCity, roomProgress, step, type GameState } from '../../core/state';
+import { content } from '../../core/content';
 import { command, hashState, quantize, replayRoom, RoomRecorder } from '../../core/replay';
 import type { Loadout } from '../../core/loadout';
 import { sightClear, viewFor } from '../../core/view';
@@ -570,7 +571,7 @@ describe('what each seat is told', () => {
 describe('a round can be written down and played again', () => {
   const play = (seed: number, n: number, loadouts?: Array<Loadout | null>) => {
     const g = createRoom(seed, n, loadouts?.map((l) => l ?? undefined));
-    const rec = new RoomRecorder(seed, n, 1, DT, loadouts);
+    const rec = new RoomRecorder(seed, n, content().version, DT, loadouts);
     const r = createRng(seed * 7 + n);
     const moves = Array.from({ length: n }, () => ({ dx: 0, dy: 0 }));
     for (let i = 0; i < 60 / DT && g.phase === 'playing'; i++) {

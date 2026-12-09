@@ -472,6 +472,35 @@ export class GameView {
     };
 
     /**
+     * A gate set in the wall of a building, closing off the passage behind it (dark beyond the bars), between brick
+     * piers: never a gate alone in an open street that anyone could walk round. Closed until the step is done, then
+     * its two leaves swing out against the piers.
+     */
+    const wallGate = (t: Task, chained: boolean) => {
+      const D = t.door!;
+      const nx = (t.pos.x - D.x) / 1.8, nz = (t.pos.y - D.y) / 1.8;
+      const yaw = Math.atan2(nx, nz), gy = this.groundAt(s, t.pos);
+      const W = (u: number, v: number) => ({ x: D.x + u * nz + v * nx, z: D.y - u * nx + v * nz });
+      const d = new MeshBuilder();
+      for (const u of [-1.75, 1.75]) d.box(u, 1.6, 0.2, 0.55, 3.2, 0.55, 0x5a3a30, 0x6a4636); // brick piers
+      d.box(0, 3.35, 0.2, 4.05, 0.3, 0.55, 0x4a3028, 0x5a3a30); // the beam over the top
+      d.box(0, 0.04, 0.6, 3.0, 0.08, 1.0, 0x3a3c40); // a worn sill
+      const g = new Group().add(new Mesh(d.build(), new MeshLambertMaterial({ vertexColors: true })));
+      g.add(basic(new MeshBuilder().box(0, 1.6, 0.02, 2.95, 3.2, 0.04, 0x030304))); // the passage beyond, dark
+      add(t.id, g, D.x, D.y, yaw, false, { scenery: true, always: true, y: gy });
+      const L = W(-1.25, 0.3), R = W(1.25, 0.3);
+      add(t.id, bars(false), L.x, L.z, yaw, false, { scenery: true, y: gy });
+      add(t.id, bars(false), R.x, R.z, yaw + Math.PI, false, { scenery: true, y: gy });
+      add(t.id, bars(true), L.x, L.z, yaw, true, { scenery: true, y: gy }); // swung out, flat to the piers
+      add(t.id, bars(true), R.x, R.z, yaw, true, { scenery: true, y: gy });
+      if (chained) {
+        const c = W(0, 0.36);
+        add(t.id, new Mesh(new MeshBuilder().box(0, 0, 0, 0.5, 0.1, 0.1, 0x8a8d92).box(0, -0.12, 0.02, 0.16, 0.18, 0.08, 0x6a5a20).build(),
+          new MeshLambertMaterial({ vertexColors: true })), c.x, c.z, yaw, false, { scenery: true, y: gy + 1.1 });
+      }
+    };
+
+    /**
      * A doorway in the wall of the building the step stands against: a lit door, its frame, and the
      * person who lives there in it (they go back inside, with whoever you brought, once it is done).
      */
@@ -518,8 +547,9 @@ export class GameView {
           b.box(x - 0.3, gy + 0.6, z + 0.46, 0.5, 0.35, 0.02, 0x2a2b2e);
           lamps(id, x - 0.45, z + 0.47, gy + 0.95);
           break;
-        case 'gate': gate(id, x, z, gy); break;
+        case 'gate': if (t.door) wallGate(t, false); else gate(id, x, z, gy); break; // (content before v2: in the street)
         case 'chained-gate': // a chain and padlock on the gate until you cut it
+          if (t.door) { wallGate(t, true); break; }
           gate(id, x, z, gy);
           add(id, new Mesh(new MeshBuilder().box(0, 0, 0, 0.5, 0.1, 0.1, 0x8a8d92).box(0, -0.12, 0.02, 0.16, 0.18, 0.08, 0x6a5a20).build(),
             new MeshLambertMaterial({ vertexColors: true })), x, z + 0.06, 0, false, { scenery: true, y: gy + 1.1 });

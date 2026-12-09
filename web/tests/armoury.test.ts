@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyLoadout, earnedFor, loadoutPoints, loadoutProblem, RANKED_POINTS, type Loadout, type Owned } from '../../core/armoury';
 import { createGame, gunStats, meleeStats, step } from '../../core/state';
+import { content } from '../../core/content';
 import { SURVIVORS } from '../../core/survivors';
 import { setHero, intro, HERO } from '../../core/story';
 import { GEAR, GUNS, START_FUNDS } from '../../core/config';
@@ -52,7 +53,7 @@ describe('the armoury', () => {
   it('a night played with a loadout replays to the same end', () => {
     const l: Loadout = { kit: ['rifle', 'vest', 'bottles'], ups: {}, hand: 'rifle' };
     const g = createGame(9, undefined, { loadout: l });
-    const rec = new Recorder(9, 1, l);
+    const rec = new Recorder(9, content().version, l);
     rec.begin(0, null);
     const r = createRng(99);
     let dx = 0, dy = 0;

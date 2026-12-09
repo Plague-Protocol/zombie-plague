@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { command, hashState, quantize, replay, replayRoom, Recorder, RoomRecorder, STEP, type NightLog, type RoomLog } from '../../core/replay';
 import { createGame, createRoom, step } from '../../core/state';
 import { createRng, next } from '../../core/rng';
+import { content, setContent, type Content } from '../../core/content';
 
 const FILE = new URL('./fixtures/replay-v1.json', import.meta.url);
 interface Fixtures { night: { log: NightLog; hash: string }; room: { log: RoomLog; hash: string } }
@@ -54,16 +55,19 @@ describe('replay fixtures', () => {
     return;
   }
   const f = JSON.parse(readFileSync(FILE, 'utf8')) as Fixtures;
+  // the logs were played against content version 1: replay them against it, as the server does, then put the latest back
+  const v1 = JSON.parse(readFileSync(new URL('../public/content/v1.json', import.meta.url), 'utf8')) as Content;
+  const withV1 = <T>(fn: () => T): T => { const latest = content(); setContent(v1); try { return fn(); } finally { setContent(latest); } };
 
   it('a recorded night replays to the recorded fingerprint', () => {
-    expect(hashState(replay(f.night.log))).toBe(f.night.hash);
+    expect(withV1(() => hashState(replay(f.night.log)))).toBe(f.night.hash);
   });
   it('a recorded room round replays to the recorded fingerprint', () => {
-    expect(hashState(replayRoom(f.room.log))).toBe(f.room.hash);
+    expect(withV1(() => hashState(replayRoom(f.room.log)))).toBe(f.room.hash);
   });
   it('the fingerprint is a real fingerprint: changing one input changes it', () => {
     const log = JSON.parse(JSON.stringify(f.room.log)) as RoomLog;
     log.seats[0]![1] = -(log.seats[0]![1] ?? 0) - 0.5; // the other way (adding to one already at full stick would be clamped away)
-    expect(hashState(replayRoom(log))).not.toBe(f.room.hash);
+    expect(withV1(() => hashState(replayRoom(log)))).not.toBe(f.room.hash);
   });
 });

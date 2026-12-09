@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "story": {
     "intro": {
       "card": "DAY ONE",
@@ -225,6 +225,7 @@
         "kind": "hold",
         "verb": "OPEN",
         "scene": "gate",
+        "door": true,
         "objective": "Open the security gate",
         "short": "the gate",
         "brief": [
@@ -647,6 +648,7 @@
         "verb": "CUT",
         "seconds": 2.5,
         "scene": "chained-gate",
+        "door": true,
         "objective": "Cut the chain on the alley gate",
         "short": "the chain",
         "brief": [

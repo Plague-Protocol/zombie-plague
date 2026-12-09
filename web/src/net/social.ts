@@ -28,9 +28,20 @@ export async function connectSocial(how: 'google' | 'passkey'): Promise<Social> 
   return social(account);
 }
 
-/** Back from Google: the wallet it made for this person. */
+/**
+ * Back from Google: the wallet it made for this person. Google's answer comes back in the address (authResult), and
+ * is handed to the wallet here. Left out, the wallet only finds a sign-in it kept itself, which an app saved to the
+ * home screen (an iPhone's especially) does not share with the browser the sign-in ran in: "Failed to authenticate user".
+ */
 export async function resumeSocial(): Promise<Social> {
   const { client, wallet } = parts();
-  const account = await wallet.autoConnect({ client });
+  type Opts = Parameters<typeof wallet.autoConnect>[0];
+  const q = new URLSearchParams(location.search);
+  let authResult: Opts['authResult'];
+  try { const raw = q.get('authResult'); if (raw) authResult = JSON.parse(decodeURIComponent(raw)) as Opts['authResult']; } catch { /* the wallet's own copy, if it has one */ }
+  // out of the address, so a reload or a shared link does not try to use it again
+  for (const k of ['authResult', 'walletId', 'authProvider', 'authCookie', 'authFlow']) q.delete(k);
+  history.replaceState(history.state, '', `${location.pathname}${q.size ? `?${q}` : ''}${location.hash}`);
+  const account = await wallet.autoConnect({ client, ...(authResult ? { authResult } : {}) });
   return social(account);
 }

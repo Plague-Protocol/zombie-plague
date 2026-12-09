@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { makeServer, wallet } from './helpers.ts';
 import { createGame, step } from '../../core/state.ts';
 import { quantize, Recorder, STEP, type NightLog } from '../../core/replay.ts';
+import { content } from '../../core/content.ts';
 import { DAILY_CAP, DAILY_RATION, kitDef, lateFee, lendFee, lenderCut, loanFee, svPrice, upgradePrice, type Loadout } from '../../core/armoury.ts';
 import { nightOf } from '../src/content.ts';
 import { dayStart, payForRound, roomLoadout } from '../src/armoury.ts';
@@ -10,7 +11,7 @@ import type { Claim } from '../src/runs.ts';
 /** A night stood still until it ends, carrying a loadout. */
 function idleWith(seed: number, loadout: Loadout | undefined): Claim {
   const g = createGame(seed, undefined, { loadout });
-  const rec = new Recorder(seed, 1, loadout);
+  const rec = new Recorder(seed, content().version, loadout);
   rec.begin(0, null);
   const input = quantize({ dx: 0, dy: 0 });
   for (let i = 0; i < 20 * 60 * 60 && g.phase === 'playing'; i++) { step(g, input, STEP); rec.step(input); }

@@ -5,6 +5,7 @@ import { ContentRegistry } from '../src/content.ts';
 import { buildApp } from '../src/http.ts';
 import { MemoryStore } from '../src/store.ts';
 import { createGame, step } from '../../core/state.ts';
+import { content as currentContent } from '../../core/content.ts';
 import { quantize, Recorder, STEP, type NightLog } from '../../core/replay.ts';
 import type { Claim } from '../src/runs.ts';
 
@@ -37,7 +38,7 @@ export function wallet() {
 }
 
 /** Play a night standing still until it ends, writing it down; return the honest claim for it. */
-export function idleNight(seed: number, content = 1): Claim {
+export function idleNight(seed: number, content = currentContent().version): Claim {
   const g = createGame(seed);
   const rec = new Recorder(seed, content);
   rec.begin(0, null);

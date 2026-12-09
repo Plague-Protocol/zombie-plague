@@ -279,7 +279,7 @@ describe('a night can be written down and played again', () => {
   /** Play a scrappy 40 seconds (wandering, shooting, the light, a bottle, a purchase, a swap of weapon) and write it down. */
   function play(seed: number): { g: GameState; rec: Recorder } {
     const g = createGame(seed);
-    const rec = new Recorder(seed, 1);
+    const rec = new Recorder(seed, content().version);
     rec.begin(0, null);
     const r = createRng(seed * 31 + 7);
     let dx = 0, dy = 0;
