@@ -84,6 +84,8 @@ export class GameView {
   /** How many are drawn (set by the quality level): the nearest zombies, the nearest bodies. */
   limits = { zombies: 70, bodies: 40 };
   /** People at the steps: `alive` ones move (the fallen do not); `leaves` ones are gone once it is done. */
+  /** The guided first night's mark: where its lesson wants you (a white ring and light), or the one to fight (red). */
+  coachMark: { pos: Vec2; foe: boolean } | null = null;
   /** For each step, the thing you work on (you turn to face it) and whether you kneel to it. */
   private jobs = new Map<TaskId, { x: number; y: number; kneel: boolean }>();
   private extras: Array<{ actor: Actor; task: TaskId; alive: boolean; leaves: boolean; door?: Vector3 }> = [];
@@ -1773,6 +1775,7 @@ export class GameView {
     parts.forEach((q, k) => { if (!cur!.got![k]) set({ x: q.x + 1.2, y: q.y + 1.2 }, 1.3, 0xf2b630, true); }); // each fuse still to find
     // a clear step: the ones that count, each under a red ring and shaft, so they are never taken for the rest
     if (cur?.targets) for (const z of s.zombies) if (z.action !== 'dead' && cur.targets.includes(z.id)) set(z.pos, 0.95, 0xe0483a, true);
+    if (this.coachMark) set(this.coachMark.pos, this.coachMark.foe ? 0.95 : 1.6, this.coachMark.foe ? 0xe0483a : 0xf4f1e8, true);
     this.rings.count = i;
     this.beams.count = i;
     this.tmp.scale.set(1, 1, 1);

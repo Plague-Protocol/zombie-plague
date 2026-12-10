@@ -177,6 +177,7 @@ app.addEventListener('click', (e) => {
   if (!btn || btn.disabled || !game || btn.dataset.play === 'join') return;
   const k = btn.dataset.play;
   if (k === 'solo' || k === 'practice') game.playSolo(k === 'practice');
+  else if (k === 'training') game.playTraining();
   else if (k === 'quick' || k === 'create') game.openRooms({ act: k });
   else game.openRooms({ act: 'staked' });
 });

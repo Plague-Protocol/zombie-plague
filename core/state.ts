@@ -117,6 +117,9 @@ export interface GameState extends Forwarded {
   carry: Carry; // what you came into this chapter with
   /** `solo`: one player, one clock each. `room`: several at once, one room clock, nobody waits for anybody. */
   mode: 'solo' | 'room';
+  /** The guided first night, while its lessons run: the infection clock holds and the ground stays quiet (no bursts).
+   * Never set in a ranked or recorded night: such a night is never sent to be checked. */
+  training?: boolean;
   phase: Phase;
   lossReason: LossReason | null;
   map: MapData;
@@ -202,7 +205,7 @@ const approach = (v: number, target: number, step: number) => (v < target ? Math
 export function createGame(
   seed: number,
   lvl?: Level,
-  opts: { night?: number; chapter?: number; carry?: Carry; husk?: Husk | null; spawns?: Vec2[]; loadout?: Loadout; loadouts?: ReadonlyArray<Loadout | undefined> } = {},
+  opts: { night?: number; chapter?: number; carry?: Carry; husk?: Husk | null; spawns?: Vec2[]; loadout?: Loadout; loadouts?: ReadonlyArray<Loadout | undefined>; training?: boolean } = {},
 ): GameState {
   const level = lvl ?? generateLevel(seed, { night: opts.night ?? seed, chapter: opts.chapter ?? 0 });
   // what each seat starts with: the carry given (a later chapter), or the standard kit plus that seat's loadout
@@ -229,6 +232,7 @@ export function createGame(
     chapter: opts.chapter ?? 0,
     carry: { ...carry, arsenal: cloneArsenal(carry.arsenal) },
     mode: (spawns.length > 1 ? 'room' : 'solo') as 'solo' | 'room',
+    ...(opts.training && spawns.length === 1 ? { training: true } : {}),
     phase: 'playing' as const,
     lossReason: null,
     map: level.map,
@@ -1326,7 +1330,7 @@ export function step(s: GameState, inputs: Input | readonly Input[], dt: number)
   s.elapsed += dt;
   if (s.mode === 'room') return stepRoom(s, Array.isArray(inputs) ? inputs : [inputs as Input], dt);
   const input: Input = Array.isArray(inputs) ? (inputs[0] ?? { dx: 0, dy: 0 }) : (inputs as Input);
-  s.remaining -= dt;
+  if (!s.training) s.remaining -= dt; // learning the ropes: the clock waits
   if (s.remaining <= 0) {
     s.remaining = 0;
     lose(s, 'time');
@@ -1383,7 +1387,7 @@ export function step(s: GameState, inputs: Input | readonly Input[], dt: number)
   updateEscort(s, dt);
   updateFlare(s, dt);
   updateClear(s);
-  updateDirector(s, dt);
+  if (!s.training) updateDirector(s, dt);
   updateCough(s, dt);
   updateBitten(s, dt);
   s.safeT = Math.max(0, s.safeT - dt);

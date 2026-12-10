@@ -330,19 +330,20 @@ export class Hud {
     }
 
     // the first night on this device: how to find the step
-    if (!this.toldWay && s.phase === 'playing' && cur && s.timeLimit - s.remaining > 4) {
+    if (!this.toldWay && s.phase === 'playing' && !s.training && cur && s.timeLimit - s.remaining > 4) { // (the guided night says it in its own words)
       this.toldWay = true;
       let seen = false;
       try { seen = localStorage.getItem('zp_way') === '1'; localStorage.setItem('zp_way', '1'); } catch { /* no storage: tell it anyway */ }
       if (!seen) this.toast('Follow the yellow arrow to your step. Tap the little map to see the whole city and what each mark means.', 6500);
     }
 
-    // compass arrow to the current objective when it is off screen
-    const target = ready ? (s.safehouseKnown ? s.safehouse : null) : cur ? taskTarget(s, cur) : null;
+    // compass arrow to the current objective when it is off screen (or, in the guided first night, to the lesson's mark)
+    const coach = view.coachMark;
+    const target = coach ? coach.pos : ready ? (s.safehouseKnown ? s.safehouse : null) : cur ? taskTarget(s, cur) : null;
     if (target && s.phase === 'playing' && !view.onScreen(target)) {
       const ang = view.screenAngle(s.player.pos, target);
       this.arrow.style.display = 'block';
-      this.arrow.classList.toggle('foe', !ready && !!cur?.targets && (clearLeft(s, cur) ?? 0) > 0);
+      this.arrow.classList.toggle('foe', coach ? coach.foe : !ready && !!cur?.targets && (clearLeft(s, cur) ?? 0) > 0);
       this.arrowIcon.style.transform = `rotate(${ang + Math.PI / 2}rad)`;
       this.arrowDist.textContent = `${Math.round(Math.hypot(target.x - s.player.pos.x, target.y - s.player.pos.y) * 0.63)} m`;
     } else {

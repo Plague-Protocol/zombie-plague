@@ -27,6 +27,7 @@ import type { StorePage } from './ui/store';
 import { anonymousSession } from './seams/session';
 import { isMuted, onMute, setMuted } from './seams/mute';
 import { noopProgress, type RunResult } from './seams/progress';
+import { Coach, trained } from './ui/coach';
 
 const SIM_DT = STEP; // fixed timestep (the same one a replay uses)
 const MAX_STEPS_PER_FRAME = 5;
@@ -137,6 +138,10 @@ function once(key: string, blocking = false): void {
   told.add(key);
   if (blocking) convo.push(...hint(key)); else dialogue.say(hint(key));
 }
+/** The guided first night's lessons, while they run. */
+let coach: Coach | null = null;
+/** This night began as the guided one: it is never sent to be ranked (its clock was held). */
+let trainingNight = false;
 let paT = 25, paN = 0; // the quarantine loudspeakers: when the next announcement is, and which
 // The sound engine is its own chunk, fetched as soon as the game is (nothing makes a sound before a night starts):
 // until it is in, a tap's wish to start or mute it is remembered and carried out when it arrives.
@@ -145,7 +150,7 @@ void import('./audio/sound').then((m) => { sound = new m.Sound(); if (soundMuted
 const startSound = () => { soundOn = true; sound?.start(); };
 const hud = new Hud({
   retry: () => begin(fresh((husk) => restartChapter(state, husk), state.chapter, rec.loadout), false),
-  newNight: () => { const n = nightSeed(), l = loadoutFor(n); wear(l); begin(fresh((husk) => createGame(n, undefined, { husk, loadout: l }), 0, l), false); },
+  newNight: () => { trainingNight = false; const n = nightSeed(), l = loadoutFor(n); wear(l); begin(fresh((husk) => createGame(n, undefined, { husk, loadout: l }), 0, l), false); },
 });
 view.cinematic = 0;
 let paused = false; // store or full map open
@@ -156,7 +161,7 @@ let guestT = 0;
 try { guestT = Number(localStorage.getItem('zp.guest')) || 0; } catch { /* private mode: the taste is per page */ }
 let gated = false;
 function guestTick(dt: number): void {
-  if (gated || !serverUp || signedIn()) return;
+  if (gated || !serverUp || signedIn() || coach?.active) return; // learning to play is not used up of the taste
   const before = Math.floor(guestT);
   guestT += dt;
   if (Math.floor(guestT) !== before) try { localStorage.setItem('zp.guest', String(Math.floor(guestT))); } catch { /* kept for this page */ }
@@ -204,6 +209,7 @@ const roomHost: Host = {
   view, controls,
   toast: (t) => hud.toast(t),
   enter(shadow, driver, survivor) {
+    coach?.stop(); coach = null;
     // a solo night played while waiting may be anywhere (its intro, a talk, the store, its ending): drop it all first
     clearTimeout(introTimer); dialogue.abort(); if (talk.open) talk.close(); storePage?.hide(); if (cityMap.open) cityMap.toggle();
     document.body.classList.remove('fade'); endTimer = -1;
@@ -248,14 +254,29 @@ document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.prev
 
 /** Start a night from the site (called from a tap, so full screen and the sideways lock are allowed). Tonight's city,
  * the same for everyone and on the board; or, for practice, a city nobody else has. */
-export function playSolo(practice = false): void {
+export function playSolo(practice = false, intro = true): void {
+  // the first night on this device is the guided one (it can be skipped, straight into the night asked for, its intro seen)
+  if (!trained() && !params.has('skipintro') && !params.has('seed')) { playTraining(() => playSolo(practice, false)); return; }
+  trainingNight = false;
   void goLandscape();
   startSound();
   playing();
   // tonight's city (once the server has said which it is) with the ranked loadout; a practice night with the open one
   const seed = practice || tonight === null ? newSeed() : tonight, l = loadoutFor(seed);
   wear(l);
-  begin(fresh((husk) => createGame(seed, undefined, { husk, loadout: l }), 0, l), !params.has('skipintro'));
+  begin(fresh((husk) => createGame(seed, undefined, { husk, loadout: l }), 0, l), intro && !params.has('skipintro'));
+}
+/** The guided night: a practice city, the clock held while the lessons run, never ranked. `skipped`: where to go if the
+ * player skips it (the night they asked for). */
+export function playTraining(skipped: () => void = () => playSolo(true, false)): void {
+  void goLandscape();
+  startSound();
+  playing();
+  trainingNight = true;
+  const seed = newSeed(), l = loadoutFor(seed);
+  wear(l);
+  begin(fresh((husk) => createGame(seed, undefined, { husk, loadout: l, training: true }), 0, l), !params.has('skipintro'));
+  coach = new Coach(state, view, { toast: (t, ms, kind) => hud.toast(t, ms, kind), skip: () => { coach = null; skipped(); } });
 }
 void import('./net/account').then((m) => m.tonight(content().version)).then((r) => { serverUp = r !== null; if (!params.has('seed')) tonight = r?.night ?? null; });
 if (debug) Object.defineProperty(window, '__outbreak', { get: () => ({ state, mode, view, sound, log: rec.log() }) }); // test hook
@@ -263,6 +284,7 @@ if (debug) Object.defineProperty(window, '__outbreak', { get: () => ({ state, mo
 /** Start a chapter (or a night). The full intro plays once; retries and new chapters go straight
  * to the street. */
 function begin(fresh: GameState, withIntro: boolean): void {
+  if (coach && coach.state !== fresh) { coach.stop(); coach = null; } // a new night (or a retry): the lessons are over
   state = fresh;
   hud.reset();
   storePage?.hide();
@@ -370,7 +392,8 @@ function finish(): void {
     replay: rec.log(),
   };
   void noopProgress.saveRun(anonymousSession, result);
-  if (localStorage.getItem('zp.account')) void import('./net/account').then(async (m) => { const up = await m.uploadRun(result); if (up?.score !== undefined) hud.toast(`Score ${up.score.toLocaleString()}${up.bank ? ` · +${up.bank.earned + up.bank.ration} ZP${up.bank.fees ? `, ${up.bank.fees} ZP loan fee` : ''}` : ''}`, 4000, 'good'); else if (up && !up.replayOk && up.reason) hud.toast(`Not counted: ${up.reason}`, 4500, 'warn'); for (let c = 0; c < 3; c++) serverSelves.set(c, await m.lastSelfFromServer(c)); });
+  // (the guided night is not sent: its clock was held)
+  if (!trainingNight && localStorage.getItem('zp.account')) void import('./net/account').then(async (m) => { const up = await m.uploadRun(result); if (up?.score !== undefined) hud.toast(`Score ${up.score.toLocaleString()}${up.bank ? ` · +${up.bank.earned + up.bank.ration} ZP${up.bank.fees ? `, ${up.bank.fees} ZP loan fee` : ''}` : ''}`, 4000, 'good'); else if (up && !up.replayOk && up.reason) hud.toast(`Not counted: ${up.reason}`, 4500, 'warn'); for (let c = 0; c < 3; c++) serverSelves.set(c, await m.lastSelfFromServer(c)); });
   // gone down on foot: the film of what gets up, then the ending over that face
   if (GameView.turns(state)) hud.playFilm(() => hud.showEnd(state), () => sound?.turned());
   else hud.showEnd(state);
@@ -588,8 +611,9 @@ function frame(now: number): void {
     }
     if (n === MAX_STEPS_PER_FRAME) acc = 0;
     guestTick(dt);
+    coach?.update(state, pending, dt);
     narrate(pending);
-    watchStuck(dt);
+    if (!coach?.active) watchStuck(dt);
     paT -= dt;
     if (paT <= 0 && state.phase === 'playing') { paT = 55 + Math.random() * 35; sound?.pa(); dialogue.say(paLine(paN++)); }
     if (state.phase !== 'playing' && endTimer < 0) {

@@ -900,3 +900,23 @@ describe('vehicles draw a crowd', () => {
     expect(g.corpses.at(-1)?.id).toBe(300); // after the bodies that were in the street already
   });
 });
+
+describe('the guided first night', () => {
+  it('holds the clock and keeps the ground quiet while its lessons run, then runs as any night', () => {
+    const g = createGame(7, undefined, { training: true });
+    expect(g.training).toBe(true);
+    const left = g.remaining;
+    let bites = 0; // a bite still takes time off (that is a lesson too); the clock itself does not run
+    for (let i = 0; i < 90 * 30 && g.phase === 'playing'; i++) { step(g, IDLE, DT); for (const e of g.events) if (e.type === 'bitten') bites += e.seconds; }
+    expect(g.remaining).toBeCloseTo(left - bites, 6);
+    expect(g.director.phase).toBe('quiet');
+    g.training = false;
+    for (let i = 0; i < 30; i++) step(g, IDLE, DT);
+    expect(g.remaining).toBeLessThan(left);
+  });
+
+  it('is never set on an ordinary night or a room', () => {
+    expect(createGame(7).training).toBeUndefined();
+    expect('training' in createGame(7)).toBe(false);
+  });
+});
