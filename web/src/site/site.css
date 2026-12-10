@@ -410,3 +410,5 @@ s.was { color: #8a7a62; font-size: .85em; margin-right: 2px; }
 .race-banner { cursor: default; margin-bottom: 14px; }
 .race-banner .btn { margin-top: 8px; }
 .rows a.race { color: inherit; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.offline-card { cursor: default; }
+.offline-card .off-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }

@@ -4,6 +4,7 @@
 import './site/site.css';
 import { account, armoury, esc, heartbeat, ICON, isAdmin, shown, signInThen, board } from './site/kit';
 import { plain } from './net/errors';
+import { refreshOffline, registerOffline } from './net/offline';
 import { isMuted, onMute, setMuted } from './seams/mute';
 import { drawPromos, startPromos } from './site/promos';
 import { admin, armouryPage, home, how, notFound, play, profile, ranks, type Ctx, type Page } from './site/pages';
@@ -50,6 +51,9 @@ else {
   setTimeout(go, 8000); // left on the gate: start anyway
 }
 
+// Play offline: the service worker (idle until the game is saved), and a saved copy kept up to date while online
+registerOffline();
+setTimeout(() => void refreshOffline(), 15000);
 const ROUTES: Record<string, Page> = { '/': home, '/play': play, '/armoury': armouryPage, '/ranks': ranks, '/profile': profile, '/how-to-play': how, '/admin': admin };
 const NAV: Array<[string, string, string]> = [['/', 'Home', ICON.home], ['/play', 'Play', ICON.play], ['/armoury', 'Armoury', ICON.shieldGun], ['/ranks', 'Ranks', ICON.trophy], ['/profile', 'Profile', ICON.user], ['/how-to-play', 'How to play', ICON.book]];
 const app = document.getElementById('app')!;
@@ -179,6 +183,7 @@ app.addEventListener('click', (e) => {
   if (k === 'solo' || k === 'practice') game.playSolo(k === 'practice');
   else if (k === 'training') game.playTraining();
   else if (k === 'story') game.playStory();
+  else if (k === 'offline') game.playSolo(true);
   else if (k === 'race') { btn.disabled = true; void game.playRace(btn.dataset.race!).then((ok) => { btn.disabled = false; if (!ok) btn.textContent = 'Could not load the ghost: try again'; }); }
   else if (k === 'quick' || k === 'create') game.openRooms({ act: k });
   else game.openRooms({ act: 'staked' });

@@ -1,5 +1,6 @@
 // The site's pages. Each is markup (filled from the server where it needs to be) plus what happens once it is on screen.
 // Buttons that start the game carry data-play (app.ts wires them, and keeps them disabled until the city has loaded).
+import { forgetOffline, isSaved, offlineSupported, saveOffline, toDownload } from '../net/offline';
 import {
   account, api, board, BOARD_NAMES, seenDot, detail, esc, fmt, ICON, ITEM_NAMES, itemArt, ago, setName, short, shown, signInThen, unitOf,
   type Board, type Kind, type Me,
@@ -155,8 +156,37 @@ export const home: Page = {
 
 // ---------------------------------------------------------------- play
 
+const offlineCard = () => offlineSupported() ? `<div class="mode offline-card" data-k="offline"><span class="ico g">${ICON.shield}</span><span class="body"><h3>Play offline <span class="tag m">Not ranked</span></h3><p data-k="off-text">Save the game on this phone once, then play with no connection and no data: a new city every time. Offline nights are practice: not ranked, no ZP.</p><p class="off-row"><button class="btn sm" type="button" data-offline="save">Save for offline</button><button class="btn sm" type="button" data-play="offline" disabled hidden>Play offline</button><button class="linkish" type="button" data-offline="forget" hidden>Remove from this phone</button></p></span></div>` : '';
 /** The run a "beat my score" link asks you to race (/play?race=<run id>). */
 const raceId = (): string | null => { const r = new URLSearchParams(location.search).get('race'); return r && /^[0-9a-f-]{36}$/.test(r) ? r : null; };
+/** The Play offline card: saved or not, how much a save costs in data, the save as it goes. */
+function mountOffline(root: HTMLElement): void {
+  const card = root.querySelector<HTMLElement>('[data-k=offline]');
+  if (!card) return;
+  const text = card.querySelector<HTMLElement>('[data-k=off-text]')!, save = card.querySelector<HTMLButtonElement>('[data-offline=save]')!;
+  const playBtn = card.querySelector<HTMLButtonElement>('[data-play=offline]')!, forget = card.querySelector<HTMLButtonElement>('[data-offline=forget]')!;
+  const mb = (n: number) => `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0)} MB`;
+  const show = async () => {
+    const saved = await isSaved();
+    if (!card.isConnected) return;
+    playBtn.hidden = !saved;
+    forget.hidden = !saved;
+    save.hidden = saved || !navigator.onLine;
+    if (saved) { text.textContent = 'Saved on this phone: it plays with no connection and no data, a new city every time. Offline nights are practice: not ranked, no ZP.'; return; }
+    if (!navigator.onLine) { text.textContent = 'Not saved on this phone yet. Connect once and save it here, then it plays anywhere.'; return; }
+    const d = await toDownload();
+    if (d && card.isConnected) save.textContent = `Save for offline (${mb(d.bytes)})`;
+  };
+  save.addEventListener('click', async () => {
+    save.disabled = true;
+    const ok = await saveOffline((done, of) => { save.textContent = `Saving… ${of ? Math.floor((done / of) * 100) : 100}%`; });
+    save.disabled = false;
+    if (!ok) { save.textContent = 'Stopped: tap to carry on'; return; }
+    void show();
+  });
+  forget.addEventListener('click', async () => { await forgetOffline(); void show(); });
+  void show();
+}
 const stakingOn = !!(import.meta as unknown as { env: Record<string, string | undefined> }).env.VITE_STAKE_STACKS;
 /** The tag on rooms that need an account: gone once you are signed in. */
 const needsSignIn = () => (account() ? '' : '<span class="tag m">Sign in</span>');
@@ -169,6 +199,7 @@ export const play: Page = {
     ${raceId() ? `<div class="mode hot race-banner" data-k="race"><span class="ico">${ICON.trophy}</span><span class="body"><h3>A challenge</h3><p data-k="race-text">Finding the run to race&hellip;</p><button class="btn sm" type="button" data-play="race" data-race="${raceId()}" disabled>Race the ghost</button></span></div>` : ''}
     ${account() ? '<p class="muted" style="margin:-6px 0 14px;font-size:15px">What you carry is set in the <a href="/armoury">Armoury</a>.</p>' : ''}
     <div class="modes">
+      ${navigator.onLine ? '' : offlineCard()}
       <button class="mode hot" type="button" data-play="solo" disabled><span class="ico">${ICON.bio}</span><span class="body"><h3>Play solo <span class="tag g">Counts for ranks</span></h3><p>Just you against today's city: the same streets for everyone today &middot; three districts &middot; your ranked loadout</p>${carrying('ranked')}</span>${ICON.chev}</button>
       <button class="mode" type="button" data-play="quick" disabled><span class="ico a">${ICON.users}</span><span class="body"><h3>Join a public room ${needsSignIn()}</h3><p>Multiplayer: see the rooms waiting for players and join one, or create one if none is &middot; 2 to 8 players</p><p class="live" data-k="live" hidden></p></span>${ICON.chev}</button>
       <button class="mode" type="button" data-play="create" disabled><span class="ico p">${ICON.door}</span><span class="body"><h3>Private room ${needsSignIn()}</h3><p>Multiplayer, friends only: make a room, then share its five-letter code or an invite link</p></span>${ICON.chev}</button>
@@ -177,6 +208,7 @@ export const play: Page = {
       <button class="mode" type="button" data-play="practice" disabled><span class="ico g">${ICON.dice}</span><span class="body"><h3>Solo practice <span class="tag m">Not ranked</span></h3><p>Just you, in a random city: a new one every time, with everything you own and no points limit. Pays half the ZP, and is not on the board.</p>${carrying('open')}</span>${ICON.chev}</button>
       <button class="mode" type="button" data-play="story" disabled><span class="ico g">${ICON.book}</span><span class="body"><h3>Story mode <span class="tag m">Not ranked</span></h3><p>The same story, gentler: half as much time again on the clock, mostly walkers instead of runners, and bites cost less. For a first run through, younger players, or anyone who wants the story more than the fight. Earns no ZP.</p></span>${ICON.chev}</button>
       <button class="mode" type="button" data-play="training" disabled><span class="ico b">${ICON.book}</span><span class="body"><h3>Learn to play <span class="tag m">Not ranked</span></h3><p>A guided night, one thing at a time: walking, your torch, crouching, a fight and your first step. The clock waits until you are ready. Your first night starts with it.</p></span>${ICON.chev}</button>
+      ${navigator.onLine ? offlineCard() : ''}
       <button class="mode" type="button" data-play="rooms" disabled data-k="staked"><span class="ico a">${ICON.coin}</span><span class="body"><h3>Staked rooms ${needsSignIn()}<span class="tag g">ZP</span>${stakingOn ? '<span class="tag">USDm &middot; USDT</span>' : ''}</h3><p>Everyone stakes the same and those who get out split the pot. Stake ZP from 50 a seat${stakingOn ? ', or real USDm and USDT on Celo from a wallet' : ''}.</p></span>${ICON.chev}</button>
     </div>
     <div class="sec grid">
@@ -186,6 +218,7 @@ export const play: Page = {
     </div>
   </div>`,
   mount(root) {
+    mountOffline(root);
     // a "beat my score" link: whose run it is and what it scored
     const id = raceId(), txt = root.querySelector<HTMLElement>('[data-k=race-text]');
     if (id && txt) void api<{ name: string; score: number; outcome: string; reached: number; tonight: boolean }>(`/ghost/${id}?meta=1`).then((g) => {
