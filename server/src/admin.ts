@@ -71,6 +71,28 @@ export function registerAdmin(app: FastifyInstance, d: AdminDeps): void {
     };
   });
 
+  // Identity checks (Didit): where each stands and, when turned down or held, why. Never the documents: Didit keeps those.
+  app.get('/admin/verifications', async (req, reply) => {
+    if (!(await admin(req))) return reply.code(403).send({ error: 'not_admin' });
+    const rows = await d.store.verifications(200);
+    return rows.map((v) => ({ accountId: v.accountId, address: v.address, name: v.name, status: v.status, labels: v.labels, sessionId: v.sessionId, updatedAt: v.updatedAt.toISOString() }));
+  });
+
+  // An admin's call on a check held for a person to look at (a possible duplicate face, say): pass it, turn it down for
+  // good, or let the player try again. Written as the newest word on it, so a late webhook does not undo it.
+  app.post('/admin/verifications/:accountId', async (req, reply) => {
+    const who = await admin(req);
+    if (!who) return reply.code(403).send({ error: 'not_admin' });
+    const b = z.object({ status: z.enum(['verified', 'rejected', 'retry']) }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'bad status' });
+    const id = (req.params as { accountId: string }).accountId;
+    const v = await d.store.verification(id);
+    if (!v) return reply.code(404).send({ error: 'no check' });
+    await d.store.saveVerification({ ...v, status: b.data.status, labels: [...v.labels, `ADMIN_${b.data.status.toUpperCase()}`].slice(-20), eventAt: new Date(Math.max(Date.now(), v.eventAt.getTime() + 1000)) });
+    console.log(`[kyc] ${who} set account ${id} to ${b.data.status}`);
+    return { ok: true };
+  });
+
   // The money: every staked room's stakes, payouts, refunds and fees, the totals, a check against what the contracts
   // hold, and the rooms that need someone. ?sync=1 reads the chain first (waiting up to 15 s).
   app.get('/admin/funds', async (req, reply) => {

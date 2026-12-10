@@ -11,6 +11,7 @@ import { Funds } from './funds.ts';
 import { ZpBank } from './zp.ts';
 import { payForRound } from './armoury.ts';
 import { rpcReceipts } from './topup.ts';
+import { httpDidit } from './kyc.ts';
 import { MemoryStore, PgStore, type Store } from './store.ts';
 import { attachWs } from './ws.ts';
 import { Presence } from './presence.ts';
@@ -27,8 +28,12 @@ const topup = cfg.TOPUP_TOKEN && cfg.TOPUP_TREASURY && cfg.CELO_RPC ? {
   config: { token: cfg.TOPUP_TOKEN, treasury: cfg.TOPUP_TREASURY, decimals: cfg.TOPUP_DECIMALS, rate: cfg.TOPUP_RATE, symbol: cfg.TOPUP_SYMBOL, chainId: cfg.CHAIN_ID },
   read: rpcReceipts(cfg.CELO_RPC),
 } : undefined;
+const kyc = cfg.DIDIT_API_KEY && cfg.DIDIT_WEBHOOK_SECRET && cfg.DIDIT_WORKFLOW_ID ? {
+  didit: httpDidit({ apiKey: cfg.DIDIT_API_KEY, workflowId: cfg.DIDIT_WORKFLOW_ID, baseUrl: cfg.DIDIT_BASE_URL, callback: cfg.DIDIT_CALLBACK }),
+  config: { webhookSecret: cfg.DIDIT_WEBHOOK_SECRET },
+} : undefined;
 const presence = new Presence(store); // who is about: the API's calls and heartbeats, and the rooms' connections
-const app = await buildApp({ store, auth, content, origins: cfg.origins, chain, stacks: Object.keys(chains), topup, presence });
+const app = await buildApp({ store, auth, content, origins: cfg.origins, chain, stacks: Object.keys(chains), topup, presence, kyc });
 let staked: Staked | undefined;
 // ZP rooms: stakes in the game currency, held in the ledger; any cut short by the last restart go back first
 const zp = new ZpBank(store);
@@ -65,7 +70,7 @@ if (funds) { void funds.syncAll(); setInterval(() => { void funds.syncAll(); }, 
 registerAdmin(app, { store, auth, hub, staked, chains, funds, topup: topup && { symbol: topup.config.symbol, rate: topup.config.rate, treasury: topup.config.treasury, decimals: topup.config.decimals }, admins: cfg.admins, startedAt: Date.now(), db: cfg.DATABASE_URL ? 'postgres' : 'memory', content: () => content.latest });
 await app.listen({ port: cfg.PORT, host: '0.0.0.0' });
 const closeWs = attachWs(app.server, { hub, auth, store, origins: cfg.origins, staked, zp, presence });
-console.log(`outbreak server on :${cfg.PORT} (content v${content.latest}, ${cfg.DATABASE_URL ? 'postgres' : 'memory'})`);
+console.log(`outbreak server on :${cfg.PORT} (content v${content.latest}, ${cfg.DATABASE_URL ? 'postgres' : 'memory'}, identity checks ${kyc ? 'on' : 'off'})`);
 
 const stop = async () => { staked?.stop(); closeWs(); hub.close(); await app.close(); await store.close(); process.exit(0); };
 process.on('SIGTERM', stop);

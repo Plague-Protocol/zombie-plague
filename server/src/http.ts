@@ -9,6 +9,7 @@ import { Presence } from './presence.ts';
 import { submit, type Claim } from './runs.ts';
 import { RULES } from './rules.ts';
 import { registerArmoury } from './armoury.ts';
+import { publicView, registerKyc, type Didit, type DiditConfig } from './kyc.ts';
 import type { Store } from './store.ts';
 
 export interface Deps {
@@ -25,6 +26,8 @@ export interface Deps {
   presence?: Presence;
   /** Set when armoury top-ups in a stablecoin are on: the token and treasury, and how receipts are read. */
   topup?: { config: import('./topup.ts').TopupConfig; read: import('./topup.ts').ReceiptReader };
+  /** Set when identity checks are on: Didit's API and the webhook secret. */
+  kyc?: { didit: Didit; config: Pick<DiditConfig, 'webhookSecret'> };
 }
 
 const address = z.string().regex(/^0x[0-9a-fA-F]{40}$/);
@@ -109,7 +112,8 @@ export async function buildApp(d: Deps): Promise<FastifyInstance> {
     const acc = id ? await d.store.accountById(id) : null;
     if (!acc) return reply.code(401).send({ error: 'sign in' });
     const stats = await d.store.runStats(acc.id);
-    return { account: { id: acc.id, address: acc.address, name: acc.name, createdAt: acc.createdAt }, okRuns: stats.okRuns, runs: await d.store.recentRuns(acc.id, 10) };
+    return { account: { id: acc.id, address: acc.address, name: acc.name, createdAt: acc.createdAt }, okRuns: stats.okRuns, runs: await d.store.recentRuns(acc.id, 10),
+      verification: publicView(await d.store.verification(acc.id)).status };
   });
 
   app.post('/me', async (req, reply) => {
@@ -164,5 +168,6 @@ export async function buildApp(d: Deps): Promise<FastifyInstance> {
   });
 
   registerArmoury(app, { store: d.store, auth: d.auth, topup: d.topup, now });
+  registerKyc(app, { store: d.store, auth: d.auth, didit: d.kyc?.didit ?? null, config: d.kyc?.config ?? null, now });
   return app;
 }

@@ -103,7 +103,28 @@ export interface Promo {
   createdAt: Date;
 }
 
+/** Where an account's identity check stands (kyc.ts): `started` (Didit's screens opened), `pending` (sent, being
+ * reviewed), `verified`, `retry` (turned down, may send again), `rejected` (turned down for good), `none` (deleted). */
+export type VerifyStatus = 'none' | 'started' | 'pending' | 'verified' | 'retry' | 'rejected';
+export interface Verification {
+  accountId: string;
+  /** Didit's session id: the check this account last started (only its webhooks count). */
+  sessionId: string | null;
+  status: VerifyStatus;
+  /** Why, when turned down or held (Didit's warning codes: DUPLICATED_FACE, ...). */
+  labels: string[];
+  /** When Didit says this happened: an older event arriving late changes nothing. */
+  eventAt: Date;
+  updatedAt: Date;
+}
+
 export interface Store {
+  /** An account's identity check, if it has started one. */
+  verification(accountId: string): Promise<Verification | null>;
+  /** Write where a check stands, unless what is kept is newer (then false). */
+  saveVerification(v: Omit<Verification, 'updatedAt'>): Promise<boolean>;
+  /** Checks, most recently changed first (the admin page), with whose they are. */
+  verifications(limit: number): Promise<Array<Verification & { address: string; name: string | null }>>;
   /** Promotions, newest first (all of them, or only those live at `now`). */
   promos(o: { liveAt?: Date; limit: number }): Promise<Promo[]>;
   addPromo(p: Omit<Promo, 'id' | 'ended' | 'createdAt'>): Promise<Promo>;
@@ -385,6 +406,18 @@ export class MemoryStore implements Store {
   async takeListing(id: string, loanId: string) { const l = this.listingRows.find((x) => x.id === id && x.status === 'open'); if (l) { l.status = 'lent'; l.loanId = loanId; } return !!l; }
   async reopenListing(id: string) { const l = this.listingRows.find((x) => x.id === id && x.status === 'lent'); if (l) { l.status = 'open'; l.loanId = null; } }
   async withdrawListing(id: string) { const l = this.listingRows.find((x) => x.id === id && x.status === 'open'); if (l) l.status = 'withdrawn'; return !!l; }
+  private checks = new Map<string, Verification>();
+  async verification(accountId: string) { const v = this.checks.get(accountId); return v ? { ...v, labels: [...v.labels] } : null; }
+  async saveVerification(v: Omit<Verification, 'updatedAt'>) {
+    const was = this.checks.get(v.accountId);
+    if (was && was.eventAt.getTime() > v.eventAt.getTime()) return false;
+    this.checks.set(v.accountId, { ...v, labels: [...v.labels], updatedAt: this.now() });
+    return true;
+  }
+  async verifications(limit: number) {
+    return [...this.checks.values()].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()).slice(0, limit)
+      .map((v) => { const a = this.accounts.get(v.accountId); return { ...v, address: a?.address ?? '', name: a?.name ?? null }; });
+  }
   async close() {}
 }
 
@@ -528,6 +561,14 @@ CREATE TABLE IF NOT EXISTS promo (
 );
 ALTER TABLE promo ADD COLUMN IF NOT EXISTS discount integer NOT NULL DEFAULT 0;
 ALTER TABLE promo ADD COLUMN IF NOT EXISTS scope text NOT NULL DEFAULT 'all';
+CREATE TABLE IF NOT EXISTS verification (
+  account_id   text PRIMARY KEY REFERENCES account(id),
+  session_id   text UNIQUE,
+  status       text NOT NULL,
+  labels       text NOT NULL DEFAULT '[]',
+  event_at     timestamptz NOT NULL,
+  updated_at   timestamptz NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS fund_cursor (
   stack text PRIMARY KEY,
   block bigint NOT NULL
@@ -802,5 +843,22 @@ export class PgStore implements Store {
   async takeListing(id: string, loanId: string) { return ((await this.pool.query("UPDATE listing SET status = 'lent', loan_id = $2 WHERE id = $1 AND status = 'open'", [id, loanId])).rowCount ?? 0) > 0; }
   async reopenListing(id: string) { await this.pool.query("UPDATE listing SET status = 'open', loan_id = NULL WHERE id = $1 AND status = 'lent'", [id]); }
   async withdrawListing(id: string) { return ((await this.pool.query("UPDATE listing SET status = 'withdrawn' WHERE id = $1 AND status = 'open'", [id])).rowCount ?? 0) > 0; }
+  private check(x: { account_id: string; session_id: string | null; status: VerifyStatus; labels: string; event_at: Date; updated_at: Date }): Verification {
+    return { accountId: x.account_id, sessionId: x.session_id, status: x.status, labels: JSON.parse(x.labels), eventAt: x.event_at, updatedAt: x.updated_at };
+  }
+  async verification(accountId: string) {
+    const r = await this.pool.query('SELECT * FROM verification WHERE account_id = $1', [accountId]);
+    return r.rows[0] ? this.check(r.rows[0]) : null;
+  }
+  async saveVerification(v: Omit<Verification, 'updatedAt'>) {
+    const r = await this.pool.query(`INSERT INTO verification (account_id, session_id, status, labels, event_at) VALUES ($1,$2,$3,$4,$5)
+      ON CONFLICT (account_id) DO UPDATE SET session_id = EXCLUDED.session_id, status = EXCLUDED.status, labels = EXCLUDED.labels, event_at = EXCLUDED.event_at, updated_at = now()
+      WHERE verification.event_at <= EXCLUDED.event_at`, [v.accountId, v.sessionId, v.status, JSON.stringify(v.labels), v.eventAt]);
+    return (r.rowCount ?? 0) > 0;
+  }
+  async verifications(limit: number) {
+    const r = await this.pool.query('SELECT v.*, a.address, a.name FROM verification v JOIN account a ON a.id = v.account_id ORDER BY v.updated_at DESC LIMIT $1', [limit]);
+    return r.rows.map((x) => ({ ...this.check(x), address: x.address as string, name: x.name as string | null }));
+  }
   async close() { await this.pool.end(); }
 }

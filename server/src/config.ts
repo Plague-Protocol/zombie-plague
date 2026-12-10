@@ -28,8 +28,17 @@ const schema = z.object({
   /** ZP per whole token (1 USDm = 1,000 ZP). */
   TOPUP_RATE: z.coerce.number().int().min(1).default(1000),
   TOPUP_SYMBOL: z.string().default('USDm'),
+  // Identity checks with Didit (kyc.ts): off unless the API key, the webhook secret and the workflow are all set.
+  DIDIT_API_KEY: z.string().optional().transform((v) => v || undefined),
+  DIDIT_WEBHOOK_SECRET: z.string().optional().transform((v) => v || undefined),
+  /** The KYC workflow set up in Didit's console (ID document, liveness, face match, duplicate face search). */
+  DIDIT_WORKFLOW_ID: z.string().uuid().optional().or(z.literal('').transform(() => undefined)),
+  DIDIT_BASE_URL: z.string().url().default('https://verification.didit.me'),
+  /** Where Didit sends the player back to when they are done (optional). */
+  DIDIT_CALLBACK: z.string().url().optional().or(z.literal('').transform(() => undefined)),
 }).refine((c) => !c.STAKED || ((c.ROOMS_ADDRESS || c.STAKE_STACKS) && c.BACKEND_KEY && c.CELO_RPC), { message: 'STAKED=true needs STAKE_STACKS (or ROOMS_ADDRESS), BACKEND_KEY and CELO_RPC' })
-  .refine((c) => !c.TOPUP_TOKEN || (c.TOPUP_TREASURY && c.CELO_RPC), { message: 'TOPUP_TOKEN needs TOPUP_TREASURY and CELO_RPC' });
+  .refine((c) => !c.TOPUP_TOKEN || (c.TOPUP_TREASURY && c.CELO_RPC), { message: 'TOPUP_TOKEN needs TOPUP_TREASURY and CELO_RPC' })
+  .refine((c) => [c.DIDIT_API_KEY, c.DIDIT_WEBHOOK_SECRET, c.DIDIT_WORKFLOW_ID].filter(Boolean).length % 3 === 0, { message: 'Didit needs all three: DIDIT_API_KEY, DIDIT_WEBHOOK_SECRET and DIDIT_WORKFLOW_ID' });
 
 export type Config = z.infer<typeof schema> & { origins: string[]; stacks: Array<{ symbol: string; rooms: string }>; admins: string[]; fromBlock: Record<string, number> };
 

@@ -17,6 +17,20 @@ for (const [name, make] of stores) {
     const fresh = async () => { const s = await make(); opened.push(s); return s; };
     const addr = () => '0x' + [...crypto.getRandomValues(new Uint8Array(20))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
+    it('keeps an identity check, and a late event does not undo a newer one', async () => {
+      const s = await fresh();
+      const a = await s.upsertAccount(addr());
+      expect(await s.verification(a.id)).toBeNull();
+      expect(await s.saveVerification({ accountId: a.id, sessionId: null, status: 'started', labels: [], eventAt: new Date(0) })).toBe(true);
+      expect(await s.saveVerification({ accountId: a.id, sessionId: `ap-${a.id}`, status: 'verified', labels: [], eventAt: new Date('2026-12-09T10:05:00Z') })).toBe(true);
+      expect(await s.saveVerification({ accountId: a.id, sessionId: `ap-${a.id}`, status: 'pending', labels: [], eventAt: new Date('2026-12-09T10:00:00Z') })).toBe(false);
+      const v = await s.verification(a.id);
+      expect(v).toMatchObject({ status: 'verified', sessionId: `ap-${a.id}`, labels: [] });
+      await s.saveVerification({ accountId: a.id, sessionId: `ap-${a.id}`, status: 'rejected', labels: ['DUPLICATE'], eventAt: new Date('2026-12-09T11:00:00Z') });
+      expect((await s.verification(a.id))?.labels).toEqual(['DUPLICATE']);
+      expect((await s.verifications(500)).find((x) => x.accountId === a.id)).toMatchObject({ address: a.address, status: 'rejected' });
+    });
+
     it('one account per address, whatever the case', async () => {
       const s = await fresh();
       const a = addr();
