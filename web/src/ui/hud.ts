@@ -220,7 +220,7 @@ export class Hud {
     }
 
     const final = finalChapter(s);
-    const clock = s.mode === 'room' ? 'YOU TURN IN' : `CHAPTER ${s.chapter + 1}/${CHAPTERS} · YOU TURN IN`; // a room is one district
+    const clock = s.mode === 'room' ? 'YOU TURN IN' : `${s.story ? 'STORY · ' : ''}CHAPTER ${s.chapter + 1}/${CHAPTERS} · YOU TURN IN`; // a room is one district
     // the infection: a bar that fills and reddens, and veins in the corners of your eyes
     const inf = Math.round(infection(s) * 50) / 50;
     if (inf !== this.lastInf) {
@@ -404,7 +404,7 @@ export class Hud {
       ? `${e.text} (${fmt(s.remaining)} to spare, ${s.kills} infected down.)`
       : `${e.text} (Chapter ${s.chapter + 1} of ${CHAPTERS}.)`;
     $('retry').textContent = s.chapter > 0 && s.phase !== 'won' ? 'Retry chapter' : 'Try again';
-    $('end-seed').textContent = `Night ${s.night}${s.chapter > 0 ? ` · chapter ${s.chapter + 1}` : ''}`;
+    $('end-seed').textContent = `${s.story ? 'Story mode · ' : ''}Night ${s.night}${s.chapter > 0 ? ` · chapter ${s.chapter + 1}` : ''}`;
     this.arrow.style.display = 'none';
     this.hold.style.display = 'none';
     this.endScreen.style.display = 'flex';

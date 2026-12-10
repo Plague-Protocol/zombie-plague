@@ -55,6 +55,22 @@ describe('tuning sanity (route-following bot that shoots what gets close, no dod
     expect(wins).toBeGreaterThan(N * 0.3);
   }, 120_000);
 
+  it('story mode is clearly gentler: the same bot wins more, and runs out of time less', () => {
+    const run = (story: boolean) => {
+      let wins = 0;
+      for (let seed = 1; seed <= 30; seed++) {
+        const g = createGame(seed * 7919, undefined, { chapter: CHAPTERS - 1, ...(story ? { story: true } : {}) });
+        const field = { target: null as Vec2 | null, f: null as Int16Array | null };
+        for (let i = 0; i < 30 * 60 * 12 && g.phase === 'playing'; i++) step(g, botInput(g, field), DT);
+        if (g.phase === 'won') wins++;
+      }
+      return wins;
+    };
+    const normal = run(false), story = run(true);
+    process.stdout.write(`bot, last chapter: normal ${normal}/30, story ${story}/30` + "\n");
+    expect(story).toBeGreaterThan(normal + 3);
+  }, 240_000);
+
   it('the last chapter (runners in the crowd, bigger waves) is still beatable', () => {
     let wins = 0, timeouts = 0;
     const N = 20;

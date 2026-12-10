@@ -194,6 +194,10 @@ export const FLARE_RADIUS = 26;
 // ---- the infection. You were bitten before the night began: the clock is the virus in your blood,
 // and each district's dose holds it back for that district. Running out means turning.
 export const BITE_COST = 8; // seconds the infection jumps ahead for a full bite (gear takes its share)
+// Story mode: a gentler night for kids, parents and anyone who wants the story more than the fight (never ranked).
+export const STORY_TIME = 1.5; // that much more time on the clock in each chapter
+export const STORY_RUNNER_KEPT = 3; // one runner in this many stays a runner; the rest come as walkers
+export const STORY_BITE = 0.6; // a bite costs this share of the time it would
 export const ANTIVIRAL_SECONDS = 30; // a dose holds it back this long (never past a full clock)
 export const ANTIVIRAL_PICKUPS = 4; // lying in each district
 export const ANTIVIRAL_KEEP = 15; // walked over with less than this off your clock, a dose is left lying (it would mostly go to waste)

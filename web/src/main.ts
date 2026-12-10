@@ -150,7 +150,7 @@ void import('./audio/sound').then((m) => { sound = new m.Sound(); if (soundMuted
 const startSound = () => { soundOn = true; sound?.start(); };
 const hud = new Hud({
   retry: () => begin(fresh((husk) => restartChapter(state, husk), state.chapter, rec.loadout), false),
-  newNight: () => { trainingNight = false; const n = nightSeed(), l = loadoutFor(n); wear(l); begin(fresh((husk) => createGame(n, undefined, { husk, loadout: l }), 0, l), false); },
+  newNight: () => { if (state.story) { playStory(false); return; } trainingNight = false; const n = nightSeed(), l = loadoutFor(n); wear(l); begin(fresh((husk) => createGame(n, undefined, { husk, loadout: l }), 0, l), false); },
 });
 view.cinematic = 0;
 let paused = false; // store or full map open
@@ -265,6 +265,18 @@ export function playSolo(practice = false, intro = true): void {
   const seed = practice || tonight === null ? newSeed() : tonight, l = loadoutFor(seed);
   wear(l);
   begin(fresh((husk) => createGame(seed, undefined, { husk, loadout: l }), 0, l), intro && !params.has('skipintro'));
+}
+/** Story mode: a practice city, gentler (more time, fewer runners, softer bites), never ranked. The first night on a
+ * device is still the guided one. */
+export function playStory(intro = true): void {
+  if (!trained() && !params.has('skipintro') && !params.has('seed')) { playTraining(() => playStory(false)); return; }
+  trainingNight = false;
+  void goLandscape();
+  startSound();
+  playing();
+  const seed = newSeed(), l = loadoutFor(seed);
+  wear(l);
+  begin(fresh((husk) => createGame(seed, undefined, { husk, loadout: l, story: true }), 0, l), intro && !params.has('skipintro'));
 }
 /** The guided night: a practice city, the clock held while the lessons run, never ranked. `skipped`: where to go if the
  * player skips it (the night they asked for). */
@@ -392,8 +404,8 @@ function finish(): void {
     replay: rec.log(),
   };
   void noopProgress.saveRun(anonymousSession, result);
-  // (the guided night is not sent: its clock was held)
-  if (!trainingNight && localStorage.getItem('zp.account')) void import('./net/account').then(async (m) => { const up = await m.uploadRun(result); if (up?.score !== undefined) hud.toast(`Score ${up.score.toLocaleString()}${up.bank ? ` · +${up.bank.earned + up.bank.ration} ZP${up.bank.fees ? `, ${up.bank.fees} ZP loan fee` : ''}` : ''}`, 4000, 'good'); else if (up && !up.replayOk && up.reason) hud.toast(`Not counted: ${up.reason}`, 4500, 'warn'); for (let c = 0; c < 3; c++) serverSelves.set(c, await m.lastSelfFromServer(c)); });
+  // (the guided night and story nights are not sent: one's clock was held, the other's rules are gentler)
+  if (!trainingNight && !state.story && localStorage.getItem('zp.account')) void import('./net/account').then(async (m) => { const up = await m.uploadRun(result); if (up?.score !== undefined) hud.toast(`Score ${up.score.toLocaleString()}${up.bank ? ` · +${up.bank.earned + up.bank.ration} ZP${up.bank.fees ? `, ${up.bank.fees} ZP loan fee` : ''}` : ''}`, 4000, 'good'); else if (up && !up.replayOk && up.reason) hud.toast(`Not counted: ${up.reason}`, 4500, 'warn'); for (let c = 0; c < 3; c++) serverSelves.set(c, await m.lastSelfFromServer(c)); });
   // gone down on foot: the film of what gets up, then the ending over that face
   if (GameView.turns(state)) hud.playFilm(() => hud.showEnd(state), () => sound?.turned());
   else hud.showEnd(state);
@@ -451,7 +463,7 @@ function narrate(events: readonly GameEvent[]): void {
       }
       case 'lost':
         if (e.reason === 'caught') { view.shake(1.2); hud.hurt(); }
-        if (e.reason === 'caught' || e.reason === 'time') rememberSelf(state); // you will be here next time
+        if ((e.reason === 'caught' || e.reason === 'time') && !trainingNight && !state.story) rememberSelf(state); // you will be here next time
         break;
       case 'player-hit': hud.hurt(); view.shake(0.4); break;
       case 'bitten': if (e.seconds > 0.5) { hud.surge(); hud.toast(`Bitten. The infection jumps ${Math.round(e.seconds)} seconds.`, 2400, 'danger'); } break;

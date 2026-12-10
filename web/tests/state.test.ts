@@ -920,3 +920,21 @@ describe('the guided first night', () => {
     expect('training' in createGame(7)).toBe(false);
   });
 });
+
+describe('story mode', () => {
+  it('gives more time, sends fewer runners and keeps it from chapter to chapter and on a retry', async () => {
+    const { STORY_TIME } = await import('../../core/config');
+    const { nextChapter, restartChapter } = await import('../../core/state');
+    const plain = createGame(11), story = createGame(11, undefined, { story: true });
+    expect(story.story).toBe(true);
+    expect(story.timeLimit).toBe(Math.round(plain.timeLimit * STORY_TIME));
+    expect(story.remaining).toBe(story.timeLimit);
+    const runners = (g: GameState) => g.zombies.filter((z) => z.kind === 'runner').length;
+    const last = (o: { story?: boolean }) => createGame(11 * 7919, undefined, { chapter: 2, ...o });
+    expect(runners(last({ story: true }))).toBeLessThan(runners(last({})));
+    expect(nextChapter(story).story).toBe(true);
+    expect(restartChapter(story).story).toBe(true);
+    expect(nextChapter(plain).story).toBeUndefined();
+    expect('story' in plain).toBe(false);
+  });
+});

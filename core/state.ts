@@ -4,7 +4,7 @@ import {
   ATTACK_COOLDOWN, ATTACK_DAMAGE, ATTACK_RANGE, ATTACK_REACH, ATTACK_WINDUP, CALM_FACTOR, CORPSE_SECONDS,
   HIT_INVULNERABLE, KNOCKBACK, MEDKIT_HEAL, PLAYER_ACCEL, PLAYER_HEALTH, PLAYER_RADIUS, PLAYER_SPEED, RISE_SECONDS,
   RUN_OVER_SPEED, RUNNER_SIGHT, RUNNER_SPEED, SAFEHOUSE_RADIUS, SPAWNS_BY_TIER, SPEED_BOOST, TASK_HOLD_SECONDS,
-  ROOM_TASKS, TASK_RADIUS, TIER_THRESHOLDS, USE_RADIUS, VEHICLES, WALKER_SIGHT_BY_TIER, WALKER_SPEED_BY_TIER, WAVE_SPAWN_MAX_DIST,
+  ROOM_TASKS, STORY_BITE, STORY_RUNNER_KEPT, STORY_TIME, TASK_RADIUS, TIER_THRESHOLDS, USE_RADIUS, VEHICLES, WALKER_SIGHT_BY_TIER, WALKER_SPEED_BY_TIER, WAVE_SPAWN_MAX_DIST,
   ZOMBIE_ACTIVE_RADIUS, ZOMBIE_CAP, ZOMBIE_RADIUS, ZOMBIE_SPAWN_MIN_DIST, ZOMBIES_PER_BLOCK,
   AIM_CONE, ALERT_SECONDS, BITE_SECONDS, BODY, BODY_SLOW, CLIMB_SECONDS, CORPSES_KEPT, CROUCH_SIGHT, CROUCH_SPEED, HIDE_FOUND, HIDE_LEAVE, HIDE_REACH, HIDE_SEEN,
   LADDER_REACH, ROOF_RANGE, STALKER_FINDS, ZOMBIE_CLIMB_SECONDS, SEATS, SWARM, SWARM_EVERY, SWARM_SPEED, BREACH_AT, CHASE, CHASE_ALERT, GUARD_CHANCE, GUARDS, BREACH_DAMAGE, ENGINE_NOISE, ENGINE_NOISE_EVERY, LATCH_DAMAGE, LATCH_DRAG, LATCH_EVERY, LATCH_GRIP,
@@ -120,6 +120,8 @@ export interface GameState extends Forwarded {
   /** The guided first night, while its lessons run: the infection clock holds and the ground stays quiet (no bursts).
    * Never set in a ranked or recorded night: such a night is never sent to be checked. */
   training?: boolean;
+  /** Story mode: more time, fewer runners, softer bites (config STORY_*). Kept from chapter to chapter; never ranked. */
+  story?: boolean;
   phase: Phase;
   lossReason: LossReason | null;
   map: MapData;
@@ -205,7 +207,7 @@ const approach = (v: number, target: number, step: number) => (v < target ? Math
 export function createGame(
   seed: number,
   lvl?: Level,
-  opts: { night?: number; chapter?: number; carry?: Carry; husk?: Husk | null; spawns?: Vec2[]; loadout?: Loadout; loadouts?: ReadonlyArray<Loadout | undefined>; training?: boolean } = {},
+  opts: { night?: number; chapter?: number; carry?: Carry; husk?: Husk | null; spawns?: Vec2[]; loadout?: Loadout; loadouts?: ReadonlyArray<Loadout | undefined>; training?: boolean; story?: boolean } = {},
 ): GameState {
   const level = lvl ?? generateLevel(seed, { night: opts.night ?? seed, chapter: opts.chapter ?? 0 });
   // what each seat starts with: the carry given (a later chapter), or the standard kit plus that seat's loadout
@@ -224,7 +226,9 @@ export function createGame(
   const carry = carryFor(0);
   const spawns = opts.spawns ?? [level.spawn];
   const cells = level.map.cols * level.map.cols;
-  const roster = spawns.map((at, i) => newPlayer(i, at, i === 0 ? carry : carryFor(i), cells, level.timeLimit));
+  const story = !!opts.story && spawns.length === 1;
+  const limit = story ? Math.round(level.timeLimit * STORY_TIME) : level.timeLimit;
+  const roster = spawns.map((at, i) => newPlayer(i, at, i === 0 ? carry : carryFor(i), cells, limit));
   const pl = roster[0]!;
   const state = {
     seed,
@@ -233,12 +237,13 @@ export function createGame(
     carry: { ...carry, arsenal: cloneArsenal(carry.arsenal) },
     mode: (spawns.length > 1 ? 'room' : 'solo') as 'solo' | 'room',
     ...(opts.training && spawns.length === 1 ? { training: true } : {}),
+    ...(story ? { story: true } : {}),
     phase: 'playing' as const,
     lossReason: null,
     map: level.map,
     rng: createRng(seed ^ 0x9e3779b9),
     elapsed: 0,
-    timeLimit: level.timeLimit,
+    timeLimit: limit,
     tier: 0,
     players: roster,
     cur: pl,
@@ -315,7 +320,7 @@ export function nextChapter(s: GameState, husk: Husk | null = null): GameState {
     funds: s.funds + chapterBonus(s),
     kills: s.kills,
   };
-  return createGame(chapterSeed(s.night, chapter), undefined, { night: s.night, chapter, carry, husk });
+  return createGame(chapterSeed(s.night, chapter), undefined, { night: s.night, chapter, carry, husk, ...(s.story ? { story: true } : {}) });
 }
 
 /** Funds for the seconds left on the clock when you got out. */
@@ -325,7 +330,7 @@ export function chapterBonus(s: GameState): number {
 
 /** Start this chapter again, with what you came into it with. */
 export function restartChapter(s: GameState, husk: Husk | null = null): GameState {
-  return createGame(s.seed, undefined, { night: s.night, chapter: s.chapter, carry: s.carry, husk });
+  return createGame(s.seed, undefined, { night: s.night, chapter: s.chapter, carry: s.carry, husk, ...(s.story ? { story: true } : {}) });
 }
 
 /** Where to go for a step right now: the nearest piece still to find, else the step itself. */
@@ -568,6 +573,7 @@ export function withVehiclesBlocked<T>(s: GameState, fn: () => T): T {
 // ---------------------------------------------------------------- zombies: population and waves
 
 function addZombie(s: GameState, kind: ZombieKind, pos0: Vec2, rising: boolean, rng: Rng = s.rng): Zombie {
+  if (s.story && kind === 'runner' && s.nextZombieId % STORY_RUNNER_KEPT !== 0) kind = 'walker'; // story mode: most come at a walk
   resolve(s.map, pos0, ZOMBIE_RADIUS);
   const pos = { ...onStreets(s.map, pos0) }; // never in a pocket you cannot reach (behind a bus, inside a wall)
   const z: Zombie = {
@@ -2819,7 +2825,7 @@ function updateZombies(s: GameState, dt: number): void {
       const mercy = closeCall(s);
       const took = hurtPlayer(s, (lash ? LASH_DAMAGE : z.kind === 'crawler' ? CRAWL_DAMAGE : ATTACK_DAMAGE) * (mercy ? MERCY_DAMAGE : 1));
       // every bite feeds the infection: the clock jumps ahead (less through gear)
-      const lost = Math.min(s.remaining, BITE_COST * (took / ATTACK_DAMAGE) * (1 - (s.arsenal.perks?.bite ?? 0)));
+      const lost = Math.min(s.remaining, BITE_COST * (took / ATTACK_DAMAGE) * (1 - (s.arsenal.perks?.bite ?? 0)) * (s.story ? STORY_BITE : 1));
       s.remaining -= lost;
       s.events.push({ type: 'bitten', seconds: lost });
       s.player.bitten = true;
