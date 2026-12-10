@@ -407,3 +407,6 @@ s.was { color: #8a7a62; font-size: .85em; margin-right: 2px; }
 .seen.online { background: #3ddc84; box-shadow: 0 0 6px rgba(61,220,132,.8); }
 .seen.today { border: 1.5px solid #7d9a72; width: 7px; height: 7px; }
 .seen-key { margin: 10px 2px 0; font-size: 13px; color: #7d9a72; } .seen-key span { margin-left: 14px; }
+.race-banner { cursor: default; margin-bottom: 14px; }
+.race-banner .btn { margin-top: 8px; }
+.rows a.race { color: inherit; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }

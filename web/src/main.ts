@@ -2,7 +2,8 @@ import {
   chapterBonus, clearLeft, createGame, currentTask, finalChapter, nextChapter, requiredDone, restartChapter, step,
   taskTarget, type GameState,
 } from '../../core/state';
-import { command, quantize, Recorder, STEP, type Command } from '../../core/replay';
+import { command, ghostPoints, GHOST_EVERY, quantize, Recorder, STEP, type Command } from '../../core/replay';
+import type { GhostRun } from './net/account';
 import type { Driver, Host } from './net/room';
 import {
   briefFor, chapterCard, chapterLines, doneFor, escortBehind, exitLabel, exitLocked, exitOpen, hero, hint, intro, setHero, lockedTask, objectiveFor,
@@ -142,6 +143,11 @@ function once(key: string, blocking = false): void {
 let coach: Coach | null = null;
 /** This night began as the guided one: it is never sent to be ranked (its clock was held). */
 let trainingNight = false;
+/** The run being raced ("beat my score" links, Race on the board): whose, its score, its route per chapter. Steps into this chapter. */
+let race: { run: string; name: string; score: number; outcome: 'won' | 'lost'; chapters: Array<Array<{ x: number; y: number }>> } | null = null;
+let raceSteps = 0;
+/** This night's checked run on the server (to share as a challenge). */
+let lastRunId: string | null = null;
 let paT = 25, paN = 0; // the quarantine loudspeakers: when the next announcement is, and which
 // The sound engine is its own chunk, fetched as soon as the game is (nothing makes a sound before a night starts):
 // until it is in, a tap's wish to start or mute it is remembered and carried out when it arrives.
@@ -150,7 +156,8 @@ void import('./audio/sound').then((m) => { sound = new m.Sound(); if (soundMuted
 const startSound = () => { soundOn = true; sound?.start(); };
 const hud = new Hud({
   retry: () => begin(fresh((husk) => restartChapter(state, husk), state.chapter, rec.loadout), false),
-  newNight: () => { if (state.story) { playStory(false); return; } trainingNight = false; const n = nightSeed(), l = loadoutFor(n); wear(l); begin(fresh((husk) => createGame(n, undefined, { husk, loadout: l }), 0, l), false); },
+  challenge: () => { if (lastRunId) void shareChallenge(lastRunId, state); },
+  newNight: () => { if (state.story) { playStory(false); return; } trainingNight = false; race = null; const n = nightSeed(), l = loadoutFor(n); wear(l); begin(fresh((husk) => createGame(n, undefined, { husk, loadout: l }), 0, l), false); },
 });
 view.cinematic = 0;
 let paused = false; // store or full map open
@@ -258,6 +265,7 @@ export function playSolo(practice = false, intro = true): void {
   // the first night on this device is the guided one (it can be skipped, straight into the night asked for, its intro seen)
   if (!trained() && !params.has('skipintro') && !params.has('seed')) { playTraining(() => playSolo(practice, false)); return; }
   trainingNight = false;
+  race = null;
   void goLandscape();
   startSound();
   playing();
@@ -271,12 +279,33 @@ export function playSolo(practice = false, intro = true): void {
 export function playStory(intro = true): void {
   if (!trained() && !params.has('skipintro') && !params.has('seed')) { playTraining(() => playStory(false)); return; }
   trainingNight = false;
+  race = null;
   void goLandscape();
   startSound();
   playing();
   const seed = newSeed(), l = loadoutFor(seed);
   wear(l);
   begin(fresh((husk) => createGame(seed, undefined, { husk, loadout: l, story: true }), 0, l), intro && !params.has('skipintro'));
+}
+/** Race someone's night: their city (tonight's counts for the board), their route beside you as a pale figure. Null if the
+ * ghost could not be fetched (gone, or no server). The first night on a device is still the guided one. */
+export async function playRace(id: string): Promise<boolean> {
+  const g: GhostRun | null = await import('./net/account').then((m) => m.fetchGhost(id));
+  if (!g?.track) return false;
+  const go = (intro: boolean) => {
+    trainingNight = false;
+    void goLandscape();
+    startSound();
+    playing();
+    race = { run: g.run, name: g.name, score: g.score, outcome: g.outcome, chapters: g.track!.chapters.map((c) => ghostPoints(c.pts)) };
+    const l = loadoutFor(g.night);
+    wear(l);
+    begin(fresh((husk) => createGame(g.night, undefined, { husk, loadout: l }), 0, l), intro && !params.has('skipintro'));
+    hud.toast(`${g.name}'s ghost runs beside you: the pale figure, and the pale dot on your map. ${g.score.toLocaleString()} to beat${g.tonight ? '' : ' (an older city: not on the board)'}.`, 6000);
+  };
+  if (!trained() && !params.has('skipintro')) { playTraining(() => go(false)); return true; }
+  go(true);
+  return true;
 }
 /** The guided night: a practice city, the clock held while the lessons run, never ranked. `skipped`: where to go if the
  * player skips it (the night they asked for). */
@@ -285,6 +314,7 @@ export function playTraining(skipped: () => void = () => playSolo(true, false)):
   startSound();
   playing();
   trainingNight = true;
+  race = null;
   const seed = newSeed(), l = loadoutFor(seed);
   wear(l);
   begin(fresh((husk) => createGame(seed, undefined, { husk, loadout: l, training: true }), 0, l), !params.has('skipintro'));
@@ -313,6 +343,8 @@ function begin(fresh: GameState, withIntro: boolean): void {
   endTimer = -1;
   lastTaskId = null;
   wasReady = false;
+  raceSteps = 0;
+  if (fresh.chapter === 0) lastRunId = null;
   if (withIntro) {
     mode = 'intro';
     hud.cinema(true);
@@ -389,6 +421,26 @@ function startPlay(): void {
   if (state.chapter === 0 && carried?.length) hud.toast(`You carry: ${carried.join(', ')}`, 4500); // what the armoury sent you in with
 }
 
+/** Send a friend this night to race: the phone's share sheet, or WhatsApp where there is none. */
+async function shareChallenge(id: string, s: GameState): Promise<void> {
+  const url = `${location.origin}/play?race=${id}`;
+  const text = s.phase === 'won' ? 'I got out of the city in Zombie Plague. Race my ghost and beat my score:' : `I made it to chapter ${s.chapter + 1} in Zombie Plague. Race my ghost and beat my score:`;
+  try { if (navigator.share) { await navigator.share({ title: 'Zombie Plague', text, url }); return; } } catch (e) { if (e instanceof DOMException && e.name === 'AbortError') return; }
+  window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, '_blank', 'noopener');
+}
+
+/** Where the ghost is now: along its route for this chapter, a step at a time like yours; it fades where its chapter ended. */
+function raceTick(dt: number): void {
+  const pts = mode === 'play' ? race?.chapters[state.chapter] : undefined;
+  if (!pts?.length) { view.ghostAt(null, 0, dt); cityMap.ghost = null; return; }
+  const f = Math.max(0, (raceSteps - 1) / GHOST_EVERY), i = Math.min(Math.floor(f), pts.length - 1), j = Math.min(i + 1, pts.length - 1), u = f - Math.floor(f);
+  const a = pts[i]!, b = pts[j]!, p = { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u };
+  const over = f - (pts.length - 1); // seconds/4 past its route's end
+  const alpha = over <= 0 ? 1 : Math.max(0, 1 - over / 8);
+  view.ghostAt(p, alpha, dt);
+  cityMap.ghost = alpha > 0 ? p : null;
+}
+
 function finish(): void {
   mode = 'ending';
   hud.cinema(true);
@@ -405,7 +457,8 @@ function finish(): void {
   };
   void noopProgress.saveRun(anonymousSession, result);
   // (the guided night and story nights are not sent: one's clock was held, the other's rules are gentler)
-  if (!trainingNight && !state.story && localStorage.getItem('zp.account')) void import('./net/account').then(async (m) => { const up = await m.uploadRun(result); if (up?.score !== undefined) hud.toast(`Score ${up.score.toLocaleString()}${up.bank ? ` · +${up.bank.earned + up.bank.ration} ZP${up.bank.fees ? `, ${up.bank.fees} ZP loan fee` : ''}` : ''}`, 4000, 'good'); else if (up && !up.replayOk && up.reason) hud.toast(`Not counted: ${up.reason}`, 4500, 'warn'); for (let c = 0; c < 3; c++) serverSelves.set(c, await m.lastSelfFromServer(c)); });
+  if (!trainingNight && !state.story && localStorage.getItem('zp.account')) void import('./net/account').then(async (m) => { const up = await m.uploadRun(result); if (up?.id) { lastRunId = up.id; hud.challenge(true); } if (up?.score !== undefined) { hud.toast(`Score ${up.score.toLocaleString()}${up.bank ? ` · +${up.bank.earned + up.bank.ration} ZP${up.bank.fees ? `, ${up.bank.fees} ZP loan fee` : ''}` : ''}`, 4000, 'good'); if (race) { const r = race; setTimeout(() => hud.toast(up.score! > r.score ? `You beat ${r.name}'s ${r.score.toLocaleString()}!` : up.score === r.score ? `Level with ${r.name}: ${r.score.toLocaleString()} each.` : `${r.name} is still ahead: ${r.score.toLocaleString()}. Try again?`, 4500, up.score! > r.score ? 'good' : 'warn'), 4200); } } else if (up && !up.replayOk && up.reason) hud.toast(`Not counted: ${up.reason}`, 4500, 'warn'); for (let c = 0; c < 3; c++) serverSelves.set(c, await m.lastSelfFromServer(c)); });
+  hud.challenge(false); // until the server has it
   // gone down on foot: the film of what gets up, then the ending over that face
   if (GameView.turns(state)) hud.playFilm(() => hud.showEnd(state), () => sound?.turned());
   else hud.showEnd(state);
@@ -617,6 +670,7 @@ function frame(now: number): void {
       const input = quantize(controls.read());
       step(state, input, SIM_DT);
       rec.step(input);
+      raceSteps++;
       pending.push(...state.events); // step() clears events, so collect them across sub-steps
       acc -= SIM_DT;
       n++;
@@ -663,6 +717,7 @@ function frame(now: number): void {
   sound?.update(state, pending, dt, (x, y) => view.screenX({ x, y }), mode === 'play' && (paused || talk.open || upright()));
   view.react(state, pending);
   pending.length = 0;
+  raceTick(dt);
   if ((mode === 'play' || mode === 'room') && (still || miniTick++ % 3 === 0)) cityMap.drawMini(state);
   if (mode === 'play' && !still && !paused) quality.tick(dt); else quality.reset(); // the minimap at 20/s is plenty
   cityMap.drawFull(state);

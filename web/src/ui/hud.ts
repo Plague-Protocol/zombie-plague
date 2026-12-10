@@ -120,11 +120,12 @@ export class Hud {
   /** The state last drawn (for a tap on the mission line). */
   private shown: GameState | null = null;
 
-  constructor(handlers: { retry: () => void; newNight: () => void }) {
+  constructor(handlers: { retry: () => void; newNight: () => void; challenge: () => void }) {
     this.veins.innerHTML = veinSvg();
     this.task.addEventListener('click', () => { if (this.shown?.phase === 'playing') this.showMission(this.shown); });
     $('retry').addEventListener('click', handlers.retry);
     $('new-night').addEventListener('click', handlers.newNight);
+    $('challenge').addEventListener('click', handlers.challenge);
     window.addEventListener('keydown', (e) => {
       if (this.endScreen.style.display !== 'flex') return;
       if (e.code === 'Enter' || e.code === 'Space') handlers.retry();
@@ -392,6 +393,9 @@ export class Hud {
     this.film.style.display = 'none';
     this.film.classList.remove('out');
   }
+
+  /** The end screen's Challenge a friend button: shown once the server has checked the night (it has a link to race). */
+  challenge(on: boolean): void { $('challenge').hidden = !on; }
 
   showEnd(s: GameState): void {
     this.endScreen.classList.toggle('turned', s.phase === 'lost');

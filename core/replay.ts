@@ -171,7 +171,7 @@ export interface RunStats {
   husks: number;
 }
 
-export function replayChapters(log: NightLog): { final: GameState; ends: ChapterEnd[]; stats: RunStats } {
+export function replayChapters(log: NightLog, watch?: (s: GameState, chapter: number, step: number) => void): { final: GameState; ends: ChapterEnd[]; stats: RunStats } {
   const ends: ChapterEnd[] = [];
   const stats: RunStats = { cleared: 0, kills: 0, bites: 0, shots: 0, hits: 0, rescues: 0, optional: 0, doses: 0, lostEscorts: 0, husks: 0 };
   const tally = (g: GameState) => {
@@ -199,7 +199,7 @@ export function replayChapters(log: NightLog): { final: GameState; ends: Chapter
     if (total > MAX_CHAPTER_STEPS) throw new Error('replay: a chapter is longer than any chapter can be');
     for (let k = 0; k + 3 < ch.runs.length; k += 4) {
       const input = unpack(ch.runs[k + 1]!, ch.runs[k + 2]!, ch.runs[k + 3]!);
-      for (let j = ch.runs[k]!; j > 0; j--) { due(); step(s, input, STEP); tally(s); n++; }
+      for (let j = ch.runs[k]!; j > 0; j--) { due(); step(s, input, STEP); tally(s); n++; watch?.(s, ends.length, n); }
     }
     due();
     stats.optional += s.tasks.filter((t) => t.timeCost > 0 && t.done).length;
@@ -280,4 +280,41 @@ export function replayRoom(log: RoomLog): GameState {
     step(s, inputs, log.dt);
   }
   return s;
+}
+
+// ---------------------------------------------------------------- ghosts
+
+/** A night's route, to race: where the player was four times a second, per chapter, and how each chapter ended. */
+export interface GhostTrack {
+  /** Per chapter: positions in tenths of a unit, the first absolute and the rest as differences [x0, y0, dx1, dy1, ...]. */
+  chapters: Array<{ pts: number[]; end: GameState['phase']; lossReason: GameState['lossReason'] }>;
+}
+/** Steps between two points of a ghost's route (a quarter of a second). */
+export const GHOST_EVERY = 15;
+
+/** Watches a replay and writes the route down (give `watch` to replayChapters, then call `done` with its result). */
+export function ghostRecorder(): { watch: (s: GameState, chapter: number, step: number) => void; done: (final: GameState, ends: ChapterEnd[]) => GhostTrack } {
+  const chapters: GhostTrack['chapters'] = [];
+  const last: Array<[number, number]> = [];
+  const put = (c: number, x: number, y: number) => {
+    const ch = chapters[c] ??= { pts: [], end: 'playing', lossReason: null };
+    const qx = Math.round(x * 10), qy = Math.round(y * 10), l = last[c];
+    if (l) ch.pts.push(qx - l[0], qy - l[1]); else ch.pts.push(qx, qy);
+    last[c] = [qx, qy];
+  };
+  return {
+    watch: (s, c, n) => { if (n === 1 || n % GHOST_EVERY === 0) put(c, s.player.pos.x, s.player.pos.y); },
+    done: (_final, ends) => {
+      ends.forEach((e, c) => { const ch = chapters[c] ??= { pts: [], end: e.phase, lossReason: e.lossReason }; ch.end = e.phase; ch.lossReason = e.lossReason; });
+      return { chapters };
+    },
+  };
+}
+
+/** A ghost's route back into points (world units), one per GHOST_EVERY steps. */
+export function ghostPoints(pts: readonly number[]): Array<{ x: number; y: number }> {
+  const out: Array<{ x: number; y: number }> = [];
+  let x = 0, y = 0;
+  for (let i = 0; i + 1 < pts.length; i += 2) { x += pts[i]!; y += pts[i + 1]!; out.push({ x: x / 10, y: y / 10 }); }
+  return out;
 }

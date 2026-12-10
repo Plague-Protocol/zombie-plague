@@ -179,6 +179,7 @@ app.addEventListener('click', (e) => {
   if (k === 'solo' || k === 'practice') game.playSolo(k === 'practice');
   else if (k === 'training') game.playTraining();
   else if (k === 'story') game.playStory();
+  else if (k === 'race') { btn.disabled = true; void game.playRace(btn.dataset.race!).then((ok) => { btn.disabled = false; if (!ok) btn.textContent = 'Could not load the ghost: try again'; }); }
   else if (k === 'quick' || k === 'create') game.openRooms({ act: k });
   else game.openRooms({ act: 'staked' });
 });

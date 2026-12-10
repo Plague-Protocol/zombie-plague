@@ -205,6 +205,8 @@ export class CityMap {
     return this.base;
   }
 
+  /** Where the ghost you are racing is (null: no race). */
+  ghost: { x: number; y: number } | null = null;
   /** The corner minimap, centred on the player, ~60 m around. */
   drawMini(s: GameState): void {
     this.player = s.player.pos; // the full map opens on the player
@@ -241,6 +243,15 @@ export class CityMap {
         x *= edge / d; y *= edge / d;
       }
       drawMarker(g, m, R + x, R + y, dpr * 0.8, false);
+    }
+    if (this.ghost) { // the ghost you are racing: a pale dot, on the rim when it is out of sight
+      let x = ((this.ghost.x - p.x) * cos - (this.ghost.y - p.y) * sin) * k, y = ((this.ghost.x - p.x) * sin + (this.ghost.y - p.y) * cos) * k;
+      const d = Math.hypot(x, y), edge = R - 8 * dpr;
+      if (d > edge) { x *= edge / d; y *= edge / d; }
+      g.fillStyle = 'rgba(200,225,255,0.95)';
+      g.strokeStyle = 'rgba(40,60,90,0.9)';
+      g.lineWidth = 1.5 * dpr;
+      g.beginPath(); g.arc(R + x, R + y, 4 * dpr, 0, Math.PI * 2); g.fill(); g.stroke();
     }
     drawPlayer(g, R, R, s.player.heading, 7 * dpr);
     g.restore();

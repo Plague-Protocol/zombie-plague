@@ -70,7 +70,7 @@ async function rawBoard(store: Store, kind: BoardKind, today: Date, me: string |
     const runs = await store.bestRuns([tonight]);
     return finish('night', 'points', tonight, runs.map((r) => ({
       accountId: r.accountId, name: shown(r), value: r.score, tie: -r.createdAt.getTime(),
-      detail: { outcome: r.outcome, reached: r.chapter + 1, secondsLeft: Math.round(r.secondsLeft), kills: r.kills, bites: r.stats?.bites ?? 0, accuracy: acc(r.stats), rescues: r.stats?.rescues ?? 0 },
+      detail: { outcome: r.outcome, reached: r.chapter + 1, secondsLeft: Math.round(r.secondsLeft), kills: r.kills, bites: r.stats?.bites ?? 0, accuracy: acc(r.stats), rescues: r.stats?.rescues ?? 0, run: r.runId }, // run: to race its ghost
     })), me, [
       `Each district cleared ${SCORE.perChapter}. Getting out ${SCORE.win}, plus ${SCORE.perSecondLeft} for every second of infection you had left.`,
       `Kills ${SCORE.perKill} each (up to ${SCORE.killCap}), people helped ${SCORE.perRescue}, optional steps ${SCORE.perOptional}, a last self put down ${SCORE.perHusk}.`,

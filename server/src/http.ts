@@ -167,6 +167,20 @@ export async function buildApp(d: Deps): Promise<FastifyInstance> {
     return buildBoard(d.store, q.data.board, now(), await who(req), q.data.night, (ids) => presence.of(ids));
   });
 
+  // a checked run's route, to race as a ghost ("beat my score" links, the Race button on tonight's board); ?meta=1: only whose and how it went
+  const ghostLimit = new Limiter(20, 30);
+  app.get('/ghost/:id', async (req, reply) => {
+    if (!ghostLimit.take(ip(req))) return reply.code(429).send({ error: 'slow down' });
+    const id = (req.params as { id: string }).id;
+    if (!/^[0-9a-f-]{36}$/.test(id)) return reply.code(400).send({ error: 'bad id' });
+    const g = await d.store.ghost(id);
+    if (!g) return reply.code(404).send({ error: 'no ghost' });
+    const head = { run: g.runId, name: g.name ?? `${g.address.slice(0, 6)}…${g.address.slice(-4)}`, night: g.night, tonight: g.night === nightOf(now()), score: g.score, outcome: g.outcome, reached: g.chapter + 1 };
+    if ((req.query as { meta?: string }).meta === '1') return head;
+    reply.header('cache-control', 'public, max-age=3600'); // a checked run never changes
+    return { ...head, track: JSON.parse(g.track) };
+  });
+
   registerArmoury(app, { store: d.store, auth: d.auth, topup: d.topup, now });
   registerKyc(app, { store: d.store, auth: d.auth, didit: d.kyc?.didit ?? null, config: d.kyc?.config ?? null, now });
   return app;

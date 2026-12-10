@@ -147,6 +147,8 @@ export class GameView {
   private left = new Map<string, Actor>();
   /** Your last self, if it is in this district. */
   private husk: Actor | null = null;
+  /** The ghost being raced: a pale, see-through figure on someone's route (made the first time one runs). */
+  private ghost: { actor: Actor; mat: MeshLambertMaterial | null; last: Vec2 | null; speed: number; heading: number } | null = null;
   /** Soldiers waiting by the helicopter: two keep watch, one checks you over before you board. */
   private soldiers: Actor[] = [];
   /** The end of a chapter, played out: walking down into the subway, or boarding the helicopter. */
@@ -706,6 +708,26 @@ export class GameView {
     if (w.kind === 'talk') return s.survivors.find((v) => v.id === w.id)?.pos ?? null;
     if (w.kind === 'refuel') return s.vehicles.find((v) => v.id === w.id)?.pos ?? null;
     return null;
+  }
+
+  /** Put the ghost being raced at `p` (null: none now), `alpha` 0..1 as it fades at the end of its route. */
+  ghostAt(p: Vec2 | null, alpha: number, dt: number): void {
+    if (!p || alpha <= 0) { if (this.ghost) { this.ghost.actor.root.visible = false; this.ghost.last = null; } return; }
+    if (!this.ghost) {
+      const actor = new Actor(this.assets, 'humanMaleA');
+      const mat = actor.ownMaterial();
+      if (mat) { mat.transparent = true; mat.depthWrite = false; mat.color.setHex(0xbcd8ff); mat.emissive?.setHex(0x22344a); }
+      this.scene.add(actor.root);
+      this.ghost = { actor, mat, last: null, speed: 0, heading: 0 };
+    }
+    const g = this.ghost, last = g.last ?? p, moved = Math.hypot(p.x - last.x, p.y - last.y);
+    g.speed += ((dt > 0 ? Math.min(moved / dt, 8) : 0) - g.speed) * Math.min(1, dt * 6);
+    if (moved > 0.01) g.heading = Math.atan2(p.y - last.y, p.x - last.x);
+    g.last = { x: p.x, y: p.y };
+    g.actor.root.visible = true;
+    if (g.mat) g.mat.opacity = 0.42 * alpha;
+    g.actor.locomote(g.speed);
+    g.actor.update(p.x, p.y, g.heading, dt, true);
   }
 
   /** Where a point on the ground is on screen, in CSS pixels (null if it is behind the camera). */

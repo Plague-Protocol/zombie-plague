@@ -83,14 +83,23 @@ export const apiBase = (): string => {
 /** Send a finished night to the server, which replays it before believing it. Fire and forget: a failure only means it is not on the board. */
 /** What a verified night banked (its pay, the day's ration, loan fees taken) and the balance after. */
 export interface Banked { earned: number; ration: number; fees: number; cash: number; capped: boolean }
-export async function uploadRun(r: RunResult): Promise<{ replayOk: boolean; reason?: string; score?: number; parts?: Record<string, number>; bank?: Banked } | null> {
+export async function uploadRun(r: RunResult): Promise<{ replayOk: boolean; reason?: string; id?: string; score?: number; parts?: Record<string, number>; bank?: Banked } | null> {
   const acc = account();
   if (!acc) return null;
   try {
-    return await post<{ replayOk: boolean; reason?: string; score?: number; parts?: Record<string, number>; bank?: Banked }>(apiBase(), '/runs', {
+    return await post<{ replayOk: boolean; reason?: string; id?: string; score?: number; parts?: Record<string, number>; bank?: Banked }>(apiBase(), '/runs', {
       result: { seed: r.seed, chapter: r.chapter, outcome: r.outcome, lossReason: r.lossReason, secondsLeft: r.secondsLeft, replay: r.replay },
     }, acc.token);
   } catch (e) { return e instanceof Error && e.message === EXPIRED ? { replayOk: false, reason: EXPIRED } : null; }
+}
+
+/** A run to race: whose, how it went, and (unless `meta`) its route. Null: no such ghost, or no server. */
+export interface GhostRun { run: string; name: string; night: number; tonight: boolean; score: number; outcome: 'won' | 'lost'; reached: number; track?: import('../../../core/replay').GhostTrack }
+export async function fetchGhost(id: string, meta = false): Promise<GhostRun | null> {
+  try {
+    const r = await fetch(`${apiBase()}/ghost/${encodeURIComponent(id)}${meta ? '?meta=1' : ''}`, { signal: AbortSignal.timeout(8000) });
+    return r.ok ? (await r.json()) as GhostRun : null;
+  } catch { return null; }
 }
 
 /** Where this account's last self is waiting in a chapter (the server's word, not the device's). */

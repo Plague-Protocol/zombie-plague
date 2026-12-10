@@ -189,6 +189,7 @@
   #ending button { margin-top: 18px; font-family: 'VT323', monospace; font-size: 24px; font-weight: 700; padding: 8px 34px; border: 2px solid #6b8e23; border-radius: 6px;
     background: #6b8e23; color: #060b06; letter-spacing: .22em; text-transform: uppercase; box-shadow: 0 0 24px rgba(107,142,35,.55); }
   #ending button + button { background: transparent; color: #a8c46a; }
+  #ending #challenge { border-color: #c9a227; color: #e7c65a; box-shadow: 0 0 18px rgba(201,162,39,.35); }
   @keyframes zp-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 
   /* ── the cold open (src/ui/splash.ts); painted before any script runs ── */
@@ -551,7 +552,7 @@
 <div id="ending" class="screen">
   <h1 id="end-title"></h1>
   <p id="end-text"></p>
-  <div class="row"><button id="retry">Try again</button><button id="new-night">New night</button><button onclick="location.assign('/')">Home</button></div>
+  <div class="row"><button id="retry">Try again</button><button id="new-night">New night</button><button id="challenge" hidden>Challenge a friend</button><button onclick="location.assign('/')">Home</button></div>
   <div class="seed" id="end-seed"></div>
 </div>
 <div id="rotate" class="screen"><div class="phone"></div><p>Turn your phone sideways to play</p></div>

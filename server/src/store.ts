@@ -30,11 +30,13 @@ export interface RunRecord {
   score: number;
   stats: RunStats | null;
   log: Buffer; // gzip of the NightLog JSON
+  /** The route, to race as a ghost (JSON of core/replay GhostTrack), written down as it was checked; null before ghosts. */
+  track?: string | null;
   createdAt: Date;
 }
 
 /** An account's best replayed run on one night. */
-export interface BestRun { accountId: string; name: string | null; address: string; night: number; score: number; outcome: 'won' | 'lost'; chapter: number; secondsLeft: number; kills: number; stats: RunStats | null; createdAt: Date }
+export interface BestRun { runId: string; accountId: string; name: string | null; address: string; night: number; score: number; outcome: 'won' | 'lost'; chapter: number; secondsLeft: number; kills: number; stats: RunStats | null; createdAt: Date }
 
 /** One signed-in seat's part in a finished room round. */
 export interface RoundSeat { accountId: string; code: string; status: string; kills: number; escaped: boolean }
@@ -118,7 +120,12 @@ export interface Verification {
   updatedAt: Date;
 }
 
+/** A checked run's route, and whose it was: what a ghost race needs. */
+export interface Ghost { runId: string; name: string | null; address: string; night: number; score: number; outcome: 'won' | 'lost'; chapter: number; track: string }
+
 export interface Store {
+  /** A checked run's ghost (null: no such run, it failed its check, or it is from before ghosts were kept). */
+  ghost(runId: string): Promise<Ghost | null>;
   /** An account's identity check, if it has started one. */
   verification(accountId: string): Promise<Verification | null>;
   /** Write where a check stands, unless what is kept is newer (then false). */
@@ -243,7 +250,7 @@ export class MemoryStore implements Store {
   }
   async addRun(r: Omit<RunRecord, 'id' | 'createdAt'>) { const rec = { ...r, id: newId(), createdAt: this.now() }; this.runs.push(rec); return rec; }
   async recentRuns(accountId: string, limit: number) {
-    return this.runs.filter((r) => r.accountId === accountId).slice(-limit).reverse().map(({ log: _log, ...rest }) => { void _log; return rest; });
+    return this.runs.filter((r) => r.accountId === accountId).slice(-limit).reverse().map(({ log: _log, track: _track, ...rest }) => { void _log; void _track; return rest; });
   }
   async runStats(accountId: string) {
     const mine = this.runs.filter((r) => r.accountId === accountId);
@@ -262,7 +269,7 @@ export class MemoryStore implements Store {
       const k = `${r.accountId}:${r.night}`, b = best.get(k);
       if (!b || r.score > b.score) best.set(k, r);
     }
-    return [...best.values()].map((r) => { const a = this.accounts.get(r.accountId)!; return { accountId: r.accountId, name: a.name, address: a.address, night: r.night, score: r.score, outcome: r.outcome, chapter: r.chapter, secondsLeft: r.secondsLeft, kills: r.kills, stats: r.stats, createdAt: r.createdAt }; });
+    return [...best.values()].map((r) => { const a = this.accounts.get(r.accountId)!; return { runId: r.id, accountId: r.accountId, name: a.name, address: a.address, night: r.night, score: r.score, outcome: r.outcome, chapter: r.chapter, secondsLeft: r.secondsLeft, kills: r.kills, stats: r.stats, createdAt: r.createdAt }; });
   }
   async adminCounts() {
     const day = this.now().getTime() - 864e5;
@@ -336,7 +343,7 @@ export class MemoryStore implements Store {
   async bestEver(): Promise<BestRun[]> {
     const best = new Map<string, RunRecord>();
     for (const r of this.runs) { if (!r.replayOk) continue; const b = best.get(r.accountId); if (!b || r.score > b.score) best.set(r.accountId, r); }
-    return [...best.values()].map((r) => { const a = this.accounts.get(r.accountId)!; return { accountId: r.accountId, name: a.name, address: a.address, night: r.night, score: r.score, outcome: r.outcome, chapter: r.chapter, secondsLeft: r.secondsLeft, kills: r.kills, stats: r.stats, createdAt: r.createdAt }; });
+    return [...best.values()].map((r) => { const a = this.accounts.get(r.accountId)!; return { runId: r.id, accountId: r.accountId, name: a.name, address: a.address, night: r.night, score: r.score, outcome: r.outcome, chapter: r.chapter, secondsLeft: r.secondsLeft, kills: r.kills, stats: r.stats, createdAt: r.createdAt }; });
   }
   async allTime(top: number): Promise<AllTime> {
     const best = new Map<string, number>();
@@ -406,6 +413,12 @@ export class MemoryStore implements Store {
   async takeListing(id: string, loanId: string) { const l = this.listingRows.find((x) => x.id === id && x.status === 'open'); if (l) { l.status = 'lent'; l.loanId = loanId; } return !!l; }
   async reopenListing(id: string) { const l = this.listingRows.find((x) => x.id === id && x.status === 'lent'); if (l) { l.status = 'open'; l.loanId = null; } }
   async withdrawListing(id: string) { const l = this.listingRows.find((x) => x.id === id && x.status === 'open'); if (l) l.status = 'withdrawn'; return !!l; }
+  async ghost(runId: string) {
+    const r = this.runs.find((x) => x.id === runId);
+    if (!r || !r.replayOk || !r.track) return null;
+    const a = this.accounts.get(r.accountId)!;
+    return { runId: r.id, name: a.name, address: a.address, night: r.night, score: r.score, outcome: r.outcome, chapter: r.chapter, track: r.track };
+  }
   private checks = new Map<string, Verification>();
   async verification(accountId: string) { const v = this.checks.get(accountId); return v ? { ...v, labels: [...v.labels] } : null; }
   async saveVerification(v: Omit<Verification, 'updatedAt'>) {
@@ -459,6 +472,7 @@ CREATE INDEX IF NOT EXISTS run_night_idx ON run (night, outcome, seconds_left);
 ALTER TABLE run ADD COLUMN IF NOT EXISTS score integer NOT NULL DEFAULT 0;
 ALTER TABLE run ADD COLUMN IF NOT EXISTS stats text;
 ALTER TABLE run ADD COLUMN IF NOT EXISTS reason text;
+ALTER TABLE run ADD COLUMN IF NOT EXISTS track text;
 CREATE INDEX IF NOT EXISTS run_score_idx ON run (night, account_id, score DESC) WHERE replay_ok;
 CREATE TABLE IF NOT EXISTS round_seat (
   id         bigserial PRIMARY KEY,
@@ -611,8 +625,8 @@ export class PgStore implements Store {
   async addRun(x: Omit<RunRecord, 'id' | 'createdAt'>): Promise<RunRecord> {
     const id = newId();
     const r = await this.pool.query(
-      'INSERT INTO run (id, account_id, night, content, chapter, outcome, loss_reason, seconds_left, kills, hash, replay_ok, log, score, stats, reason) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING created_at',
-      [id, x.accountId, x.night, x.content, x.chapter, x.outcome, x.lossReason, x.secondsLeft, x.kills, x.hash, x.replayOk, x.log, x.score, x.stats ? JSON.stringify(x.stats) : null, x.reason ?? null]);
+      'INSERT INTO run (id, account_id, night, content, chapter, outcome, loss_reason, seconds_left, kills, hash, replay_ok, log, score, stats, reason, track) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING created_at',
+      [id, x.accountId, x.night, x.content, x.chapter, x.outcome, x.lossReason, x.secondsLeft, x.kills, x.hash, x.replayOk, x.log, x.score, x.stats ? JSON.stringify(x.stats) : null, x.reason ?? null, x.track ?? null]);
     return { ...x, id, createdAt: r.rows[0].created_at };
   }
   async recentRuns(accountId: string, limit: number) {
@@ -632,11 +646,11 @@ export class PgStore implements Store {
   async bestRuns(nights: number[]): Promise<BestRun[]> {
     if (!nights.length) return [];
     const r = await this.pool.query(
-      `SELECT DISTINCT ON (r.account_id, r.night) r.account_id, a.name, a.address, r.night, r.score, r.outcome, r.chapter, r.seconds_left, r.kills, r.stats, r.created_at
+      `SELECT DISTINCT ON (r.account_id, r.night) r.id, r.account_id, a.name, a.address, r.night, r.score, r.outcome, r.chapter, r.seconds_left, r.kills, r.stats, r.created_at
          FROM run r JOIN account a ON a.id = r.account_id
         WHERE r.night = ANY($1::bigint[]) AND r.replay_ok
         ORDER BY r.account_id, r.night, r.score DESC, r.created_at`, [nights.map(String)]);
-    return r.rows.map((x) => ({ accountId: x.account_id, name: x.name, address: x.address, night: Number(x.night), score: x.score, outcome: x.outcome, chapter: x.chapter, secondsLeft: x.seconds_left, kills: x.kills, stats: x.stats ? JSON.parse(x.stats) : null, createdAt: x.created_at }));
+    return r.rows.map((x) => ({ runId: x.id, accountId: x.account_id, name: x.name, address: x.address, night: Number(x.night), score: x.score, outcome: x.outcome, chapter: x.chapter, secondsLeft: x.seconds_left, kills: x.kills, stats: x.stats ? JSON.parse(x.stats) : null, createdAt: x.created_at }));
   }
   async adminCounts() {
     const r = await this.pool.query(`SELECT
@@ -731,11 +745,11 @@ export class PgStore implements Store {
   }
   async bestEver(): Promise<BestRun[]> {
     const r = await this.pool.query(
-      `SELECT DISTINCT ON (r.account_id) r.account_id, a.name, a.address, r.night, r.score, r.outcome, r.chapter, r.seconds_left, r.kills, r.stats, r.created_at
+      `SELECT DISTINCT ON (r.account_id) r.id, r.account_id, a.name, a.address, r.night, r.score, r.outcome, r.chapter, r.seconds_left, r.kills, r.stats, r.created_at
          FROM run r JOIN account a ON a.id = r.account_id
         WHERE r.replay_ok
         ORDER BY r.account_id, r.score DESC, r.created_at`);
-    return r.rows.map((x) => ({ accountId: x.account_id, name: x.name, address: x.address, night: Number(x.night), score: x.score, outcome: x.outcome, chapter: x.chapter, secondsLeft: x.seconds_left, kills: x.kills, stats: x.stats ? JSON.parse(x.stats) : null, createdAt: x.created_at }));
+    return r.rows.map((x) => ({ runId: x.id, accountId: x.account_id, name: x.name, address: x.address, night: Number(x.night), score: x.score, outcome: x.outcome, chapter: x.chapter, secondsLeft: x.seconds_left, kills: x.kills, stats: x.stats ? JSON.parse(x.stats) : null, createdAt: x.created_at }));
   }
   async allTime(top: number): Promise<AllTime> {
     const [n, t] = await Promise.all([
@@ -843,6 +857,11 @@ export class PgStore implements Store {
   async takeListing(id: string, loanId: string) { return ((await this.pool.query("UPDATE listing SET status = 'lent', loan_id = $2 WHERE id = $1 AND status = 'open'", [id, loanId])).rowCount ?? 0) > 0; }
   async reopenListing(id: string) { await this.pool.query("UPDATE listing SET status = 'open', loan_id = NULL WHERE id = $1 AND status = 'lent'", [id]); }
   async withdrawListing(id: string) { return ((await this.pool.query("UPDATE listing SET status = 'withdrawn' WHERE id = $1 AND status = 'open'", [id])).rowCount ?? 0) > 0; }
+  async ghost(runId: string) {
+    const r = await this.pool.query('SELECT r.id, a.name, a.address, r.night, r.score, r.outcome, r.chapter, r.track FROM run r JOIN account a ON a.id = r.account_id WHERE r.id = $1 AND r.replay_ok AND r.track IS NOT NULL', [runId]);
+    const x = r.rows[0];
+    return x ? { runId: x.id, name: x.name, address: x.address, night: Number(x.night), score: x.score, outcome: x.outcome, chapter: x.chapter, track: x.track } : null;
+  }
   private check(x: { account_id: string; session_id: string | null; status: VerifyStatus; labels: string; event_at: Date; updated_at: Date }): Verification {
     return { accountId: x.account_id, sessionId: x.session_id, status: x.status, labels: JSON.parse(x.labels), eventAt: x.event_at, updatedAt: x.updated_at };
   }

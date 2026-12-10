@@ -1,7 +1,7 @@
 // A run is a claim ("I won night 7 with 41 seconds left"); the replay is the proof. The server believes the
 // claim only if replaying the log through the same rules ends where the claim says.
 import { gzipSync } from 'node:zlib';
-import { replayChapters, type ChapterEnd, type NightLog, type RunStats } from '../../core/replay.ts';
+import { ghostRecorder, replayChapters, type ChapterEnd, type GhostTrack, type NightLog, type RunStats } from '../../core/replay.ts';
 import { scoreRun, type Scored } from './score.ts';
 import { hashState } from '../../core/replay.ts';
 import type { Husk, LossReason, WeaponKind } from '../../core/types.ts';
@@ -27,7 +27,7 @@ export interface Claim {
 }
 
 export type Verdict =
-  | { replayOk: true; hash: string; kills: number; ends: ChapterEnd[]; stats: RunStats; scored: Scored }
+  | { replayOk: true; hash: string; kills: number; ends: ChapterEnd[]; stats: RunStats; scored: Scored; track: GhostTrack }
   | { replayOk: false; reason: string; hash: string; kills: number };
 
 /** Why a log is refused before any of it is replayed, or null. */
@@ -49,8 +49,9 @@ export function refuseBeforeReplay(c: Claim, content: ContentRegistry): string |
 export function check(c: Claim, content: ContentRegistry, selves: Map<number, Husk>): Verdict {
   const log: NightLog = { ...c.replay, chapters: c.replay.chapters.map((ch, i) => ({ ...ch, husk: selves.get(i) ?? null })) };
   let out;
+  const ghost = ghostRecorder(); // the route, written down as it is checked: a ghost to race later
   try {
-    out = content.with(log.content, () => replayChapters(log));
+    out = content.with(log.content, () => replayChapters(log, ghost.watch));
   } catch (e) {
     return { replayOk: false, reason: e instanceof Error ? e.message : 'replay failed', hash: '', kills: 0 };
   }
@@ -62,13 +63,13 @@ export function check(c: Claim, content: ContentRegistry, selves: Map<number, Hu
     && c.chapter === final.chapter
     && Math.abs(c.secondsLeft - final.remaining) < 1e-6;
   if (!same) return { replayOk: false, reason: 'the log does not end the way the claim says', hash, kills: final.kills };
-  return { replayOk: true, hash, kills: final.kills, ends, stats, scored: scoreRun(stats, won, final.remaining) };
+  return { replayOk: true, hash, kills: final.kills, ends, stats, scored: scoreRun(stats, won, final.remaining), track: ghost.done(final, ends) };
 }
 
 /** Check a claim, keep it, and update the account's last selves from what the replay showed. */
 export async function submit(
   store: Store, content: ContentRegistry, accountId: string, c: Claim, now: Date = new Date(),
-): Promise<{ replayOk: boolean; reason?: string; hash: string; score?: number; parts?: Record<string, number>; bank?: Awaited<ReturnType<typeof payForRun>> }> {
+): Promise<{ replayOk: boolean; reason?: string; hash: string; id?: string; score?: number; parts?: Record<string, number>; bank?: Awaited<ReturnType<typeof payForRun>> }> {
   const early = refuseBeforeReplay(c, content) ?? await loadoutRefusal(store, accountId, c.seed, c.replay.loadout, now);
   if (early) return { replayOk: false, reason: early, hash: '' };
   const selves = new Map<number, Husk>();
@@ -77,12 +78,13 @@ export async function submit(
     if (s) selves.set(ch, { pos: { x: s.x, y: s.y }, weapon: (s.weapon as WeaponKind | null) });
   }
   const v = check(c, content, selves);
-  const gz = gzipSync(JSON.stringify(c.replay));
+  // kept with the last selves the server put in it (what it was checked with), so it replays the same again
+  const gz = gzipSync(JSON.stringify({ ...c.replay, chapters: c.replay.chapters.map((ch, i) => ({ ...ch, husk: selves.get(i) ?? null })) }));
   if (gz.length > MAX_GZ_BYTES) return { replayOk: false, reason: 'log too large', hash: v.hash };
   const rec: Omit<RunRecord, 'id' | 'createdAt'> = {
     accountId, night: c.seed, content: c.replay.content, chapter: c.chapter, outcome: c.outcome, lossReason: c.lossReason,
     secondsLeft: c.secondsLeft, kills: v.kills, hash: v.hash, replayOk: v.replayOk, reason: v.replayOk ? null : v.reason, log: gz,
-    score: v.replayOk ? v.scored.score : 0, stats: v.replayOk ? v.stats : null,
+    score: v.replayOk ? v.scored.score : 0, stats: v.replayOk ? v.stats : null, track: v.replayOk ? JSON.stringify(v.track) : null,
   };
   const run = await store.addRun(rec);
   if (!v.replayOk) return { replayOk: false, reason: v.reason, hash: v.hash };
@@ -92,5 +94,5 @@ export async function submit(
     if (e.phase === 'lost' && (e.lossReason === 'caught' || e.lossReason === 'time')) await store.setLastSelf(accountId, { chapter: e.chapter, x: e.pos.x, y: e.pos.y, weapon: e.weapon }, e.chapter);
   }
   const bank = await payForRun(store, accountId, run.id, v.scored.score, c.seed, c.replay.loadout, now);
-  return { replayOk: true, hash: v.hash, score: v.scored.score, parts: v.scored.parts, bank };
+  return { replayOk: true, hash: v.hash, id: run.id, score: v.scored.score, parts: v.scored.parts, bank };
 }

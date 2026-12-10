@@ -155,6 +155,8 @@ export const home: Page = {
 
 // ---------------------------------------------------------------- play
 
+/** The run a "beat my score" link asks you to race (/play?race=<run id>). */
+const raceId = (): string | null => { const r = new URLSearchParams(location.search).get('race'); return r && /^[0-9a-f-]{36}$/.test(r) ? r : null; };
 const stakingOn = !!(import.meta as unknown as { env: Record<string, string | undefined> }).env.VITE_STAKE_STACKS;
 /** The tag on rooms that need an account: gone once you are signed in. */
 const needsSignIn = () => (account() ? '' : '<span class="tag m">Sign in</span>');
@@ -164,6 +166,7 @@ export const play: Page = {
   <div class="wrap page">
     ${head('Choose your night', 'Play', 'Play solo in today\'s city, the same for everyone and counted on the board, or join a room and play with others. On a phone, the game turns sideways when it starts.')}
     ${loading}
+    ${raceId() ? `<div class="mode hot race-banner" data-k="race"><span class="ico">${ICON.trophy}</span><span class="body"><h3>A challenge</h3><p data-k="race-text">Finding the run to race&hellip;</p><button class="btn sm" type="button" data-play="race" data-race="${raceId()}" disabled>Race the ghost</button></span></div>` : ''}
     ${account() ? '<p class="muted" style="margin:-6px 0 14px;font-size:15px">What you carry is set in the <a href="/armoury">Armoury</a>.</p>' : ''}
     <div class="modes">
       <button class="mode hot" type="button" data-play="solo" disabled><span class="ico">${ICON.bio}</span><span class="body"><h3>Play solo <span class="tag g">Counts for ranks</span></h3><p>Just you against today's city: the same streets for everyone today &middot; three districts &middot; your ranked loadout</p>${carrying('ranked')}</span>${ICON.chev}</button>
@@ -183,6 +186,13 @@ export const play: Page = {
     </div>
   </div>`,
   mount(root) {
+    // a "beat my score" link: whose run it is and what it scored
+    const id = raceId(), txt = root.querySelector<HTMLElement>('[data-k=race-text]');
+    if (id && txt) void api<{ name: string; score: number; outcome: string; reached: number; tonight: boolean }>(`/ghost/${id}?meta=1`).then((g) => {
+      if (!txt.isConnected) return;
+      if (!g) { txt.textContent = 'That run could not be found (or the server is not reachable right now).'; root.querySelector('[data-play=race]')?.remove(); return; }
+      txt.innerHTML = `<b>${esc(g.name)}</b> scored <b>${fmt(g.score)}</b> (${g.outcome === 'won' ? 'got out of the city' : `reached district ${g.reached}`}). Play the same city with their ghost running beside you, and beat it.${g.tonight ? '' : ' It is an older city, so your run will not go on the board.'}`;
+    });
     // who is about, on the public-room button: a lobby without a list of empty rooms
     const out = root.querySelector<HTMLElement>('[data-k=live]');
     if (!out) return;
@@ -243,7 +253,7 @@ function drawBoard(b: Board): string {
   const top = b.rows.slice(0, 3), order = top.length === 3 ? [top[1]!, top[0]!, top[2]!] : top;
   const pod = `<div class="podium">${order.map((r) => `<div class="pod${r === top[0] ? ' p1' : ''}"><div class="medal">#${r.rank}</div><span class="n">${seenDot(r.on)}${esc(r.name)}</span><span class="tag r">${esc(r.title)}</span><div class="v">${v(r.value)}</div></div>`).join('')}</div>`;
   const myName = account() ? shown(account()!) : null;
-  const rows = `<ol class="rows">${b.rows.map((r) => `<li${r.name === myName ? ' class="me"' : ''}><span class="rk">#${r.rank}</span><span class="n"><b>${seenDot(r.on)}${esc(r.name)} <span class="tag r">${esc(r.title)}</span></b><span class="d">${esc(detail(b.kind, r.detail))}</span></span><span class="v">${v(r.value)}</span></li>`).join('')}</ol>`;
+  const rows = `<ol class="rows">${b.rows.map((r) => `<li${r.name === myName ? ' class="me"' : ''}><span class="rk">#${r.rank}</span><span class="n"><b>${seenDot(r.on)}${esc(r.name)} <span class="tag r">${esc(r.title)}</span></b><span class="d">${esc(detail(b.kind, r.detail))}${b.kind === 'night' && typeof r.detail.run === 'string' && /^[0-9a-f-]{36}$/.test(r.detail.run) ? ` &middot; <a class="race" href="/play?race=${r.detail.run}">Race their ghost</a>` : ''}</span></span><span class="v">${v(r.value)}</span></li>`).join('')}</ol>`;
   const legend = b.rows.some((r) => r.on) ? `<p class="seen-key">${seenDot('online')}Online now <span>${seenDot('today')}Active today</span></p>` : '';
   return `${me}${pod}${rows}${legend}${rules(b)}`;
 }
