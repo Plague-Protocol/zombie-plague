@@ -412,3 +412,6 @@ s.was { color: #8a7a62; font-size: .85em; margin-right: 2px; }
 .rows a.race { color: inherit; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
 .offline-card { cursor: default; }
 .offline-card .off-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+.app-card { cursor: default; }
+.mode p.fine { margin-top: 8px; font-size: 13px; color: #6f8566; }
+#app .app-card a.btn { color: #060b06; }

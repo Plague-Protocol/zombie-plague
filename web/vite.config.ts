@@ -10,7 +10,7 @@ import { rulesId } from '../server/src/rules-id';
  * net/offline.ts to download and sw.js to serve. The page itself is '/'. Left out: the cold open's films and music (it
  * plays without them), video (asked for in ranges, which a saved copy cannot answer), and this list and sw.js. */
 function offlineList(): Plugin {
-  const skip = /^(sw\.js|offline\.json|intro\/.*\.(mp4|mp3)|.*\.mp4|.*\.map)$/;
+  const skip = /^(sw\.js|offline\.json|download\/.*|\.well-known\/.*|intro\/.*\.(mp4|mp3)|.*\.mp4|.*\.map)$/;
   return {
     name: 'offline-list',
     apply: 'build',

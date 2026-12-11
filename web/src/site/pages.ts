@@ -157,6 +157,13 @@ export const home: Page = {
 // ---------------------------------------------------------------- play
 
 const offlineCard = () => offlineSupported() ? `<div class="mode offline-card" data-k="offline"><span class="ico g">${ICON.shield}</span><span class="body"><h3>Play offline <span class="tag m">Not ranked</span></h3><p data-k="off-text">Save the game on this phone once, then play with no connection and no data: a new city every time. Offline nights are practice: not ranked, no ZP.</p><p class="off-row"><button class="btn sm" type="button" data-offline="save">Save for offline</button><button class="btn sm" type="button" data-play="offline" disabled hidden>Play offline</button><button class="linkish" type="button" data-offline="forget" hidden>Remove from this phone</button></p></span></div>` : '';
+/** On an Android phone's browser (not in the app, nor saved to the home screen): the app, for full screen. */
+const getAndroidApp = (): boolean => {
+  if (!/Android/i.test(navigator.userAgent)) return false;
+  try { if (document.referrer.startsWith('android-app://')) sessionStorage.setItem('zp.inapp', '1'); if (sessionStorage.getItem('zp.inapp')) return false; } catch { /* fine */ }
+  return !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+};
+const appCard = () => getAndroidApp() ? `<div class="mode app-card"><span class="ico g">${ICON.play}</span><span class="body"><h3>Get the Android app</h3><p>The game full screen, with no browser bar: one tap from your home screen, always the latest version. About 3 MB.</p><p class="off-row"><a class="btn sm" href="/download/ZombiePlague.apk" download data-external>Download the app</a></p><p class="fine">Open it once downloaded. Android may ask you to allow installs from your browser: allow it, install, then switch it back off if you like.</p></span></div>` : '';
 /** The run a "beat my score" link asks you to race (/play?race=<run id>). */
 const raceId = (): string | null => { const r = new URLSearchParams(location.search).get('race'); return r && /^[0-9a-f-]{36}$/.test(r) ? r : null; };
 /** The Play offline card: saved or not, how much a save costs in data, the save as it goes. */
@@ -200,6 +207,7 @@ export const play: Page = {
     ${account() ? '<p class="muted" style="margin:-6px 0 14px;font-size:15px">What you carry is set in the <a href="/armoury">Armoury</a>.</p>' : ''}
     <div class="modes">
       ${navigator.onLine ? '' : offlineCard()}
+      ${appCard()}
       <button class="mode hot" type="button" data-play="solo" disabled><span class="ico">${ICON.bio}</span><span class="body"><h3>Play solo <span class="tag g">Counts for ranks</span></h3><p>Just you against today's city: the same streets for everyone today &middot; three districts &middot; your ranked loadout</p>${carrying('ranked')}</span>${ICON.chev}</button>
       <button class="mode" type="button" data-play="quick" disabled><span class="ico a">${ICON.users}</span><span class="body"><h3>Join a public room ${needsSignIn()}</h3><p>Multiplayer: see the rooms waiting for players and join one, or create one if none is &middot; 2 to 8 players</p><p class="live" data-k="live" hidden></p></span>${ICON.chev}</button>
       <button class="mode" type="button" data-play="create" disabled><span class="ico p">${ICON.door}</span><span class="body"><h3>Private room ${needsSignIn()}</h3><p>Multiplayer, friends only: make a room, then share its five-letter code or an invite link</p></span>${ICON.chev}</button>
@@ -214,7 +222,7 @@ export const play: Page = {
     <div class="sec grid">
       <div class="card"><div class="ph">Guests</div><h3>About three minutes free</h3><p>Play straight away. After a few minutes the game asks you to sign in to carry on: free, with Google, a passkey or a wallet.</p></div>
       <div class="card"><div class="ph">Sound</div><h3>Turn it up</h3><p>You will hear them before you see them: footsteps, coughs, screamers, engines.</p></div>
-      <div class="card"><div class="ph">Phones</div><h3>Sideways to play</h3><p>The site works upright; the game asks you to turn your phone when it starts. On iPhone, play from the Home Screen for full screen.</p></div>
+      <div class="card"><div class="ph">Phones</div><h3>Sideways to play</h3><p>The site works upright; the game asks you to turn your phone when it starts. On iPhone, play from the Home Screen for full screen; on Android, get the app${getAndroidApp() ? ' (at the top of this page)' : ' from this page on your phone'}.</p></div>
     </div>
   </div>`,
   mount(root) {

@@ -168,7 +168,7 @@ app.addEventListener('click', (e) => {
   const t = e.target as HTMLElement;
   const menu = app.querySelector<HTMLDetailsElement>('.menu');
   const link = t.closest<HTMLAnchorElement>('a[href^="/"]');
-  if (link && !link.target && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
+  if (link && !link.target && !link.hasAttribute('download') && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
     e.preventDefault();
     if (menu) menu.open = false;
     go(link.getAttribute('href')! + (link.getAttribute('href')!.includes('?') ? '' : keep()));
