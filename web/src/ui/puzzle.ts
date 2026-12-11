@@ -55,15 +55,23 @@ export function showPuzzle(t: Task, hooks: PuzzleHooks): void {
   const shake = () => { body.classList.remove('wrong'); void body.offsetWidth; body.classList.add('wrong'); };
 
   if (t.puzzle === 'tiles') {
-    help.textContent = 'Tap a piece to turn it. Turn every piece the right way up.';
-    const turns = Array<number>(9).fill(0);
+    help.textContent = 'Tap a piece to turn it. Make it look like the map below: every word the right way up.';
     const art = tornMap();
+    const goal = document.createElement('span');
+    goal.className = 'goal';
+    goal.innerHTML = `<img alt="The finished map" src="${art}"><span>Pieces turn green<br>when they are right.</span>`;
+    help.append(document.createElement('br'), goal);
+    const turns = Array<number>(9).fill(0);
     for (let i = 0; i < 9; i++) {
       const tile = document.createElement('button');
       tile.className = 'tile';
       tile.style.backgroundImage = `url(${art})`;
       tile.style.backgroundPosition = `${(i % 3) * 50}% ${Math.floor(i / 3) * 50}%`;
-      const show = () => { tile.style.transform = `rotate(${((t.scramble![i]! + turns[i]!) % 4) * 90}deg)`; };
+      const show = () => {
+        const r = (t.scramble![i]! + turns[i]!) % 4;
+        tile.style.transform = `rotate(${r * 90}deg)`;
+        tile.classList.toggle('right', r === 0);
+      };
       show();
       tile.addEventListener('click', () => {
         if (finished) return;
@@ -167,8 +175,16 @@ function tornMap(): string {
   g.fillStyle = '#222'; g.font = 'bold 20px system-ui, sans-serif';
   g.fillText('HALDEN METRO', 18, 24);
   g.font = '11px system-ui, sans-serif';
-  g.fillText('Harbour', 170, 275);
+  g.fillText('Harbour', 104, 294);
   g.fillText('Central', 158, 112);
+  // a name in every piece, so each one has a clear way up (a bare line looks the same upside down)
+  g.font = 'bold 13px system-ui, sans-serif';
+  g.fillText('North', 244, 40); // top right
+  g.fillText('Market', 12, 135); // middle left
+  g.fillText('Depot', 240, 125); // middle right
+  g.fillText('Docks', 10, 228); // bottom left
+  g.fillText('Airfield', 236, 236); // bottom right
+  g.fillText('Line 2', 150, 55); // top middle, under METRO
   // the tears: an arrow in the corner shows which way is up
   g.fillStyle = '#222'; g.beginPath(); g.moveTo(270, 280); g.lineTo(285, 255); g.lineTo(300, 280); g.fill();
   mapArt = c.toDataURL();

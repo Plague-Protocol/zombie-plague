@@ -306,6 +306,15 @@
   #btn-light { right: 170px; bottom: calc(env(safe-area-inset-bottom, 0px) + 122px); width: 52px; height: 52px; font-size: 9px; flex-direction: column;
     border-color: rgba(255,233,196,.75); }
   #btn-light b { font-size: 12px; }
+  /* standing in a step's circle: the Use button grows, glows and says TAP HERE (src/ui/hud.ts) */
+  #btn-use.call { transform: scale(1.18); border-color: #f2b630; border-width: 3px; background: rgba(242,182,48,.38); color: #fff6dc;
+    animation: use-call 1s ease-in-out infinite; transition: opacity .6s, transform .2s; }
+  #btn-use.call::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%);
+    white-space: nowrap; background: #f2b630; color: #1a1206; font-size: 10px; font-weight: 800; letter-spacing: .08em; padding: 3px 8px;
+    border-radius: 5px; box-shadow: 0 2px 8px rgba(0,0,0,.5); animation: use-tip 1s ease-in-out infinite; pointer-events: none; }
+  @keyframes use-call { 50% { box-shadow: 0 0 0 9px rgba(242,182,48,.22), 0 0 26px rgba(242,182,48,.75); } }
+  @keyframes use-tip { 50% { transform: translate(-50%, -4px); } }
+  @media (prefers-reduced-motion: reduce) { #btn-use.call, #btn-use.call::after { animation: none; } }
   body.unarmed #btn-fire, body.unarmed #btn-reload, body.unarmed #btn-swap, body.unarmed #btn-throw { display: none !important; } /* driving, hidden or at a job (src/ui/hud.ts) */
   body.at-work #btn-light, body.at-work #btn-crouch, body.at-work #btn-use { display: none !important; } /* a job plays itself out */
   body.zombie-hud #btn-reload, body.zombie-hud #btn-swap, body.zombie-hud #btn-throw, body.zombie-hud #btn-light, body.zombie-hud #btn-crouch, body.zombie-hud #btn-use { display: none !important; }
@@ -362,11 +371,16 @@
     padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px calc(env(safe-area-inset-bottom, 0px) + 10px); }
   #puzzle header small { display: block; font-size: 10px; letter-spacing: .3em; color: #7fb4ff; text-transform: uppercase; }
   #puzzle h1 { margin: 2px 0 0; font-size: 20px; letter-spacing: .12em; }
-  #puzzle .help { margin: 0; font-size: 13px; opacity: .8; max-width: 420px; }
+  #puzzle .help { margin: 0; font-size: 13px; opacity: .9; max-width: 420px; }
+  #puzzle .help .goal { margin-top: 6px; }
   #puzzle .body { display: grid; gap: 4px; }
-  #puzzle .body.tiles { grid-template-columns: repeat(3, min(24vw, 24vh, 110px)); }
-  #puzzle .tile { width: min(24vw, 24vh, 110px); aspect-ratio: 1; border: none; border-radius: 3px; padding: 0;
-    background-size: 300% 300%; transition: transform .15s; box-shadow: 0 2px 6px rgba(0,0,0,.6); }
+  #puzzle .body.tiles { --t: min(24vw, 22vh, 104px); grid-template-columns: repeat(3, var(--t)); grid-auto-rows: var(--t);
+    align-content: center; justify-content: center; align-self: center; position: relative; }
+  #puzzle .tile { width: var(--t); height: var(--t); border: 2px solid transparent; border-radius: 3px; padding: 0;
+    background-size: 300% 300%; background-origin: border-box; transition: transform .15s, border-color .2s; box-shadow: 0 2px 6px rgba(0,0,0,.6); }
+  #puzzle .tile.right { border-color: #6fdc82; }
+  #puzzle .goal { display: flex; align-items: center; gap: 8px; font-size: 11px; opacity: .85; }
+  #puzzle .goal img { width: 84px; height: 84px; border-radius: 3px; box-shadow: 0 1px 4px rgba(0,0,0,.6); }
   #puzzle .body.keypad { grid-template-columns: auto; justify-items: center; gap: 8px; }
   #puzzle .readout { font: 700 30px ui-monospace, monospace; letter-spacing: .4em; color: #9ef0a8; background: #0b120d;
     border: 1px solid #2c4a33; border-radius: 6px; padding: 4px 6px 4px 18px; min-width: 150px; text-align: center; }
@@ -390,7 +404,8 @@
       column-gap: 30px; row-gap: 8px; justify-content: center; align-content: center; text-align: left;
       padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); }
     #puzzle header { grid-column: 1; grid-row: 1; } #puzzle .help { grid-column: 1; grid-row: 2; }
-    #puzzle footer { grid-column: 1; grid-row: 3; align-self: start; } #puzzle .body { grid-column: 2; grid-row: 1 / 4; }
+    #puzzle footer { grid-column: 1; grid-row: 3; align-self: start; } #puzzle .body { grid-column: 2; grid-row: 1 / 4; align-self: center; }
+    #puzzle .body.tiles { --t: min(28vh, 26vw, 104px); }
     #puzzle .body.keypad { grid-template-columns: auto auto; align-items: center; column-gap: 18px; }
     #puzzle .keys { grid-template-columns: repeat(3, 52px); gap: 5px; }
     #puzzle .keys button { height: 38px; }
@@ -442,7 +457,9 @@
     body.coaching #toast { top: 146px; }
     body.mission-on #arrow { top: 74px; }
     body.mission-on #toast { top: 108px; }
-    #toast { top: 60px; }
+    #toast { top: 60px; width: min(46vw, 380px); gap: 4px; }
+    #toast .zt { font-size: 12.5px; padding: 5px 10px 5px 8px; gap: 7px; }
+    #toast .zt::before { width: 15px; height: 15px; font-size: 10px; line-height: 15px; }
     /* thumb cluster, bottom right: fire in the corner, the rest in an arc around it */
     #btn-fire { width: 76px; height: 76px; right: calc(var(--r) + 8px); bottom: calc(var(--b) + 8px); font-size: 13px; }
     #btn-reload { width: 44px; height: 44px; right: calc(var(--r) + 24px); bottom: calc(var(--b) + 104px); font-size: 16px; }

@@ -1775,9 +1775,12 @@ export class GameView {
     if (shown.length > 12) shown = shown.sort((a, b) => (a.pos.x - s.player.pos.x) ** 2 + (a.pos.y - s.player.pos.y) ** 2 - (b.pos.x - s.player.pos.x) ** 2 - (b.pos.y - s.player.pos.y) ** 2).slice(0, 12);
     const cap = this.rings.instanceMatrix.count;
     let i = 0;
-    const set = (pos: Vec2, radius: number, color: number, beam: boolean) => {
+    const me = s.player.pos;
+    const set = (pos: Vec2, radius: number, color: number, beam: boolean, inside = false) => {
       if (i >= cap) return;
-      const pulse = 1 + Math.sin(this.time * 3 + i) * 0.06;
+      // standing in it: it beats harder and burns brighter (tap USE now)
+      const pulse = inside ? 1.08 + Math.sin(this.time * 8) * 0.14 : 1 + Math.sin(this.time * 3 + i) * 0.06;
+      if (inside) color = 0xfff0b8;
       const r = radius * pulse;
       this.tmp.position.set(pos.x, 0.22, pos.y);
       this.tmp.rotation.set(0, 0, 0);
@@ -1792,7 +1795,8 @@ export class GameView {
       this.beams.setColorAt(i, this.colorTmp);
       i++;
     };
-    for (const t of shown) set(t.pos, TASK_RADIUS, t.required ? 0xf2b630 : 0x3f9be6, cur === t);
+    for (const t of shown) set(t.pos, TASK_RADIUS, t.required ? 0xf2b630 : 0x3f9be6, cur === t,
+      s.hold.taskId === null && (me.x - t.pos.x) ** 2 + (me.y - t.pos.y) ** 2 < TASK_RADIUS * TASK_RADIUS);
     if (s.safehouseKnown) set(s.safehouse, SAFEHOUSE_RADIUS, requiredDone(s) ? 0x3ddc84 : 0xd9534f, true);
     parts.forEach((q, k) => { if (!cur!.got![k]) set({ x: q.x + 1.2, y: q.y + 1.2 }, 1.3, 0xf2b630, true); }); // each fuse still to find
     // a clear step: the ones that count, each under a red ring and shaft, so they are never taken for the rest

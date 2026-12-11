@@ -6,6 +6,13 @@ import type { GameView } from '../render/view';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
+type ToastKind = 'info' | 'danger' | 'warn' | 'good';
+/** Messages on screen at once. */
+const TOAST_MAX = 2;
+/** The longest any message stays up (ms); a waiting one is dropped after TOAST_STALE. */
+const TOAST_LONGEST = 6000;
+const TOAST_STALE = 3500;
+
 const fmt = (s: number) => {
   const t = Math.ceil(Math.max(0, s));
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
@@ -111,7 +118,10 @@ export class Hud {
   private crouchBtn = $('btn-crouch');
   private lastInf = -1;
   private lastClock = '';
-  private toasts = new Map<string, { el: HTMLElement; timer: number }>();
+  private toldUse = false;
+  private toasts = new Map<string, { el: HTMLElement; timer: number; kind: ToastKind }>();
+  /** Messages waiting for room on screen (never more than TOAST_MAX at once), with when they were asked for. */
+  private toastQueue: Array<{ text: string; ms: number; kind: ToastKind; at: number }> = [];
   private hurtTimer = 0;
   private lastTimer = '';
   private lastTask = '';
@@ -192,15 +202,34 @@ export class Hud {
   private toldWay = false;
 
   /** A short message over the play: a card in a small stack, coloured for what it is (the same words again only renew the card). */
-  toast(text: string, ms = 1800, kind: 'info' | 'danger' | 'warn' | 'good' = 'info'): void {
+  /**
+   * A message over the game. Never a wall: at most TOAST_MAX on screen; danger goes straight up (pushing out the
+   * oldest calmer one), anything else waits its turn and is dropped if it waited too long to still matter.
+   */
+  toast(text: string, ms = 1800, kind: ToastKind = 'info'): void {
     const old = this.toasts.get(text);
     if (old) { clearTimeout(old.timer); old.el.classList.remove('out'); old.timer = window.setTimeout(() => this.dropToast(text), ms); return; }
+    if (this.toastQueue.some((q) => q.text === text)) return;
+    ms = Math.min(ms, kind === 'danger' ? 2600 : TOAST_LONGEST);
+    if (this.toasts.size >= TOAST_MAX) {
+      const calm = [...this.toasts].find(([, t]) => t.kind !== 'danger');
+      if (kind === 'danger' && calm) this.dropToast(calm[0]);
+      else {
+        // a danger waits at the front; the rest queue (the newest calm ones win if the queue is full)
+        if (kind === 'danger') this.toastQueue.unshift({ text, ms, kind, at: performance.now() });
+        else { this.toastQueue.push({ text, ms, kind, at: performance.now() }); if (this.toastQueue.length > 3) this.toastQueue.splice(this.toastQueue.findIndex((q) => q.kind !== 'danger'), 1); }
+        return;
+      }
+    }
+    this.showToast(text, ms, kind);
+  }
+  private showToast(text: string, ms: number, kind: ToastKind): void {
+    while (this.toasts.size >= TOAST_MAX) this.dropToast([...this.toasts].find(([, t]) => t.kind !== 'danger')?.[0] ?? this.toasts.keys().next().value as string);
     const el = document.createElement('div');
     el.className = kind === 'info' ? 'zt' : `zt ${kind}`;
     el.textContent = text;
     this.toastEl.appendChild(el);
-    this.toasts.set(text, { el, timer: window.setTimeout(() => this.dropToast(text), ms) });
-    while (this.toasts.size > 3) this.dropToast(this.toasts.keys().next().value as string); // never a wall over the game
+    this.toasts.set(text, { el, kind, timer: window.setTimeout(() => this.dropToast(text), ms) });
   }
   private dropToast(text: string): void {
     const t = this.toasts.get(text);
@@ -209,6 +238,11 @@ export class Hud {
     this.toasts.delete(text);
     t.el.classList.add('out');
     window.setTimeout(() => t.el.remove(), 320);
+    // room for the next one that is still worth saying
+    const now = performance.now();
+    this.toastQueue = this.toastQueue.filter((q) => now - q.at < (q.kind === 'danger' ? 1500 : TOAST_STALE));
+    const next = this.toastQueue.shift();
+    if (next) window.setTimeout(() => this.showToast(next.text, next.ms, next.kind), 180);
   }
 
   update(s: GameState, view: GameView): void {
@@ -304,9 +338,23 @@ export class Hud {
       if (this.fireBtn.textContent !== fire) this.fireBtn.textContent = fire;
       this.reloadBtn.style.visibility = gun ? 'visible' : 'hidden';
     }
-    const use = useLabel(s, interactionFor(s));
+    const it = interactionFor(s);
+    const use = useLabel(s, it);
     this.useBtn.style.display = use ? 'flex' : 'none';
     if (use && this.useBtn.textContent !== use) this.useBtn.textContent = use;
+    // standing in a step's circle (or by someone to talk to): the button grows, glows and says to tap it, so
+    // nobody stands in the ring waiting for something to happen
+    const call = !!it && (it.kind === 'task' || it.kind === 'talk' || it.kind === 'check' || it.kind === 'leave');
+    if (this.useBtn.classList.contains('call') !== call) {
+      this.useBtn.classList.toggle('call', call);
+      this.useBtn.dataset.tip = call ? 'TAP HERE' : '';
+    }
+    if (call && it.kind === 'task' && !this.toldUse && s.phase === 'playing') {
+      this.toldUse = true;
+      let n = 0;
+      try { n = Number(localStorage.getItem('zp_use') ?? 0); localStorage.setItem('zp_use', String(n + 1)); } catch { /* no storage: say it */ }
+      if (n < 3) this.toast(`You are in the circle. Tap the glowing ${use} button.`, 4000, 'warn');
+    }
 
     // the first time in a walk-in building tonight: what it is for, and what may be lying in it
     const pp = s.player.pos;
