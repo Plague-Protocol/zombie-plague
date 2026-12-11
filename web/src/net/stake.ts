@@ -36,6 +36,7 @@ export function stakeConfigs(): StakeConfig[] {
 export const SEL = {
   createRoom: '0x097f1288', joinRoom: '0x9cfc4b45', startGame: '0xe5ed1d59', cancelRoom: '0x2d172edf', leaveRoom: '0x779db573', getRoom: '0x6d8a74cb', approve: '0x095ea7b3', allowance: '0xdd62ed3e',
   pause: '0x8456cb59', unpause: '0x3f4ba83a', withdrawAll: '0xfa09e630', transfer: '0xa9059cbb', expireRoom: '0x6e5e8a2e',
+  hosting: '0xa543f5ae', activeRooms: '0x74b454a5', maxActiveRooms: '0xe48bf1bc',
 } as const;
 export const ROOM_CREATED = '0xcff39d5f5e68c5ec23a0132dffcc54cd414ff88b613bb83083ca99da9e14fcc5';
 
@@ -109,15 +110,34 @@ export async function readRoom(cfg: StakeConfig, id: bigint): Promise<Waiting> {
   return { host: '0x' + w(0).slice(24), status: Number(BigInt('0x' + w(1))), maxPlayers: Number(BigInt('0x' + w(2))), stake: BigInt('0x' + w(3)), players };
 }
 
-/** Open a room and stake in it as its first player. Resolves with the on-chain room id. */
-export async function createStaked(cfg: StakeConfig, maxPlayers: number, stake: bigint): Promise<bigint> {
+/** The room this wallet already has waiting for players, if any (one at a time per host). Null on a contract too old to say. */
+export async function waitingRoomOf(cfg: StakeConfig, who: string): Promise<bigint | null> {
+  try {
+    const id = BigInt(await call(cfg.rooms, SEL.hosting + word(who)));
+    if (id === 0n) return null;
+    return (await readRoom(cfg, id)).status === 1 ? id : null;
+  } catch { return null; }
+}
+
+/**
+ * Open a room and stake in it as its first player. Resolves with the on-chain room id, and `existing` when this wallet
+ * already had a room waiting (the contract allows one at a time): that room is the one to go back to, and nothing is sent.
+ * Asked first so that nothing reaches the wallet that the contract would refuse.
+ */
+export async function createStaked(cfg: StakeConfig, maxPlayers: number, stake: bigint): Promise<{ id: bigint; existing: boolean }> {
   const who = await from();
   await ensureChain(cfg);
+  const mine = await waitingRoomOf(cfg, who);
+  if (mine !== null) return { id: mine, existing: true };
+  try {
+    const [n, max] = await Promise.all([call(cfg.rooms, SEL.activeRooms), call(cfg.rooms, SEL.maxActiveRooms)]);
+    if (BigInt(n) >= BigInt(max)) throw new Error('Every staked room is in use right now. Try again in a few minutes.');
+  } catch (e) { if (e instanceof Error && e.message.startsWith('Every staked')) throw e; } // unreadable: let the contract decide
   await allow(cfg, who, stake);
   const rc = await send(cfg.rooms, SEL.createRoom + word(BigInt(maxPlayers)) + word(stake) + word(BigInt(15 * 60)), who);
   const log = rc.logs.find((l) => l.address.toLowerCase() === cfg.rooms.toLowerCase() && l.topics[0] === ROOM_CREATED);
   if (!log?.topics[1]) throw new Error('The room was made but its number was not found. Check your wallet.');
-  return BigInt(log.topics[1]);
+  return { id: BigInt(log.topics[1]), existing: false };
 }
 
 /** Stake in a waiting room. The amount is whatever the room asks: it is read from the chain, never typed. */

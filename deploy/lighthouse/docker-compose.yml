@@ -36,6 +36,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
       CONTENT_DIR: /app/content
       CELO_RPC: ${CELO_RPC:-https://forno.celo.org}
+      SIGNIN_ADDRESS: ${SIGNIN_ADDRESS:-}
       CHAIN_ID: ${CHAIN_ID:-42220}
       ADMIN_ADDRESSES: ${ADMIN_ADDRESSES:-}
       STAKED: ${STAKED:-false}

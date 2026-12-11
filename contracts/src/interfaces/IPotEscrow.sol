@@ -11,7 +11,6 @@ interface IPotEscrow {
     event PotReleased(uint256 indexed roomId, address indexed to, uint256 amount);
     event EmergencyWithdrawn(uint256 indexed roomId, address indexed to, uint256 amount);
     event AuthorizedGameUpdated(address indexed oldGame, address indexed newGame);
-    event AdminProposed(address indexed admin, address indexed proposed);
     event AdminTransferred(address indexed oldAdmin, address indexed newAdmin);
 
     // ─── Deposit / Release ────────────────────────────────────────────────────

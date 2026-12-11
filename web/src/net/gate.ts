@@ -1,6 +1,6 @@
 // The guest's allowance runs out: the game waits behind this until the player signs in. Loaded only then.
 import { plain } from './errors';
-import { apiBase, signIn, signInSocial, socialAvailable } from './account';
+import { ADD_CASH, apiBase, inMiniPay, LOW_BALANCE, signIn, signInSocial, socialAvailable } from './account';
 
 const CSS = `
 #gate { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px;
@@ -26,29 +26,45 @@ export function showGate(done: () => void, opts: { title?: string; text?: string
   p.textContent = opts.text ?? 'That was your free taste. Sign in to keep playing: your nights count on the leaderboard, your last self waits for you where you fell, and multiplayer opens.';
   const err = document.createElement('div'); err.className = 'err';
   root.append(h, p);
-  const go = (label: string, how: () => Promise<unknown>, ghost = false) => {
+  const go = (label: string, how: (step: (what: string) => void) => Promise<unknown>, ghost = false) => {
     const b = document.createElement('button');
     b.textContent = label;
     if (ghost) b.className = 'ghost';
     b.onclick = async () => {
       for (const x of root.querySelectorAll('button')) (x as HTMLButtonElement).disabled = true;
       err.textContent = '';
-      try { await how(); root.remove(); done(); }
-      catch (e) { err.textContent = plain(e, 'Sign-in did not work. Try again.'); for (const x of root.querySelectorAll('button')) (x as HTMLButtonElement).disabled = false; }
+      cash.hidden = true;
+      try { await how((what) => { b.textContent = what; }); root.remove(); done(); }
+      catch (e) {
+        const low = e instanceof Error && e.message === LOW_BALANCE;
+        err.textContent = low ? LOW_BALANCE : plain(e, 'Sign-in did not work. Try again.');
+        cash.hidden = !low; // MiniPay's own Add cash, rather than a dead end
+        b.textContent = label;
+        for (const x of root.querySelectorAll('button')) (x as HTMLButtonElement).disabled = false;
+      }
     };
     root.append(b);
   };
+  const cash = document.createElement('a');
+  cash.href = ADD_CASH; cash.textContent = 'Add cash'; cash.hidden = true;
+  cash.style.cssText = 'color:#a8c46a;font-size:22px;letter-spacing:.12em;text-transform:uppercase';
   const wallet = !!(window as unknown as { ethereum?: unknown }).ethereum;
-  if (wallet) go('Sign in with wallet', () => signIn(apiBase()));
-  if (socialAvailable()) {
+  const minipay = inMiniPay();
+  // MiniPay: one way in, no "connect" step (the wallet is already there), and no Google or passkey wallet beside it
+  if (minipay) go('Sign in', (step) => signIn(apiBase(), step));
+  else if (wallet) go('Sign in with wallet', (step) => signIn(apiBase(), step));
+  if (socialAvailable() && !minipay) {
     // fetch the Google/passkey code now, while the box is open: loaded on the tap, the pop-up opens too long after it and the browser blocks it
     void import('./social').catch(() => {});
     go('Sign in with Google', () => signInSocial(apiBase(), 'google'), wallet);
     go('Sign in with a passkey', () => signInSocial(apiBase(), 'passkey'), true);
   }
   if (!wallet && !socialAvailable()) { const n = document.createElement('p'); n.textContent = 'Open the game in MiniPay or a wallet browser to sign in.'; root.append(n); }
-  const s = document.createElement('small'); s.textContent = 'Free. No payment is asked for to sign in.';
-  root.append(err, s);
+  const s = document.createElement('small');
+  s.textContent = minipay
+    ? 'Signing in sends one small transaction to prove the wallet is yours: a network fee of under $0.01, in your stablecoin. It lasts 30 days. Nothing else is spent.'
+    : 'Free. No payment is asked for to sign in.';
+  root.append(err, cash, s);
   if (opts.cancel) {
     const back = document.createElement('button'); back.className = 'ghost'; back.textContent = 'Not now';
     back.onclick = () => root.remove();

@@ -26,6 +26,8 @@ export interface Deps {
   presence?: Presence;
   /** Set when armoury top-ups in a stablecoin are on: the token and treasury, and how receipts are read. */
   topup?: { config: import('./topup.ts').TopupConfig; read: import('./topup.ts').ReceiptReader };
+  /** Set when sign-in by transaction is on (for MiniPay): the SignIn contract, and how receipts are read. */
+  signIn?: { contract: string; read: import('./auth.ts').TxReceiptReader } | null;
   /** Set when identity checks are on: Didit's API and the webhook secret. */
   kyc?: { didit: Didit; config: Pick<DiditConfig, 'webhookSecret'> };
 }
@@ -46,6 +48,7 @@ export async function buildApp(d: Deps): Promise<FastifyInstance> {
   await app.register(cors, { origin: d.origins, methods: ['GET', 'POST'] });
   const now = d.now ?? (() => new Date());
   const authLimit = new Limiter(10, 20), runLimit = new Limiter(6, 12);
+  const txAuthLimit = new Limiter(30, 60); // polled while the transaction is mined: its own limit, not the nonce's
   let queue: Promise<unknown> = Promise.resolve(); // replays run one at a time: each is a few hundred ms of CPU
   const serial = <T>(f: () => Promise<T>): Promise<T> => { const r = queue.then(f, f); queue = r.catch(() => undefined); return r; };
 
@@ -94,7 +97,21 @@ export async function buildApp(d: Deps): Promise<FastifyInstance> {
     const body = z.object({ address }).safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: 'bad address' });
     if (!authLimit.take(ip(req))) return reply.code(429).send({ error: 'slow down' });
-    return { nonce: d.auth.nonce(body.data.address) };
+    // with sign-in by transaction on (for MiniPay, which cannot sign messages), where to send it
+    return { nonce: d.auth.nonce(body.data.address), ...(d.signIn ? { contract: d.signIn.contract } : {}) };
+  });
+
+  // sign-in by transaction: the wallet called SignIn.hello(code); 202 while it is not mined yet (ask again)
+  app.post('/auth/tx', async (req, reply) => {
+    if (!d.signIn) return reply.code(404).send({ error: 'sign-in by transaction is off' });
+    const body = z.object({ address, tx: z.string().regex(/^0x[0-9a-fA-F]{64}$/) }).safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: 'bad request' });
+    if (!txAuthLimit.take(ip(req))) return reply.code(429).send({ error: 'slow down' });
+    const token = await d.auth.verifyTx(body.data.address, body.data.tx as `0x${string}`, d.signIn.read, d.signIn.contract, async (a) => (await d.store.upsertAccount(a)).id);
+    if (token === 'pending') return reply.code(202).send({ pending: true });
+    if (!token) return reply.code(401).send({ error: 'that transaction does not sign you in' });
+    const acc = await d.store.upsertAccount(body.data.address);
+    return { token, account: { id: acc.id, address: acc.address, name: acc.name } };
   });
 
   app.post('/auth/verify', async (req, reply) => {

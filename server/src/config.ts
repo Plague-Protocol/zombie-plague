@@ -21,6 +21,8 @@ const schema = z.object({
   ADMIN_ADDRESSES: z.string().default(''),
   STAKED_MIN_ACCOUNT_HOURS: z.coerce.number().min(0).default(24),
   STAKED_MIN_OK_RUNS: z.coerce.number().int().min(0).default(3),
+  /** The SignIn contract: sign-in by transaction, for wallets that cannot sign a message (MiniPay). Needs CELO_RPC. */
+  SIGNIN_ADDRESS: z.string().regex(/^0x[0-9a-fA-F]{40}$/).optional().or(z.literal('').transform(() => undefined)),
   // Armoury top-ups in a stablecoin: off unless TOPUP_TOKEN is set (it needs TOPUP_TREASURY and CELO_RPC too).
   TOPUP_TOKEN: z.string().regex(/^0x[0-9a-fA-F]{40}$/).optional().or(z.literal('').transform(() => undefined)),
   TOPUP_TREASURY: z.string().regex(/^0x[0-9a-fA-F]{40}$/).optional().or(z.literal('').transform(() => undefined)),
@@ -38,6 +40,7 @@ const schema = z.object({
   DIDIT_CALLBACK: z.string().url().optional().or(z.literal('').transform(() => undefined)),
 }).refine((c) => !c.STAKED || ((c.ROOMS_ADDRESS || c.STAKE_STACKS) && c.BACKEND_KEY && c.CELO_RPC), { message: 'STAKED=true needs STAKE_STACKS (or ROOMS_ADDRESS), BACKEND_KEY and CELO_RPC' })
   .refine((c) => !c.TOPUP_TOKEN || (c.TOPUP_TREASURY && c.CELO_RPC), { message: 'TOPUP_TOKEN needs TOPUP_TREASURY and CELO_RPC' })
+  .refine((c) => !c.SIGNIN_ADDRESS || c.CELO_RPC, { message: 'SIGNIN_ADDRESS needs CELO_RPC' })
   .refine((c) => [c.DIDIT_API_KEY, c.DIDIT_WEBHOOK_SECRET, c.DIDIT_WORKFLOW_ID].filter(Boolean).length % 3 === 0, { message: 'Didit needs all three: DIDIT_API_KEY, DIDIT_WEBHOOK_SECRET and DIDIT_WORKFLOW_ID' });
 
 export type Config = z.infer<typeof schema> & { origins: string[]; stacks: Array<{ symbol: string; rooms: string }>; admins: string[]; fromBlock: Record<string, number> };

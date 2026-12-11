@@ -1,11 +1,21 @@
 // Sign-in: the wallet signs a message with a nonce the server just gave it, the server checks the signature,
 // and hands back a token. No passwords, no sessions to store: the token says which account it is.
 import { SignJWT, jwtVerify } from 'jose';
-import { createPublicClient, http, verifyMessage, type Hex } from 'viem';
+import { createPublicClient, http, keccak256, toBytes, verifyMessage, type Hex } from 'viem';
 import { isAddress } from 'viem';
 
 export const NONCE_TTL_MS = 5 * 60_000;
 export const TOKEN_TTL = '7d';
+/** A sign-in by transaction costs the player a network fee, so it lasts longer. */
+export const TX_TOKEN_TTL = '30d';
+
+/** The SignIn contract's event, and the code a nonce becomes in it (the nonce's hex, as a bytes32). */
+export const HELLO_TOPIC = keccak256(toBytes('Hello(address,bytes32)'));
+export const codeOf = (nonce: string): Hex => `0x${nonce.toLowerCase().padStart(64, '0')}`;
+const addressTopic = (a: string) => `0x${a.toLowerCase().replace(/^0x/, '').padStart(64, '0')}`;
+
+/** A transaction's receipt, as far as sign-in needs it (null: not mined yet, or no such transaction). */
+export type TxReceiptReader = (tx: Hex) => Promise<{ status: 'success' | 'reverted'; logs: Array<{ address: string; topics: readonly string[] }> } | null>;
 
 /** The exact text a wallet signs. */
 export const signInMessage = (nonce: string) => `Zombie Plague sign-in\nnonce: ${nonce}`;
@@ -53,6 +63,26 @@ export class Auth {
     this.nonces.delete(a);
     if (!(await this.check(address, signInMessage(n.nonce), signature))) return null;
     return new SignJWT({}).setProtectedHeader({ alg: 'HS256' }).setSubject(await accountId(a)).setIssuedAt().setExpirationTime(TOKEN_TTL).sign(this.key);
+  }
+
+  /**
+   * Sign-in by transaction (MiniPay cannot sign messages): the wallet called SignIn.hello(code) at `contract`, and the
+   * receipt's Hello event names this address and the code of its current nonce. Only the wallet's key can make that
+   * event name that address. 'pending' while the transaction is not mined (the nonce is kept for the next try); null
+   * when it does not prove the address (the nonce is spent). A nonce works once.
+   */
+  async verifyTx(address: string, tx: Hex, read: TxReceiptReader, contract: string, accountId: (address: string) => Promise<string>): Promise<string | 'pending' | null> {
+    const a = address.toLowerCase();
+    const n = this.nonces.get(a);
+    if (!n || this.now() - n.at > NONCE_TTL_MS) return null;
+    const rc = await read(tx);
+    if (!rc) return 'pending';
+    const want = [HELLO_TOPIC, addressTopic(a), codeOf(n.nonce)];
+    const ok = rc.status === 'success' && rc.logs.some((l) => l.address.toLowerCase() === contract.toLowerCase()
+      && l.topics.length === 3 && l.topics.every((t, i) => t.toLowerCase() === want[i]));
+    this.nonces.delete(a);
+    if (!ok) return null;
+    return new SignJWT({ via: 'tx' }).setProtectedHeader({ alg: 'HS256' }).setSubject(await accountId(a)).setIssuedAt().setExpirationTime(TX_TOKEN_TTL).sign(this.key);
   }
 
   /** The account id a token is for, or null. */

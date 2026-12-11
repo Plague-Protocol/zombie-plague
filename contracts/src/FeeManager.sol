@@ -36,6 +36,9 @@ contract FeeManager is IFeeManager {
 
     bool private _entered;
 
+    /// @notice A new admin was proposed (it takes over when it calls acceptAdmin).
+    event AdminProposed(address indexed admin, address indexed proposed);
+
     // ─── Errors ───────────────────────────────────────────────────────────────────
     error Unauthorized();
     error ZeroAmount();

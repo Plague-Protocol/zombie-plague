@@ -6,7 +6,7 @@ import type { Husk } from '../../../core/types';
 export interface Account { token: string; address: string; name: string | null }
 
 const KEY = 'zp.account';
-interface Eth { request(a: { method: string; params?: unknown[] }): Promise<unknown> }
+interface Eth { request(a: { method: string; params?: unknown[] }): Promise<unknown>; isMiniPay?: boolean }
 const eth = () => (window as unknown as { ethereum?: Eth }).ethereum;
 
 /** Who is signed in on this device, if anyone. */
@@ -25,13 +25,64 @@ export const EXPIRED = 'Your sign-in ran out. Sign in again.';
 
 const hex = (s: string) => `0x${Array.from(new TextEncoder().encode(s)).map((b) => b.toString(16).padStart(2, '0')).join('')}`;
 
-/** Ask the wallet for an address, have it sign the server's nonce, and keep the token. `api` is the server's HTTP base. */
-export async function signIn(api: string): Promise<Account> {
+/** Inside MiniPay (it cannot sign messages: sign-in there is a small transaction). */
+export const inMiniPay = (): boolean => eth()?.isMiniPay === true;
+
+/**
+ * Ask the wallet for an address, have it sign the server's nonce, and keep the token. `api` is the server's HTTP base.
+ * In MiniPay, which cannot sign messages, the proof is a transaction instead (see signInByTx); `step` hears how it goes.
+ */
+export async function signIn(api: string, step?: (what: string) => void): Promise<Account> {
   const e = eth();
   if (!e) throw new Error('No wallet found.');
   const [address] = (await e.request({ method: 'eth_requestAccounts' })) as string[];
   if (!address) throw new Error('The wallet gave no address.');
+  if (e.isMiniPay) return signInByTx(api, e, address, step);
   return proveAddress(api, address, async (message) => (await e.request({ method: 'personal_sign', params: [hex(message), address] })) as string);
+}
+
+/** Thrown when the wallet cannot cover the network fee: the page offers MiniPay's Add cash. */
+export const LOW_BALANCE = 'Not enough in your wallet for the network fee (under $0.01). Add cash, then sign in.';
+export const ADD_CASH = 'https://link.minipay.xyz/add_cash?tokens=USDT,USDC,USDm';
+/** MiniPay's stablecoins on Celo (address, decimals): any one covering a cent pays the fee. */
+const FEE_TOKENS: Record<number, Array<[string, number]>> = {
+  42220: [['0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e', 6], ['0xcebA9300f2b948710d2653dD7B07f33A8B32118C', 6], ['0x765DE816845861e75A25fCA122bb6898B8B1282a', 18]],
+};
+const SIGNIN_HELLO = '0xb391e505'; // hello(bytes32), checked against the contract in server/test/stake.test.ts
+
+/**
+ * Sign-in by transaction: the server gives a one-time code and the SignIn contract's address; the wallet calls
+ * hello(code) (a network fee of under a cent); the server finds the Hello event naming this address and code in the
+ * receipt, and gives a token (30 days, since each one costs the player something). Nothing else is spent or approved.
+ */
+async function signInByTx(api: string, e: Eth, address: string, step?: (what: string) => void): Promise<Account> {
+  const n = await post<{ nonce: string; contract?: string }>(api, '/auth/nonce', { address });
+  if (!n.contract) throw new Error('Signing in from MiniPay is not open yet.');
+  // before anything reaches the wallet: can it pay the fee at all? (balance checked, not guessed: unknown chains go ahead)
+  const chain = Number(BigInt((await e.request({ method: 'eth_chainId' })) as string));
+  const tokens = FEE_TOKENS[chain];
+  if (tokens) {
+    const word = (a: string) => a.replace(/^0x/, '').toLowerCase().padStart(64, '0');
+    const bal = await Promise.all(tokens.map(async ([t, dec]) => {
+      try { return { have: BigInt((await e.request({ method: 'eth_call', params: [{ to: t, data: `0x70a08231${word(address)}` }, 'latest'] })) as string), cent: 10n ** BigInt(dec) / 100n }; }
+      catch { return null; }
+    }));
+    if (bal.every((b) => b !== null) && !bal.some((b) => b!.have >= b!.cent)) throw new Error(LOW_BALANCE);
+  }
+  step?.('Confirm in MiniPay…');
+  const code = n.nonce.toLowerCase().padStart(64, '0');
+  const tx = (await e.request({ method: 'eth_sendTransaction', params: [{ from: address, to: n.contract, data: `${SIGNIN_HELLO}${code}` }] })) as string;
+  step?.('Signing you in…');
+  for (let i = 0; i < 60; i++) {
+    const v = await post<{ pending?: boolean; token?: string; account?: { address: string; name: string | null } }>(api, '/auth/tx', { address, tx });
+    if (v.token && v.account) {
+      const acc: Account = { token: v.token, address: v.account.address, name: v.account.name };
+      try { localStorage.setItem(KEY, JSON.stringify(acc)); } catch { /* signed in for this page only */ }
+      return acc;
+    }
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  throw new Error('The network is slow to confirm it. Try signing in again in a minute.');
 }
 
 /** Whether this build can offer Google / passkey sign-in (it needs a thirdweb client id). */
@@ -70,7 +121,7 @@ async function proveAddress(api: string, address: string, sign: (message: string
 
 async function post<T>(api: string, path: string, body: unknown, token?: string): Promise<T> {
   const r = await fetch(`${api}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
-  if (!r.ok) throw new Error(expired(token, r.status) ? EXPIRED : r.status === 401 ? 'Signature not accepted.' : r.status === 429 ? 'Slow down.' : `Server said ${r.status}.`);
+  if (!r.ok) throw new Error(expired(token, r.status) ? EXPIRED : r.status === 401 ? (path === '/auth/tx' ? 'That did not sign you in. Try again.' : 'Signature not accepted.') : r.status === 429 ? 'Slow down.' : `Server said ${r.status}.`);
   return (await r.json()) as T;
 }
 

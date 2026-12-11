@@ -12,7 +12,7 @@ import type { Claim } from '../src/runs.ts';
 export const CONTENT_DIR = fileURLToPath(new URL('../../web/public/content', import.meta.url));
 export const SECRET = 'a-test-secret-that-is-at-least-32-characters-long';
 
-export async function makeServer(extra: { now?: () => Date } = {}) {
+export async function makeServer(extra: { now?: () => Date; signIn?: import('../src/http.ts').Deps['signIn'] } = {}) {
   const store = new MemoryStore();
   const content = ContentRegistry.fromDir(CONTENT_DIR);
   const auth = new Auth(SECRET, makeSignatureChecker());

@@ -33,7 +33,9 @@ const kyc = cfg.DIDIT_API_KEY && cfg.DIDIT_WEBHOOK_SECRET && cfg.DIDIT_WORKFLOW_
   config: { webhookSecret: cfg.DIDIT_WEBHOOK_SECRET },
 } : undefined;
 const presence = new Presence(store); // who is about: the API's calls and heartbeats, and the rooms' connections
-const app = await buildApp({ store, auth, content, origins: cfg.origins, chain, stacks: Object.keys(chains), topup, presence, kyc });
+// sign-in by transaction (MiniPay): the receipt is read from the chain by the server itself
+const signIn = cfg.SIGNIN_ADDRESS && cfg.CELO_RPC ? { contract: cfg.SIGNIN_ADDRESS, read: rpcReceipts(cfg.CELO_RPC) } : null;
+const app = await buildApp({ store, auth, content, origins: cfg.origins, chain, stacks: Object.keys(chains), topup, presence, kyc, signIn });
 let staked: Staked | undefined;
 // ZP rooms: stakes in the game currency, held in the ledger; any cut short by the last restart go back first
 const zp = new ZpBank(store);

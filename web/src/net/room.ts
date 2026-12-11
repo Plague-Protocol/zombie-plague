@@ -575,8 +575,10 @@ export function openLobby(host: Host, opts: { join?: string; staked?: string; ac
     mkS.onclick = () => void chainStep('Confirm in your wallet…', async (m, cfg) => {
       const n = Number(size.value);
       if (!(n >= 2 && n <= 8)) throw new Error('2 to 8 players.');
-      const id = await m.createStaked(cfg, n, m.parseAmount(amt.value, cfg.decimals));
-      note = 'Taking your seat…'; seatIn(cfg.symbol, id);
+      const made = await m.createStaked(cfg, n, m.parseAmount(amt.value, cfg.decimals));
+      // one waiting room at a time: back to the one already open (start it or close it to make another)
+      note = made.existing ? `You already have room #${made.id} waiting for players: taking you back to it. Start it or close it to make another.` : 'Taking your seat…';
+      seatIn(cfg.symbol, made.id);
     });
     const idIn = el('input', { class: 'code', placeholder: 'ROOM #', maxlength: '12', inputmode: 'numeric', value: stakedInvite && stakedInvite.symbol === unit ? stakedInvite.id : '' });
     const jnS = btn('Join', true);

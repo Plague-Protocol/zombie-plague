@@ -9,6 +9,9 @@ const KNOWN: Array<[RegExp, string]> = [
   [/failed to fetch|networkerror|load failed|network request failed|timed? ?out|aborted/i, 'The connection dropped. Check it and try again.'],
   [/no wallet|no provider/i, 'No wallet found. Open the game in MiniPay or a wallet browser.'],
   [/passkey|webauthn|notallowederror/i, 'The passkey was not accepted. Try again.'],
+  // the staked-rooms contract's own refusals, by their error selectors (a wallet shows the revert data, not a name)
+  [/HostBusy|0xbfe71158/i, 'You already have a staked room waiting for players. Start it or close it first.'],
+  [/TooManyRooms|0x664b228b/i, 'Every staked room is in use right now. Try again in a few minutes.'],
 ];
 /** A sentence a player can act on, for whatever was thrown. `fallback` when it is only library noise. */
 export function plain(e: unknown, fallback: string): string {
