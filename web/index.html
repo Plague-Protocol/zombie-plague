@@ -303,6 +303,10 @@
   #btn-throw { right: 206px; bottom: calc(env(safe-area-inset-bottom, 0px) + 46px); width: 56px; height: 56px; font-size: 9px;
     flex-direction: column; border-color: rgba(120,200,140,.6); }
   #btn-throw b { font-size: 14px; }
+  #btn-throw.grenade { border-color: rgba(200,210,120,.85); } #btn-throw.molotov { border-color: rgba(255,150,60,.9); }
+  #btn-throw-kind { right: 196px; bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); width: 26px; height: 26px; font-size: 13px; padding: 0;
+    border-color: rgba(120,200,140,.6); display: none; }
+  body.unarmed #btn-throw-kind, body.zombie-hud #btn-throw-kind { display: none !important; }
   #btn-light { right: 170px; bottom: calc(env(safe-area-inset-bottom, 0px) + 122px); width: 52px; height: 52px; font-size: 9px; flex-direction: column;
     border-color: rgba(255,233,196,.75); }
   #btn-light b { font-size: 12px; }
@@ -343,15 +347,21 @@
   #store .card { display: flex; gap: 10px; align-items: center; padding: 10px; margin-bottom: 8px; border-radius: 8px;
     background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.07); }
   #store .card.held { border-color: #9ee6a8; }
-  #store .card .art { width: 96px; flex: none; background: rgba(0,0,0,.35); border-radius: 6px; padding: 4px; }
+  #store .card .art { width: 96px; flex: none; background: radial-gradient(ellipse at 50% 40%, #4a3a36, #1c1514 75%); border-radius: 6px; padding: 4px; }
   #store .card .art img { width: 100%; display: block; }
   #store .card .info { flex: 1; min-width: 0; }
   #store .card .info b { font-size: 15px; }
   #store small { display: block; opacity: .65; font-size: 11px; margin: 2px 0 4px; }
-  #store .stat { display: flex; align-items: center; gap: 6px; font-size: 10px; color: #aaa; margin-top: 3px; }
-  #store .stat span { width: 66px; flex: none; }
-  #store .stat i { flex: 1; height: 5px; background: rgba(255,255,255,.1); border-radius: 3px; overflow: hidden; }
-  #store .stat b { display: block; height: 100%; background: linear-gradient(90deg, #ff6b4b, #ffc06b); }
+  #store .wstat { display: flex; align-items: center; gap: 6px; font-size: 10px; color: #aaa; margin-top: 3px; }
+  #store .wstat span { width: 66px; flex: none; }
+  #store .wstat i { flex: 1; height: 5px; background: rgba(255,255,255,.1); border-radius: 3px; overflow: hidden; }
+  #store .wstat b { display: block; height: 100%; background: linear-gradient(90deg, #ff6b4b, #ffc06b); }
+  #store .wstat em { width: 54px; flex: none; font-style: normal; text-align: right; color: #ddd; }
+  #store .tags { display: flex; gap: 4px; flex-wrap: wrap; margin: 2px 0 2px; }
+  #store .tags span { font-size: 10px; padding: 1px 6px; border-radius: 9px; background: rgba(255,255,255,.08); color: #ccc; }
+  #store .tags span.q { background: rgba(158,230,168,.15); color: #9ee6a8; }
+  #store .tags span.l { background: rgba(255,107,91,.15); color: #ff8a7a; }
+  #store .row img { width: 64px; flex: none; }
   #store .act { flex: none; }
   #store .row { display: flex; align-items: center; gap: 10px; padding: 10px 6px; border-bottom: 1px solid rgba(255,255,255,.08); }
   #store .row > span:first-child { flex: 1; }
@@ -468,6 +478,7 @@
     #btn-use { width: 62px; height: 62px; right: calc(var(--r) + 104px); bottom: calc(var(--b) + 12px); font-size: 10px; }
     #btn-throw { width: 50px; height: 50px; right: calc(var(--r) + 186px); bottom: calc(var(--b) + 18px); font-size: 8px; }
     #btn-throw b { font-size: 12px; }
+    #btn-throw-kind { right: calc(var(--r) + 178px); bottom: calc(var(--b) + 60px); width: 24px; height: 24px; font-size: 12px; }
     #btn-light { width: 46px; height: 46px; right: calc(var(--r) + 154px); bottom: calc(var(--b) + 88px); font-size: 8px; }
     #btn-light b { font-size: 11px; }
     #btn-crouch { width: 46px; height: 46px; right: calc(var(--r) + 210px); bottom: calc(var(--b) + 78px); font-size: 7px; }
@@ -539,7 +550,8 @@
 <div id="btn-fire" class="pad">FIRE</div>
 <div id="btn-use" class="pad">USE</div>
 <div id="btn-reload" class="pad">&#8635;</div>
-<div id="btn-throw" class="pad"><b id="bottles">2</b>THROW</div>
+<div id="btn-throw" class="pad"><b id="bottles">2</b><span id="throw-kind">THROW</span></div>
+<div id="btn-throw-kind" class="pad" title="Change what you throw (T)">&#8644;</div>
 <div id="btn-light" class="pad"><b id="light-state">ON</b>LIGHT</div>
 <div id="btn-crouch" class="pad"><b id="crouch-state">&#9660;</b>CROUCH</div>
 <div id="btn-swap" class="pad"><b id="ammo">12/24</b><span id="weapon-name">Pistol</span></div>

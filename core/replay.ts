@@ -8,8 +8,8 @@
 // another (Node on the server). `hashState` is the fingerprint two replays are compared by.
 import { SAFE_AFTER } from './config';
 import { FIRST_CITY } from './content';
-import { buy, createGame, createRoom, equip, nextChapter, solvePuzzle, step, type GameState } from './state';
-import type { Husk, Input, StoreItem, TaskId, WeaponKind } from './types';
+import { buy, createGame, createRoom, equip, nextChapter, pickThrow, solvePuzzle, step, type GameState } from './state';
+import type { Husk, Input, StoreItem, TaskId, ThrowKind, WeaponKind } from './types';
 import type { Loadout } from './loadout';
 
 /** A fingerprint of where a night stands (FNV-1a over the numbers that matter, hashed from their exact bits). */
@@ -37,6 +37,8 @@ export const MAX_CHAPTER_STEPS = 20 * 60 * 60;
 export type Command =
   | { t: 'buy'; item: StoreItem }
   | { t: 'equip'; weapon: WeaponKind }
+  /** What the Throw button throws. */
+  | { t: 'throwable'; kind: ThrowKind }
   | { t: 'solve'; id: TaskId; answer: number[] | string }
   /** A story panel was closed: a moment to get moving before they come on again. */
   | { t: 'grace' };
@@ -47,6 +49,7 @@ export function command(s: GameState, c: Command, seat = 0): boolean {
   switch (c.t) {
     case 'buy': return buy(s, c.item);
     case 'equip': return equip(s, c.weapon);
+    case 'throwable': return pickThrow(s, c.kind);
     case 'solve': return solvePuzzle(s, c.id, c.answer);
     case 'grace': s.safeT = Math.max(s.safeT, SAFE_AFTER); return true;
   }

@@ -12,7 +12,7 @@ import { gearMesh, pickupMesh, weaponMesh } from '/src/render/props.ts';
 const item = new URLSearchParams(location.search).get('item') || 'shotgun';
 await loadModels();
 const obj = new Group();
-if (['pistol', 'shotgun', 'rifle', 'baton', 'bat', 'machete'].includes(item)) {
+if (['pistol', 'shotgun', 'rifle', 'baton', 'bat', 'machete', 'smg', 'hunting', 'crossbow', 'axe', 'sledge', 'chainsaw'].includes(item)) {
   const m = weaponMesh(item);
   m.rotation.set(0, -0.35, 0.12); // side on, turned a little toward you
   obj.add(m);

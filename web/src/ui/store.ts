@@ -1,62 +1,59 @@
-import { gunStats, isGun, meleeStats, priceOf, type GameState } from '../../../core/state';
+import { gunStats, isGun, meleeStats, priceOf, throwCount, type GameState } from '../../../core/state';
 import type { Command } from '../../../core/replay';
-import { ANTIVIRAL_SECONDS, GEAR, GUNS, JERRYCAN_FUEL, MEDKIT_HEAL, PLAYER_HEALTH, UPGRADE_EFFECT, UPGRADE_LEVELS, WEAPON_NAMES } from '../../../core/config';
+import {
+  ANTIVIRAL_SECONDS, BOOTS, FIRE_SECONDS, GEAR, GLOVES, GRENADE_RADIUS, GUNS, JERRYCAN_FUEL, MEDKIT_HEAL, MELEE, PLAYER_HEALTH,
+  UPGRADE_EFFECT, UPGRADE_MAX, upgradesFor, WEAPON_NAMES,
+} from '../../../core/config';
 import type { GearKind, GunKind, MeleeKind, Store, StoreItem, UpgradeKind, WeaponKind } from '../../../core/types';
 
 const $ = (id: string) => document.getElementById(id)!;
+/** The armoury's pictures (the game's own meshes for weapons, drawn art for the rest). */
+const art = (id: string) => `${import.meta.env.BASE_URL}armoury/${['vest', 'helmet', 'boots', 'gloves', 'bottles', 'grenades', 'molotovs', 'ammo'].includes(id) ? `${id}.svg` : `${id}.webp`}`;
 
 type Tab = 'weapons' | 'gear' | 'upgrades' | 'ammo' | 'supplies';
-const TABS: Array<[Tab, string]> = [['weapons', 'Weapons'], ['gear', 'Gear'], ['upgrades', 'Upgrades'], ['ammo', 'Ammo'], ['supplies', 'Supplies']];
+const TABS: Array<[Tab, string]> = [['weapons', 'Weapons'], ['upgrades', 'Upgrades'], ['ammo', 'Ammo'], ['gear', 'Gear'], ['supplies', 'Supplies']];
 const GEAR_ORDER: GearKind[] = ['vest', 'helmet'];
 const GEAR_BLURB: Record<GearKind, string> = {
-  vest: 'Plates front and back. Takes half of every hit until it is torn through.',
-  helmet: 'Hard shell and visor. Takes a quarter of every hit.',
+  vest: 'Takes half of every bite until it is torn through.',
+  helmet: 'Takes a quarter of every bite until it is torn through.',
 };
 
 const BLURB: Record<WeaponKind, string> = {
-  pistol: 'Reliable sidearm. Loud enough to draw a crowd.',
-  shotgun: 'Devastating up close. Six pellets, wide spread.',
-  rifle: 'Fully automatic and long range. Very loud.',
+  pistol: 'Reliable. Loud enough to draw a crowd.',
+  shotgun: 'Six pellets. Clears a doorway up close.',
+  rifle: 'Fully automatic, long reach. Very loud.',
+  smg: 'Sprays fast. Quieter than the rifle, shorter reach.',
+  hunting: 'One shot, one kill, from very far. Slow.',
+  crossbow: 'Silent. One bolt drops most of them. Reload after every shot.',
   baton: 'Quick and quiet. Keeps them off you.',
-  bat: 'A wide swing that can hit three at once.',
-  machete: 'Drops a walker in one clean hit.',
+  bat: 'A wide swing that hits three at once.',
+  machete: 'Quiet, and hits hard.',
+  axe: 'Heavy and quiet. Shoves them back.',
+  sledge: 'Slow, but knocks three of them flat.',
+  chainsaw: 'Cuts through anything. Everyone nearby hears it.',
 };
-const GUN_ORDER: GunKind[] = ['pistol', 'shotgun', 'rifle'];
-const MELEE_ORDER: MeleeKind[] = ['baton', 'bat', 'machete'];
+const GUN_ORDER: GunKind[] = ['pistol', 'smg', 'shotgun', 'crossbow', 'rifle', 'hunting'];
+const MELEE_ORDER: MeleeKind[] = ['baton', 'bat', 'machete', 'axe', 'sledge', 'chainsaw'];
 const UPGRADE_NAMES: Record<UpgradeKind, [string, string]> = {
-  damage: ['Damage', `+${UPGRADE_EFFECT.damage * 100}% per level`],
-  mag: ['Extended magazine', `+${UPGRADE_EFFECT.mag * 100}% rounds per level`],
-  reload: ['Fast reload', `-${UPGRADE_EFFECT.reload * 100}% reload time per level`],
+  damage: ['Damage', `+${UPGRADE_EFFECT.damage * 100}% damage per level`],
+  mag: ['Bigger magazine', `+${UPGRADE_EFFECT.mag * 100}% rounds per level`],
+  reload: ['Fast reload', `${UPGRADE_EFFECT.reload * 100}% quicker reload per level`],
+  quiet: ['Suppressor', `Shots are heard ${UPGRADE_EFFECT.quiet * 100}% less far`],
+  scope: ['Scope', `+${UPGRADE_EFFECT.scope * 100}% range, steadier aim`],
 };
 
-/** Silhouette of each weapon (or piece of gear) for its card, drawn once into a small canvas. */
-function icon(w: WeaponKind | GearKind): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = 120;
-  c.height = 48;
-  const g = c.getContext('2d')!;
-  g.fillStyle = '#d8d2c4';
-  const r = (x: number, y: number, w2: number, h: number, a = 0) => {
-    g.save(); g.translate(x, y); g.rotate(a); g.fillRect(0, 0, w2, h); g.restore();
-  };
-  switch (w) {
-    case 'pistol': r(38, 14, 44, 10); r(44, 22, 12, 18, 0.25); r(60, 24, 10, 4); break;
-    case 'shotgun': r(12, 16, 34, 12, 0.08); r(42, 14, 22, 12); r(62, 14, 50, 6); r(66, 21, 26, 7); break;
-    case 'rifle': r(10, 16, 30, 11, 0.06); r(38, 13, 40, 13); r(76, 16, 34, 5); r(58, 25, 9, 17, 0.35); r(44, 25, 8, 13, 0.3); break;
-    case 'baton': r(14, 22, 92, 6); r(30, 14, 6, 14); break;
-    case 'bat': r(10, 22, 8, 6); r(16, 23, 44, 4); r(58, 21, 52, 9); break;
-    case 'machete': r(10, 21, 30, 7); r(38, 18, 4, 13); g.fillStyle = '#eef1f4'; r(42, 19, 68, 9); break;
-    case 'vest': r(40, 6, 12, 8); r(68, 6, 12, 8); r(36, 12, 48, 32); g.fillStyle = '#9aa38c'; r(42, 30, 10, 10); r(55, 30, 10, 10); r(68, 30, 10, 10); break;
-    case 'helmet':
-      g.beginPath(); g.arc(60, 34, 24, Math.PI, 0); g.fill(); r(34, 33, 52, 5);
-      g.fillStyle = '#8fb0c8'; r(44, 24, 32, 7); break;
-  }
-  return c;
+/** How far a weapon is heard, in words. */
+function noiseTag(noise: number): string {
+  if (noise <= 5) return '<span class="q">Silent</span>';
+  if (noise <= 20) return '<span class="q">Quiet</span>';
+  if (noise <= 32) return '<span>Loud</span>';
+  return '<span class="l">Very loud</span>';
 }
 
-function bar(label: string, frac: number): string {
-  return `<div class="stat"><span>${label}</span><i><b style="width:${Math.round(Math.max(0.04, Math.min(1, frac)) * 100)}%"></b></i></div>`;
+function bar(label: string, frac: number, value: string): string {
+  return `<div class="wstat"><span>${label}</span><i><b style="width:${Math.round(Math.max(0.04, Math.min(1, frac)) * 100)}%"></b></i><em>${value}</em></div>`;
 }
+const pips = (level: number, top: number) => `<span class="pips">${Array.from({ length: top }, (_, i) => `<em class="${i < level ? 'on' : ''}"></em>`).join('')}</span>`;
 
 /** The store's page: everything on sale, what you own, what is in your hand. Pauses the game. */
 export class StorePage {
@@ -64,7 +61,6 @@ export class StorePage {
   private tab: Tab = 'weapons';
   private s: GameState | null = null;
   private onClose: () => void = () => {};
-  private icons = new Map<WeaponKind | GearKind, string>();
 
   /** `act` does a purchase or a swap of weapon through the game's one door for changes made outside a step
    * (so it is written into the night's replay). */
@@ -111,13 +107,11 @@ export class StorePage {
     this.el.style.display = 'none';
   }
 
-  /** Each weapon's silhouette, drawn once and reused as an image (a cloned canvas would be blank). */
-  private icon(w: WeaponKind | GearKind): HTMLImageElement {
-    let src = this.icons.get(w);
-    if (!src) { src = icon(w).toDataURL(); this.icons.set(w, src); }
+  private img(id: string, alt: string): HTMLImageElement {
     const img = new Image();
-    img.src = src;
-    img.alt = w === 'vest' || w === 'helmet' ? GEAR[w].name : WEAPON_NAMES[w];
+    img.src = art(id);
+    img.alt = alt;
+    img.loading = 'lazy';
     return img;
   }
 
@@ -140,6 +134,17 @@ export class StorePage {
     return b;
   }
 
+  /** A row: a picture (optional), a name, a line about it, and a button. */
+  private row(list: HTMLElement, pic: string | null, title: string, about: string, btn: HTMLElement): void {
+    const row = document.createElement('div');
+    row.className = 'row';
+    if (pic) row.appendChild(this.img(pic, title));
+    const t = document.createElement('span');
+    t.innerHTML = `<b>${title}</b><small>${about}</small>`;
+    row.append(t, btn);
+    list.appendChild(row);
+  }
+
   private render(): void {
     const s = this.s;
     if (!s) return;
@@ -150,22 +155,31 @@ export class StorePage {
     const list = $('store-list');
     list.innerHTML = '';
     const heading = (text: string) => { const h = document.createElement('h2'); h.textContent = text; list.appendChild(h); };
+    const note = (text: string) => { const p = document.createElement('p'); p.className = 'note'; p.textContent = text; list.appendChild(p); };
 
     if (this.tab === 'weapons') {
       const card = (w: WeaponKind) => {
         const owned = a.owned.includes(w);
         const el = document.createElement('div');
         el.className = `card${a.weapon === w ? ' held' : ''}`;
-        let stats: string;
+        let stats: string, tags: string;
         if (isGun(w)) {
-          const g = gunStats(a, w);
-          stats = bar('Damage', (g.damage * g.pellets) / 130) + bar('Fire rate', 0.11 / g.interval) + bar('Range', g.range / 28) + bar('Magazine', g.mag / 42);
+          const g = gunStats(a, w), dps = (g.damage * g.pellets) / g.interval;
+          stats = bar('Damage', (g.damage * g.pellets) / 140, String(Math.round(g.damage * g.pellets)))
+            + bar('Per second', dps / 420, String(Math.round(dps)))
+            + bar('Range', g.range / 40, `${Math.round(g.range)} m`)
+            + bar('Magazine', g.mag / 45, String(g.mag));
+          tags = noiseTag(g.noise) + (owned ? `<span>${a.mag[w] ?? 0} + ${a.ammo[w] ?? 0} rounds</span>` : '');
         } else {
-          const m = meleeStats(a, w);
-          stats = bar('Damage', m.damage / 72) + bar('Speed', 0.42 / m.interval) + bar('Reach', m.range / 2.8) + bar('Hits at once', m.cleave / 3);
+          const m = meleeStats(a, w), dps = (m.damage * m.cleave) / m.interval;
+          stats = bar('Damage', m.damage / 115, String(Math.round(m.damage)))
+            + bar('Per second', dps / 420, String(Math.round(m.damage / m.interval)))
+            + bar('Reach', m.range / 2.8, `${m.range} m`)
+            + bar('Hits at once', m.cleave / 3, String(m.cleave));
+          tags = noiseTag(m.noise) + (MELEE[w].knock > 1 ? '<span>Knocks them down</span>' : '') + '<span>No ammo</span>';
         }
-        el.innerHTML = `<div class="art"></div><div class="info"><b>${WEAPON_NAMES[w]}</b><small>${BLURB[w]}</small>${stats}</div><div class="act"></div>`;
-        el.querySelector('.art')!.appendChild(this.icon(w));
+        el.innerHTML = `<div class="art"></div><div class="info"><b>${WEAPON_NAMES[w]}</b><small>${BLURB[w]}</small><div class="tags">${tags}</div>${stats}</div><div class="act"></div>`;
+        el.querySelector('.art')!.appendChild(this.img(w, WEAPON_NAMES[w]));
         const act = el.querySelector('.act')!;
         if (owned) {
           const eq = document.createElement('button');
@@ -179,84 +193,59 @@ export class StorePage {
         }
         list.appendChild(el);
       };
-      heading('Firearms');
+      heading('Guns: loud, and they need ammo');
       GUN_ORDER.forEach(card);
-      heading('Melee');
+      heading('Melee: quiet (mostly), never run dry');
       MELEE_ORDER.forEach(card);
     } else if (this.tab === 'gear') {
-      heading('Protective gear');
+      heading('Protection');
       for (const g of GEAR_ORDER) {
         const spec = GEAR[g];
         const left = a.gear[g] / spec.durability;
         const el = document.createElement('div');
         el.className = `card${left > 0 ? ' held' : ''}`;
-        const state = left <= 0 ? 'Not wearing one.' : left >= 0.999 ? 'Wearing it: as new.' : `Wearing it: ${Math.ceil(left * 100)}% left. Swap it for new.`;
+        const state = left <= 0 ? 'Not wearing one.' : left >= 0.999 ? 'Wearing it: as new.' : `Wearing it: ${Math.ceil(left * 100)}% left. Buy to replace it.`;
         el.innerHTML = `<div class="art"></div><div class="info"><b>${spec.name}</b><small>${GEAR_BLURB[g]} ${state}</small>`
-          + `${bar('Protection', spec.absorb / 0.5)}${bar('Condition', left)}</div><div class="act"></div>`;
-        el.querySelector('.art')!.appendChild(this.icon(g));
+          + `${bar('Protection', spec.absorb / 0.5, `${spec.absorb * 100}%`)}${bar('Condition', left, `${Math.ceil(left * 100)}%`)}</div><div class="act"></div>`;
+        el.querySelector('.art')!.appendChild(this.img(g, spec.name));
         el.querySelector('.act')!.appendChild(this.priceButton({ kind: 'gear', gear: g }, spec.name, 'As new'));
         list.appendChild(el);
       }
-      const p = document.createElement('p');
-      p.className = 'note';
-      p.textContent = 'Gear wears down as it takes hits. A worn piece is swapped for new at the price of the wear.';
-      list.appendChild(p);
+      heading('Kept all night');
+      this.row(list, 'boots', BOOTS.name, `You move ${BOOTS.speed * 100}% faster on foot.${a.boots ? ' Wearing them.' : ''}`, this.priceButton({ kind: 'boots' }, BOOTS.name));
+      this.row(list, 'gloves', GLOVES.name, `Swings ${GLOVES.swing * 100}% quicker, reloads ${GLOVES.reload * 100}% quicker.${a.gloves ? ' Wearing them.' : ''}`, this.priceButton({ kind: 'gloves' }, GLOVES.name));
+      note('Vest and helmet wear down as they take bites. A worn one is replaced for the price of the wear.');
     } else if (this.tab === 'upgrades') {
       const owned = [...GUN_ORDER, ...MELEE_ORDER].filter((w) => a.owned.includes(w));
       for (const w of owned) {
         heading(WEAPON_NAMES[w]);
-        const kinds: UpgradeKind[] = isGun(w) ? ['damage', 'mag', 'reload'] : ['damage'];
-        for (const k of kinds) {
-          const level = a.upgrades[w][k];
+        for (const k of upgradesFor(w)) {
+          const level = a.upgrades[w]?.[k] ?? 0;
           const row = document.createElement('div');
           row.className = 'row';
-          const pips = Array.from({ length: UPGRADE_LEVELS }, (_, i) => `<em class="${i < level ? 'on' : ''}"></em>`).join('');
-          row.innerHTML = `<span><b>${UPGRADE_NAMES[k][0]}</b><small>${UPGRADE_NAMES[k][1]}</small></span><span class="pips">${pips}</span>`;
-          row.appendChild(this.priceButton({ kind: 'upgrade', weapon: w, upgrade: k }, `${WEAPON_NAMES[w]}: ${UPGRADE_NAMES[k][0]}`, 'Maxed'));
+          row.innerHTML = `<span><b>${UPGRADE_NAMES[k][0]}</b><small>${UPGRADE_NAMES[k][1]}</small></span>${pips(level, UPGRADE_MAX[k])}`;
+          row.appendChild(this.priceButton({ kind: 'upgrade', weapon: w, upgrade: k }, `${WEAPON_NAMES[w]}: ${UPGRADE_NAMES[k][0]}`, UPGRADE_MAX[k] === 1 ? 'Fitted' : 'Maxed'));
           list.appendChild(row);
         }
       }
-      const missing = [...GUN_ORDER, ...MELEE_ORDER].filter((w) => !a.owned.includes(w));
-      if (missing.length) {
-        const p = document.createElement('p');
-        p.className = 'note';
-        p.textContent = `Buy or find the ${missing.map((w) => WEAPON_NAMES[w].toLowerCase()).join(', ')} to upgrade it.`;
-        list.appendChild(p);
-      }
+      note('Upgrades are for weapons you have. Buy or find one in the Weapons tab first.');
     } else if (this.tab === 'ammo') {
       const guns = GUN_ORDER.filter((w) => a.owned.includes(w));
       for (const w of guns) {
-        const row = document.createElement('div');
-        row.className = 'row';
-        row.innerHTML = `<span><b>${WEAPON_NAMES[w]} ammo</b><small>${GUNS[w].ammoPack} rounds. You have ${a.mag[w]} loaded, ${a.ammo[w]} spare.</small></span>`;
-        row.appendChild(this.priceButton({ kind: 'ammo', weapon: w }, `${WEAPON_NAMES[w]} ammo`));
-        list.appendChild(row);
+        const what = w === 'crossbow' ? 'bolts' : w === 'shotgun' ? 'shells' : 'rounds';
+        this.row(list, w, `${WEAPON_NAMES[w]} ${w === 'crossbow' ? 'bolts' : 'ammo'}`, `${GUNS[w].ammoPack} ${what}. You have ${a.mag[w] ?? 0} loaded, ${a.ammo[w] ?? 0} spare.`,
+          this.priceButton({ kind: 'ammo', weapon: w }, `${WEAPON_NAMES[w]} ammo`));
       }
-      const p = document.createElement('p');
-      p.className = 'note';
-      p.textContent = 'Melee weapons never run dry.';
-      list.appendChild(p);
+      note('Melee weapons never run dry.');
     } else {
-      const row = document.createElement('div');
-      row.className = 'row';
-      row.innerHTML = `<span><b>Medkit</b><small>Heals ${MEDKIT_HEAL}. Your health: ${Math.round(s.player.health)}/${PLAYER_HEALTH}.</small></span>`;
-      row.appendChild(this.priceButton({ kind: 'medkit' }, 'Medkit'));
-      list.appendChild(row);
-      const dose = document.createElement('div');
-      dose.className = 'row';
-      dose.innerHTML = `<span><b>Antiviral dose</b><small>From the first-aid shelf. Holds the infection back ${ANTIVIRAL_SECONDS} seconds.</small></span>`;
-      dose.appendChild(this.priceButton({ kind: 'antiviral' }, 'Antiviral dose'));
-      list.appendChild(dose);
-      const row2 = document.createElement('div');
-      row2.className = 'row';
-      row2.innerHTML = `<span><b>Bottles (3)</b><small>Throw one to draw them away. You have ${s.arsenal.bottles}.</small></span>`;
-      row2.appendChild(this.priceButton({ kind: 'bottles' }, 'Bottles'));
-      list.appendChild(row2);
-      const row3 = document.createElement('div');
-      row3.className = 'row';
-      row3.innerHTML = `<span><b>Jerrycan</b><small>Fills a car tank by ${Math.round(JERRYCAN_FUEL * 100)}%. You have ${s.arsenal.cans}.</small></span>`;
-      row3.appendChild(this.priceButton({ kind: 'jerrycan' }, 'Jerrycan'));
-      list.appendChild(row3);
+      heading('To throw (tap THROW; tap the small arrow on it to change)');
+      this.row(list, 'grenades', 'Grenade', `Blows apart everything within ${GRENADE_RADIUS} m. Very loud. You have ${throwCount(a, 'grenade')}.`, this.priceButton({ kind: 'grenade' }, 'Grenade'));
+      this.row(list, 'molotovs', 'Molotovs (2)', `A patch of fire for ${FIRE_SECONDS} s. They walk into it. You have ${throwCount(a, 'molotov')}.`, this.priceButton({ kind: 'molotov' }, 'Molotovs'));
+      this.row(list, 'bottles', 'Bottles (3)', `Smash one to draw them away. You have ${a.bottles}.`, this.priceButton({ kind: 'bottles' }, 'Bottles'));
+      heading('Health and fuel');
+      this.row(list, null, 'Medkit', `Heals ${MEDKIT_HEAL}. Your health: ${Math.round(s.player.health)}/${PLAYER_HEALTH}.`, this.priceButton({ kind: 'medkit' }, 'Medkit'));
+      this.row(list, null, 'Antiviral dose', `Holds the infection back ${ANTIVIRAL_SECONDS} seconds.`, this.priceButton({ kind: 'antiviral' }, 'Antiviral dose'));
+      this.row(list, null, 'Jerrycan', `Fills a car tank by ${Math.round(JERRYCAN_FUEL * 100)}%. You have ${a.cans}.`, this.priceButton({ kind: 'jerrycan' }, 'Jerrycan'));
     }
   }
 }

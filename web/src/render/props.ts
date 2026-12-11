@@ -194,10 +194,10 @@ export function pickupMesh(kind: PickupKind, yaw: number): Group {
   const item: Object3D = kind === 'ammo' ? ammoMesh() : kind === 'bottles' ? bottlesMesh() : kind === 'jerrycan' ? jerrycanMesh()
     : kind === 'antiviral' ? antiviralMesh()
     : kind === 'vest' || kind === 'helmet' ? gearMesh(kind) : weaponMesh(kind);
-  if (kind === 'baton' || kind === 'bat' || kind === 'machete') {
+  if (kind === 'baton' || kind === 'bat' || kind === 'machete' || kind === 'axe' || kind === 'sledge' || kind === 'chainsaw') {
     item.rotation.set(0, 0, Math.PI / 2); // lying along the ground
     item.position.y = 0.07;
-  } else if (kind === 'pistol' || kind === 'shotgun' || kind === 'rifle') {
+  } else if (kind === 'pistol' || kind === 'shotgun' || kind === 'rifle' || kind === 'smg' || kind === 'hunting' || kind === 'crossbow') {
     item.rotation.set(Math.PI / 2, 0, 0); // on its side, flat on the ground
     item.position.y = 0.05;
   } else if (kind === 'vest') {
@@ -371,6 +371,32 @@ export function burningFlare(): Group {
   flame.scale.setScalar(1.6);
   flame.name = 'flame';
   g.add(stick, tip, pool, flame);
+  return g;
+}
+
+/** A molotov's fire: a pool of orange light on the ground and a ring of flame tongues (`r` its radius). The view
+ * flickers it: children named 'pool' and 'flame'. */
+export function fireMesh(r: number): Group {
+  const g = new Group();
+  const pool = new Mesh(new PlaneGeometry(r * 3, r * 3).rotateX(-Math.PI / 2),
+    new MeshBasicMaterial({ map: glowTexture(), color: 0xff7a24, transparent: true, opacity: 1, blending: AdditiveBlending, depthWrite: false }));
+  pool.position.y = 0.14;
+  pool.renderOrder = 2;
+  pool.name = 'pool';
+  g.add(pool);
+  const outer = new MeshBasicMaterial({ color: 0xff5a14, transparent: true, opacity: 0.8, blending: AdditiveBlending, depthWrite: false });
+  const inner = new MeshBasicMaterial({ color: 0xffd060, transparent: true, opacity: 0.9, blending: AdditiveBlending, depthWrite: false });
+  const cone = new ConeGeometry(0.32, 1, 6).translate(0, 0.5, 0);
+  for (let k = 0; k < 9; k++) {
+    const a = (k / 9) * Math.PI * 2 + 0.3, d = k === 0 ? 0 : r * (k % 2 ? 0.45 : 0.75);
+    const f = new Group();
+    const o = new Mesh(cone, outer), i = new Mesh(cone, inner);
+    i.scale.set(0.55, 0.7, 0.55);
+    f.add(o, i);
+    f.position.set(Math.cos(a) * d, 0, Math.sin(a) * d);
+    f.name = 'flame';
+    g.add(f);
+  }
   return g;
 }
 
@@ -902,7 +928,18 @@ export class Effects {
     m.setMatrixAt(i, this.tmp.matrix);
   }
 
+  /** A grenade going off: a big flash, fire and smoke thrown out. */
+  blast(at: Vector3): void {
+    this.flash.position.copy(at).setY(1.5);
+    this.flash.distance = 24;
+    this.flash.intensity = 260;
+    this.flashLife = 0.22;
+    this.burst(at.clone().setY(0.6), 0xffb040, 16, 9);
+    this.burst(at.clone().setY(0.4), 0x3a3632, 14, 6);
+  }
+
   shot(from: Vector3, to: Vector3): void {
+    this.flash.distance = 10;
     const i = this.nextTracer++ % 12;
     const d = to.clone().sub(from);
     this.tmp.position.copy(from);

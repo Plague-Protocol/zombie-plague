@@ -155,10 +155,12 @@ export interface ArmouryView {
 /** Item names, for saying what a night carries (kept small: the catalogue, core/armoury.ts, is not on the first page; a test keeps them equal). */
 export const ITEM_NAMES: Record<string, string> = {
   pistol: 'Pistol', baton: 'Police baton', bat: 'Baseball bat', machete: 'Machete', shotgun: 'Shotgun', rifle: 'Assault rifle',
-  helmet: 'Riot helmet', vest: 'Kevlar vest', ammo: 'Ammo belt', bottles: 'Bottle bag', cash: 'Scrap stash',
+  axe: 'Fire axe', sledge: 'Sledgehammer', chainsaw: 'Chainsaw', crossbow: 'Crossbow', smg: 'SMG', hunting: 'Hunting rifle',
+  helmet: 'Riot helmet', vest: 'Kevlar vest', boots: 'Trail boots', gloves: 'Work gloves',
+  ammo: 'Ammo belt', bottles: 'Bottle bag', grenades: 'Grenades', molotovs: 'Molotovs', cash: 'Scrap stash',
 };
 /** An item's picture: drawn for gear and supplies, the game's own mesh for weapons. */
-export const itemArt = (id: string): string => `/armoury/${['vest', 'helmet', 'ammo', 'bottles', 'cash'].includes(id) ? `${id}.svg` : `${id}.webp`}`;
+export const itemArt = (id: string): string => `/armoury/${['vest', 'helmet', 'boots', 'gloves', 'ammo', 'bottles', 'grenades', 'molotovs', 'cash'].includes(id) ? `${id}.svg` : `${id}.webp`}`;
 /** Keep the loadouts on this device, where the game reads them when a night starts. */
 function keepLoadouts(v: ArmouryView): void {
   try {

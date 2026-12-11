@@ -19,7 +19,8 @@ const INPUTS_PER_SECOND = 60;
 const int = (lo: number, hi: number) => z.number().int().min(lo).max(hi);
 const cmd = z.discriminatedUnion('t', [
   z.object({ t: z.literal('buy'), item: z.any() }),
-  z.object({ t: z.literal('equip'), weapon: z.enum(['pistol', 'shotgun', 'rifle', 'baton', 'bat', 'machete']) }),
+  z.object({ t: z.literal('equip'), weapon: z.enum(['pistol', 'shotgun', 'rifle', 'smg', 'hunting', 'crossbow', 'baton', 'bat', 'machete', 'axe', 'sledge', 'chainsaw']) }),
+  z.object({ t: z.literal('throwable'), kind: z.enum(['bottle', 'grenade', 'molotov']) }),
   z.object({ t: z.literal('solve'), id: z.string().max(64), answer: z.union([z.string().max(16), z.array(z.number().int().min(0).max(8)).max(9)]) }),
 ]);
 const frame = z.discriminatedUnion('t', [

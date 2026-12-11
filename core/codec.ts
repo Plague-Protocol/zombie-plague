@@ -13,7 +13,7 @@ import type { OtherView, PlayerView, VehicleView, YouView, ZombieView } from './
 const STATUS: PlayerStatus[] = ['alive', 'down', 'turned', 'escaped', 'dead', 'missed'];
 const KIND: ZombieKind[] = ['walker', 'runner', 'screamer', 'stalker', 'crawler', 'lasher'];
 const ACTION: ZombieAction[] = ['rise', 'idle', 'wander', 'chase', 'attack', 'feed', 'cling', 'dead', 'dormant', 'scream'];
-const WEAPON: Array<WeaponKind | null> = [null, 'pistol', 'shotgun', 'rifle', 'baton', 'bat', 'machete'];
+const WEAPON: Array<WeaponKind | null> = [null, 'pistol', 'shotgun', 'rifle', 'baton', 'bat', 'machete', 'smg', 'hunting', 'crossbow', 'axe', 'sledge', 'chainsaw'];
 const PHASE: PlayerView['phase'][] = ['playing', 'cleared', 'won', 'lost'];
 const P = 16; // position units per world unit
 const A = 100; // angle units per radian

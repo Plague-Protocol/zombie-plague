@@ -5,7 +5,7 @@
 // Fairness: tonight's city is ranked and the same for everyone, so a ranked loadout has a budget of points every player
 // gets alike. Owning more gives you choice of what to bring, not more of it. Practice nights (and later rooms) take the
 // open loadout, which has no limit.
-import { GUNS, UPGRADE_LEVELS, GEAR } from './config';
+import { BOOTS, GEAR, GLOVES, UPGRADE_MAX, upgradesFor } from './config';
 import type { UpgradeKind, WeaponKind } from './types';
 import { isWeapon, weaponsOf, type KitId, type Loadout, type UpId } from './loadout';
 import { isSurvivor, MAX_GRIT, SURVIVORS, type SurvivorId } from './survivors';
@@ -20,22 +20,34 @@ export const KIT: readonly KitDef[] = [
   { id: 'machete', name: 'Machete', group: 'weapon', price: 300, points: 2, blurb: 'Quiet and brutal: the hardest-hitting blade.' },
   { id: 'shotgun', name: 'Shotgun', group: 'weapon', price: 800, points: 4, blurb: 'Six pellets a shot. Clears a doorway, wakes the street.' },
   { id: 'rifle', name: 'Assault rifle', group: 'weapon', price: 1600, points: 6, blurb: 'Thirty rounds, long reach, very loud.' },
+  { id: 'axe', name: 'Fire axe', group: 'weapon', price: 250, points: 2, blurb: 'Heavy, quiet, shoves them back.' },
+  { id: 'sledge', name: 'Sledgehammer', group: 'weapon', price: 450, points: 3, blurb: 'Slow swing. Knocks three of them flat.' },
+  { id: 'chainsaw', name: 'Chainsaw', group: 'weapon', price: 1400, points: 5, blurb: 'Cuts through a crowd. Every one nearby hears it.' },
+  { id: 'crossbow', name: 'Crossbow', group: 'weapon', price: 700, points: 3, blurb: 'Silent. One bolt drops most of them. Slow to reload.' },
+  { id: 'smg', name: 'SMG', group: 'weapon', price: 1000, points: 4, blurb: 'Fast and light. Quieter than the rifle, shorter reach.' },
+  { id: 'hunting', name: 'Hunting rifle', group: 'weapon', price: 1300, points: 5, blurb: 'One shot, one kill, from very far away. Five rounds.' },
   { id: 'helmet', name: 'Riot helmet', group: 'gear', price: 250, points: 2, blurb: `Takes ${GEAR.helmet.absorb * 100}% of every hit until it is worn through.` },
   { id: 'vest', name: 'Kevlar vest', group: 'gear', price: 500, points: 3, blurb: `Takes ${GEAR.vest.absorb * 100}% of every hit until it is worn through.` },
+  { id: 'boots', name: BOOTS.name, group: 'gear', price: 350, points: 2, blurb: `${BOOTS.speed * 100}% faster on foot.` },
+  { id: 'gloves', name: GLOVES.name, group: 'gear', price: 200, points: 1, blurb: `Swings ${GLOVES.swing * 100}% quicker, reloads ${GLOVES.reload * 100}% quicker.` },
   { id: 'ammo', name: 'Ammo belt', group: 'supply', price: 80, points: 1, blurb: 'A spare pack of rounds for every gun you bring.' },
   { id: 'bottles', name: 'Bottle bag', group: 'supply', price: 50, points: 1, blurb: 'Two more bottles to throw.' },
+  { id: 'grenades', name: 'Grenades', group: 'supply', price: 150, points: 2, blurb: 'Two grenades. Throw one into a crowd.' },
+  { id: 'molotovs', name: 'Molotovs', group: 'supply', price: 120, points: 1, blurb: 'Two fire bottles. They walk into the flames.' },
   { id: 'cash', name: 'Scrap stash', group: 'supply', price: 100, points: 1, blurb: '50 more scrap to spend at the stores.' },
 ];
 export const kitDef = (id: KitId): KitDef => KIT.find((k) => k.id === id)!;
 
-export const UPGRADE_NAMES: Record<UpgradeKind, string> = { damage: 'Damage', mag: 'Magazine', reload: 'Reload' };
-/** What an upgrade level costs to own, by weapon, in ZP. Cheap to start, steep to finish: level 2 is 4x level 1 (players in Nigeria first, where a first buy has to cost naira, not dollars). Melee only takes damage. */
-const UP_BASE: Record<WeaponKind, number> = { pistol: 120, baton: 60, bat: 80, machete: 120, shotgun: 180, rifle: 250 };
-const UP_STEP = [0, 1, 4];
-const UP_FACTOR: Record<UpgradeKind, number> = { damage: 1.2, mag: 1, reload: 0.8 };
+export const UPGRADE_NAMES: Record<UpgradeKind, string> = { damage: 'Damage', mag: 'Magazine', reload: 'Reload', quiet: 'Suppressor', scope: 'Scope' };
+/** What an upgrade level costs to own, by weapon, in ZP. Cheap to start, steep to finish: level 2 is 4x level 1, level 3
+ * 10x (players in Nigeria first, where a first buy has to cost naira, not dollars). Melee only takes damage; a
+ * suppressor and a scope are one level each. */
+const UP_BASE: Record<WeaponKind, number> = { pistol: 120, baton: 60, bat: 80, machete: 120, axe: 100, sledge: 130, chainsaw: 200, shotgun: 180, smg: 200, crossbow: 160, rifle: 250, hunting: 230 };
+const UP_STEP = [0, 1, 4, 10];
+const UP_FACTOR: Record<UpgradeKind, number> = { damage: 1.2, mag: 1, reload: 0.8, quiet: 4, scope: 3.5 };
 export const upgradePrice = (w: WeaponKind, u: UpgradeKind, level: number): number => Math.round(UP_BASE[w] * UP_FACTOR[u] * (UP_STEP[level] ?? level * 4) / 10) * 10;
 export const UPGRADE_POINTS = 1; // per level brought
-export const upgradable = (w: WeaponKind): UpgradeKind[] => (w in GUNS ? ['damage', 'mag', 'reload'] : ['damage']);
+export const upgradable = (w: WeaponKind): UpgradeKind[] => upgradesFor(w);
 
 /** What a sale (a promotion from the admin page) takes off, and what it covers. Only buying is discounted: loans keep
  * their fee (a share of the full price). */
@@ -109,7 +121,7 @@ export function loadoutProblem(l: unknown, owned: Owned, ranked: boolean, borrow
   for (const [key, n] of Object.entries(x.ups)) {
     const [w, u] = key.split('.') as [WeaponKind, UpgradeKind];
     if (!isWeapon(w) || !upgradable(w).includes(u)) return `unknown upgrade ${key}`;
-    if (!Number.isInteger(n) || n! < 0 || n! > UPGRADE_LEVELS) return `bad level for ${key}`;
+    if (!Number.isInteger(n) || n! < 0 || n! > UPGRADE_MAX[u]) return `bad level for ${key}`;
     if (n! > (owned.ups[key as UpId] ?? 0)) return `${UPGRADE_NAMES[u]} ${n} on the ${w} is not yours`;
     if (n! > 0 && !brings.includes(w)) return `an upgrade for a ${w} you are not bringing`;
   }

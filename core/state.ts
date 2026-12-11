@@ -8,9 +8,10 @@ import {
   ZOMBIE_ACTIVE_RADIUS, ZOMBIE_CAP, ZOMBIE_RADIUS, ZOMBIE_SPAWN_MIN_DIST, ZOMBIES_PER_BLOCK,
   AIM_CONE, ALERT_SECONDS, BITE_SECONDS, BODY, BODY_SLOW, CLIMB_SECONDS, CORPSES_KEPT, CROUCH_SIGHT, CROUCH_SPEED, HIDE_FOUND, HIDE_LEAVE, HIDE_REACH, HIDE_SEEN,
   LADDER_REACH, ROOF_RANGE, STALKER_FINDS, ZOMBIE_CLIMB_SECONDS, SEATS, SWARM, SWARM_EVERY, SWARM_SPEED, BREACH_AT, CHASE, CHASE_ALERT, GUARD_CHANCE, GUARDS, BREACH_DAMAGE, ENGINE_NOISE, ENGINE_NOISE_EVERY, LATCH_DAMAGE, LATCH_DRAG, LATCH_EVERY, LATCH_GRIP,
-  LATCH_MAX, LATCH_SHAKE_SPEED, AMMO_PRICES, GUNS, KILL_REWARD, MEDKIT_PRICE, MELEE, MELEE_KNOCKBACK, PICKUP_RADIUS,
+  LATCH_MAX, LATCH_SHAKE_SPEED, AMMO_PRICES, GUNS, KILL_REWARD, MEDKIT_PRICE, MELEE, PICKUP_RADIUS,
   SAFE_AFTER, STAGGER_SECONDS, START_AMMO, START_FUNDS, STORE_DOOR_RADIUS, UPGRADE_BASE, UPGRADE_EFFECT, UPGRADE_FACTOR,
-  UPGRADE_LEVELS, WEAPON_PRICES, ZOMBIE_HEALTH,
+  UPGRADE_MAX, upgradesFor, WEAPON_PRICES, ZOMBIE_HEALTH, BOOTS, GLOVES, GRENADE_DAMAGE, GRENADE_NOISE, GRENADE_PRICE, GRENADE_RADIUS,
+  FIRE_DPS, FIRE_LURE, FIRE_RADIUS, FIRE_SECONDS, MOLOTOV_PRICE,
   ALARM_RADIUS, ALARM_SECONDS, ALARM_SHOT_RADIUS, BOTTLE_FLIGHT, BOTTLE_RANGE, BOTTLES_PRICE, CLEAR_COUNT, FUEL_SECONDS,
   JERRYCAN_FUEL, JERRYCAN_PRICE, LURE_RADIUS, LURE_SECONDS, PUMP_RATE, REFUEL_SECONDS, SEARCH_SECONDS, START_BOTTLES,
   SURVIVOR_FUNDS, TALK_SECONDS,
@@ -33,7 +34,7 @@ import { cellOf, distanceField, onStreets, STREET, UNREACHABLE } from './map';
 import { createRng, fork, next, pick, range, shuffle, type Rng } from './rng';
 import type {
   Ladder,
-  Abandoned, Alarm, Arsenal, Drop, Player, Work, House, Husk, Loot, PickupKind, Survivor, Thrown,
+  Abandoned, Alarm, Arsenal, Drop, Fire, Player, Work, House, Husk, Loot, PickupKind, Survivor, Thrown, ThrowKind,
   Crate, Escort, GameEvent, Placement, GearKind, GunKind, Input, Interaction, LossReason, MapData, MeleeKind, Phase, Pickup, Store, StoreItem, Task,
   TaskId, Theme, Vec2, Vehicle, WeaponKind, Zombie, ZombieKind,
 } from './types';
@@ -79,24 +80,35 @@ export function chapterSeed(night: number, chapter: number): number {
 export const isMelee = (w: WeaponKind): w is MeleeKind => w in MELEE;
 export const isGun = (w: WeaponKind): w is GunKind => w in GUNS;
 
-const noUpgrades = () => ({ damage: 0, mag: 0, reload: 0 });
+const noUpgrades = () => ({ damage: 0, mag: 0, reload: 0, quiet: 0, scope: 0 });
+const ALL_GUNS = Object.keys(GUNS) as GunKind[];
+const ALL_KINDS = [...ALL_GUNS, ...(Object.keys(MELEE) as MeleeKind[])];
+/** Every weapon at no upgrade (older arsenals may lack a weapon added since). */
+export const freshUpgrades = (): Arsenal['upgrades'] => Object.fromEntries(ALL_KINDS.map((w) => [w, noUpgrades()])) as Arsenal['upgrades'];
 
 /** A gun's numbers with its upgrades applied. */
 export function gunStats(a: Arsenal, w: GunKind) {
-  const base = GUNS[w], u = a.upgrades[w];
+  const base = GUNS[w], u = a.upgrades[w] ?? noUpgrades();
+  const scope = u.scope ?? 0, quiet = u.quiet ?? 0;
   return {
     ...base,
     damage: base.damage * (1 + UPGRADE_EFFECT.damage * u.damage),
     mag: Math.round(base.mag * (1 + UPGRADE_EFFECT.mag * u.mag)),
-    reload: base.reload * (1 - UPGRADE_EFFECT.reload * u.reload) * (1 - (a.perks?.reload ?? 0)),
-    noise: base.noise * (1 - (a.perks?.quiet ?? 0)), // a survivor's perk: quieter shooting
+    reload: base.reload * (1 - UPGRADE_EFFECT.reload * u.reload) * (1 - (a.perks?.reload ?? 0)) * (a.gloves ? 1 - GLOVES.reload : 1),
+    noise: base.noise * (1 - (a.perks?.quiet ?? 0)) * (1 - UPGRADE_EFFECT.quiet * quiet), // a survivor's perk, a suppressor
+    range: base.range * (1 + UPGRADE_EFFECT.scope * scope),
+    spread: base.spread * (scope ? 0.5 : 1),
   };
 }
 
 /** A melee weapon's numbers with its upgrades applied. */
 export function meleeStats(a: Arsenal, w: MeleeKind) {
   const base = MELEE[w];
-  return { ...base, damage: base.damage * (1 + UPGRADE_EFFECT.damage * a.upgrades[w].damage) * (1 + (a.perks?.melee ?? 0)) };
+  return {
+    ...base,
+    damage: base.damage * (1 + UPGRADE_EFFECT.damage * (a.upgrades[w]?.damage ?? 0)) * (1 + (a.perks?.melee ?? 0)),
+    interval: base.interval * (a.gloves ? 1 - GLOVES.swing : 1),
+  };
 }
 
 /**
@@ -151,6 +163,8 @@ export interface GameState extends Forwarded {
   alarms: Alarm[];
   alarmUsed: number[]; // parked cars (map.buildings indices) whose alarm has gone off
   thrown: Thrown[];
+  /** Molotov fires still burning. */
+  fires: Fire[];
   /** Where the dead lie (bodies stay for the chapter). */
   corpses: Array<{ id: number; pos: Vec2; heading: number; half?: boolean }>;
   /** Objectives already looked at for guards (each gets its chance once, when it comes up). */
@@ -219,9 +233,9 @@ export function createGame(
   const carryFor = (seat: number): Carry => opts.carry ?? withLoadout({
     arsenal: {
       weapon: 'pistol', owned: ['pistol', 'baton'],
-      mag: { pistol: GUNS.pistol.mag, shotgun: 0, rifle: 0 },
+      mag: { pistol: GUNS.pistol.mag, shotgun: 0, rifle: 0, smg: 0, hunting: 0, crossbow: 0 },
       ammo: { ...START_AMMO },
-      upgrades: { pistol: noUpgrades(), shotgun: noUpgrades(), rifle: noUpgrades(), baton: noUpgrades(), bat: noUpgrades(), machete: noUpgrades() },
+      upgrades: freshUpgrades(),
       fireCd: 0, reloadT: 0, swing: 0, bottles: START_BOTTLES, cans: 0, gear: { vest: 0, helmet: 0 },
     },
     health: PLAYER_HEALTH,
@@ -267,6 +281,7 @@ export function createGame(
     alarms: [],
     alarmUsed: [],
     thrown: [],
+    fires: [],
     zombies: [],
     vehicles: level.vehicles.map((v) => ({ ...v, pos: { ...v.pos } })),
     crates: level.crates.map((c) => ({ ...c, pos: { ...c.pos } })),
@@ -1282,6 +1297,7 @@ function stepRoom(s: GameState, inputs: readonly Input[], dt: number): GameState
   s.cur = turnOf();
   for (const v of s.vehicles) if (!driverOf(s, v)) moveVehicle(s, v, dt, false); // left rolling: it coasts to a stop
   updateThrown(s, dt);
+  updateFires(s, dt);
   updateAlarms(s, dt);
   updateFlare(s, dt);
   updateDirector(s, dt);
@@ -1300,7 +1316,7 @@ function playerTurn(s: GameState, pl: Player, input: Input, dt: number): void {
   pl.slowT = Math.max(0, pl.slowT - dt);
   if (pl.hide === null && pl.vehicleId === null) { // hidden: you keep still and keep quiet; at the wheel, you drive
     updateWeapons(s, atWork(s) ? handsFull(input) : input, dt);
-    if (input.throw && !atWork(s)) throwBottle(s);
+    if (input.throw && !atWork(s)) throwOne(s);
   }
   if (pl.roof === null && pl.hide === null && pl.vehicleId === null) { takePickups(s); takeParts(s); }
   guardCurrent(s);
@@ -1366,7 +1382,7 @@ export function step(s: GameState, inputs: Input | readonly Input[], dt: number)
   s.player.slowT = Math.max(0, s.player.slowT - dt);
   if (s.player.vehicleId === null && s.player.hide === null) { // hidden: you keep still and keep quiet
     updateWeapons(s, atWork(s) ? handsFull(input) : input, dt);
-    if (input.throw && !atWork(s)) throwBottle(s);
+    if (input.throw && !atWork(s)) throwOne(s);
     if (s.player.roof === null) takePickups(s);
   }
   if (s.player.roof === null && s.player.hide === null) takeParts(s);
@@ -1395,6 +1411,7 @@ export function step(s: GameState, inputs: Input | readonly Input[], dt: number)
   if (s.player.roof === null) enterStores(s);
   updateWork(s, dt);
   updateThrown(s, dt);
+  updateFires(s, dt);
   updateAlarms(s, dt);
   updateSurvivors(s);
   updateEscort(s, dt);
@@ -1725,9 +1742,26 @@ function lure(s: GameState, pos: Vec2, radius: number, seconds: number): void {
   }
 }
 
-function throwBottle(s: GameState): void {
+/** How many of a kind of throwable you carry. */
+export const throwCount = (a: Arsenal, k: ThrowKind): number => (k === 'grenade' ? a.grenades ?? 0 : k === 'molotov' ? a.molotovs ?? 0 : a.bottles);
+const THROWS: readonly ThrowKind[] = ['bottle', 'grenade', 'molotov'];
+/** What the Throw button throws now: the one picked, or (none of it left) the next you have any of. */
+export function throwKind(a: Arsenal): ThrowKind | null {
+  const picked = a.throwing ?? 'bottle';
+  if (throwCount(a, picked) > 0) return picked;
+  return THROWS.find((k) => throwCount(a, k) > 0) ?? null;
+}
+/** Pick what the Throw button throws (one you have). */
+export function pickThrow(s: GameState, k: ThrowKind): boolean {
+  if (!THROWS.includes(k) || throwCount(s.arsenal, k) <= 0) return false;
+  s.arsenal.throwing = k;
+  return true;
+}
+
+function throwOne(s: GameState): void {
   const a = s.arsenal;
-  if (a.bottles <= 0) return;
+  const kind = throwKind(a);
+  if (!kind) return;
   const p = s.player.pos;
   const hx = dcos(s.player.heading), hy = dsin(s.player.heading);
   // it flies over cars and fences, but lands on open ground: pull it back if it would land inside something
@@ -1737,19 +1771,58 @@ function throwBottle(s: GameState): void {
     r -= 0.5;
     to = { x: p.x + hx * r, y: p.y + hy * r };
   }
-  a.bottles--;
-  s.thrown.push({ from: { ...p }, to, t: 0, dur: BOTTLE_FLIGHT });
-  s.events.push({ type: 'throw', to });
+  if (kind === 'grenade') a.grenades = (a.grenades ?? 0) - 1;
+  else if (kind === 'molotov') a.molotovs = (a.molotovs ?? 0) - 1;
+  else a.bottles--;
+  s.thrown.push(kind === 'bottle' ? { from: { ...p }, to, t: 0, dur: BOTTLE_FLIGHT } : { from: { ...p }, to, t: 0, dur: BOTTLE_FLIGHT, kind });
+  s.events.push(kind === 'bottle' ? { type: 'throw', to } : { type: 'throw', to, kind });
 }
 
 function updateThrown(s: GameState, dt: number): void {
   for (const b of s.thrown) {
     b.t += dt;
     if (b.t < b.dur) continue;
-    s.events.push({ type: 'bottle-smash', pos: b.to });
-    lure(s, b.to, LURE_RADIUS, LURE_SECONDS);
+    if (b.kind === 'grenade') blast(s, b.to);
+    else if (b.kind === 'molotov') {
+      s.fires.push({ pos: { ...b.to }, t: FIRE_SECONDS });
+      s.events.push({ type: 'fire', pos: b.to });
+      lure(s, b.to, FIRE_LURE, FIRE_SECONDS); // they come to the light, and walk into it
+    } else {
+      s.events.push({ type: 'bottle-smash', pos: b.to });
+      lure(s, b.to, LURE_RADIUS, LURE_SECONDS);
+    }
   }
   s.thrown = s.thrown.filter((b) => b.t < b.dur);
+}
+
+/** A grenade goes off: everything near is torn apart (less at the edge), and the whole street hears it. */
+function blast(s: GameState, at: Vec2): void {
+  s.events.push({ type: 'blast', pos: at });
+  for (const z of s.zombies) {
+    if (z.action === 'dead') continue;
+    const d = dist(z.pos, at);
+    if (d > GRENADE_RADIUS) continue;
+    const dx = d > 1e-6 ? (z.pos.x - at.x) / d : 1, dy = d > 1e-6 ? (z.pos.y - at.y) / d : 0;
+    hurtZombie(s, z, GRENADE_DAMAGE * (1 - 0.5 * (d / GRENADE_RADIUS)), dx, dy, 1.2, 1.2);
+  }
+  for (const z of s.zombies) {
+    if (z.action === 'dormant') { if (dist(z.pos, at) < GRENADE_NOISE * DORMANT_HEAR) wake(s, z); continue; }
+    if (z.action !== 'dead' && z.action !== 'rise' && dist(z.pos, at) < GRENADE_NOISE) { z.lure = { ...at }; z.lureT = Math.max(z.lureT ?? 0, 4); }
+  }
+}
+
+/** Molotov fires burn down; whatever stands in one burns. */
+function updateFires(s: GameState, dt: number): void {
+  if (!s.fires.length) return;
+  for (const f of s.fires) {
+    f.t -= dt;
+    for (const z of s.zombies) {
+      if (z.action === 'dead' || z.action === 'dormant' || dist(z.pos, f.pos) > FIRE_RADIUS) continue;
+      z.health -= FIRE_DPS * dt;
+      if (z.health <= 0) hurtZombie(s, z, 0, z.pos.x - f.pos.x, z.pos.y - f.pos.y);
+    }
+  }
+  s.fires = s.fires.filter((f) => f.t > 0);
 }
 
 function startAlarm(s: GameState, idx: number): void {
@@ -1888,6 +1961,10 @@ export function priceOf(s: GameState, item: StoreItem): number | null {
     case 'medkit': return MEDKIT_PRICE;
     case 'antiviral': return s.timeLimit - s.remaining < 1 ? null : ANTIVIRAL_PRICE; // nothing to hold back yet
     case 'bottles': return BOTTLES_PRICE;
+    case 'grenade': return GRENADE_PRICE;
+    case 'molotov': return MOLOTOV_PRICE;
+    case 'boots': return a.boots ? null : BOOTS.price;
+    case 'gloves': return a.gloves ? null : GLOVES.price;
     case 'jerrycan': return JERRYCAN_PRICE;
     case 'gear': {
       // new, or a worn one swapped for new at the price of the wear
@@ -1897,9 +1974,9 @@ export function priceOf(s: GameState, item: StoreItem): number | null {
     }
     case 'upgrade': {
       if (!a.owned.includes(item.weapon)) return null;
-      if (isMelee(item.weapon) && item.upgrade !== 'damage') return null;
-      const level = a.upgrades[item.weapon][item.upgrade];
-      if (level >= UPGRADE_LEVELS) return null;
+      if (!upgradesFor(item.weapon).includes(item.upgrade)) return null;
+      const level = a.upgrades[item.weapon]?.[item.upgrade] ?? 0;
+      if (level >= UPGRADE_MAX[item.upgrade]) return null;
       return Math.round(UPGRADE_BASE[item.weapon] * UPGRADE_FACTOR[item.upgrade] * (level + 1));
     }
   }
@@ -1918,10 +1995,15 @@ export function buy(s: GameState, item: StoreItem): boolean {
     case 'medkit': s.player.health = Math.min(PLAYER_HEALTH, s.player.health + MEDKIT_HEAL); break;
     case 'antiviral': takeAntiviral(s); break;
     case 'bottles': a.bottles += 3; break;
+    case 'grenade': a.grenades = (a.grenades ?? 0) + 1; a.throwing = 'grenade'; break;
+    case 'molotov': a.molotovs = (a.molotovs ?? 0) + 2; a.throwing = 'molotov'; break;
+    case 'boots': a.boots = true; break;
+    case 'gloves': a.gloves = true; break;
     case 'jerrycan': a.cans += 1; break;
     case 'gear': wearGear(s, item.gear); break;
     case 'upgrade': {
-      a.upgrades[item.weapon][item.upgrade]++;
+      const ups = (a.upgrades[item.weapon] ??= noUpgrades());
+      ups[item.upgrade] = (ups[item.upgrade] ?? 0) + 1;
       // a bigger magazine comes loaded
       if (item.upgrade === 'mag' && isGun(item.weapon)) {
         const w = item.weapon;
@@ -2119,7 +2201,7 @@ function swingMelee(s: GameState, w: MeleeKind, input: Input): void {
   for (const { z, d } of inArc) {
     const dx = d > 1e-6 ? (z.pos.x - p.x) / d : dcos(s.player.heading);
     const dy = d > 1e-6 ? (z.pos.y - p.y) / d : dsin(s.player.heading);
-    hurtZombie(s, z, spec.damage, dx, dy, spec.stagger, MELEE_KNOCKBACK);
+    hurtZombie(s, z, spec.damage, dx, dy, spec.stagger, spec.knock);
   }
   let hits = inArc.length;
   if (s.mode === 'room') {
@@ -2194,7 +2276,7 @@ export function movePlayer(s: GameState, input: Input, dt: number): void {
   // still (it is short, and they hold back while you do it), so the stick cannot walk you off it half done. Not when
   // checking another player in a room for a bite: they can walk off, and you go after them or give up
   if (atWork(s)) { s.player.vel = { x: 0, y: 0 }; return; }
-  const top = PLAYER_SPEED * s.speedMul * (1 + (s.arsenal.perks?.speed ?? 0)) * (s.player.slowT > 0 ? GRAB_SLOW : 1) // a crawler on your leg
+  const top = PLAYER_SPEED * s.speedMul * (1 + (s.arsenal.perks?.speed ?? 0)) * (s.arsenal.boots ? 1 + BOOTS.speed : 1) * (s.player.slowT > 0 ? GRAB_SLOW : 1) // a crawler on your leg
     * (s.player.roof === null && onBody(s, s.player.pos) ? BODY_SLOW : 1) // stepping over the dead
     * (s.player.crouched ? CROUCH_SPEED : 1);
   const tx = dx * top, ty = dy * top; // analog: a light push walks, a full push runs

@@ -38,7 +38,9 @@ describe('the armoury', () => {
     expect(loadoutProblem({ kit: ['shotgun', 'shotgun'], ups: {} }, OWNS, false)).toMatch(/twice/);
     expect(loadoutProblem({ kit: ['laser'], ups: {} }, OWNS, false)).toMatch(/unknown/);
     expect(loadoutProblem({ kit: [], ups: { 'shotgun.damage': 1 } }, OWNS, false)).toMatch(/not bringing/);
-    expect(loadoutProblem({ kit: ['shotgun'], ups: { 'shotgun.damage': 3 } }, OWNS, false)).toMatch(/bad level/);
+    expect(loadoutProblem({ kit: ['shotgun'], ups: { 'shotgun.damage': 4 } }, OWNS, false)).toMatch(/bad level/);
+    expect(loadoutProblem({ kit: ['rifle'], ups: { 'rifle.quiet': 2 } }, OWNS, false)).toMatch(/bad level/); // a suppressor is one level
+    expect(loadoutProblem({ kit: ['shotgun'], ups: { 'shotgun.scope': 1 } }, OWNS, false)).toMatch(/unknown upgrade/); // no scope on a shotgun
     expect(loadoutProblem({ kit: [], ups: { 'pistol.mag': 2 } }, OWNS, false)).toMatch(/not yours/);
     expect(loadoutProblem({ kit: [], ups: { 'baton.mag': 1 } }, OWNS, false)).toMatch(/unknown upgrade/);
     expect(loadoutProblem({ kit: [], ups: {}, hand: 'rifle' }, OWNS, false)).toMatch(/in hand/);

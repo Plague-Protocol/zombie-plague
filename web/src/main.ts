@@ -1,6 +1,6 @@
 import {
   chapterBonus, clearLeft, createGame, currentTask, finalChapter, nextChapter, requiredDone, restartChapter, step,
-  taskTarget, type GameState,
+  taskTarget, throwCount, throwKind, type GameState,
 } from '../../core/state';
 import { command, ghostPoints, GHOST_EVERY, quantize, Recorder, STEP, type Command } from '../../core/replay';
 import type { GhostRun } from './net/account';
@@ -173,6 +173,17 @@ const hud = new Hud({
     begin(fresh((husk) => createGame(n, undefined, { husk, loadout: l, city }), 0, l), false);
   },
 });
+/** Change what the Throw button throws, to the next kind you carry (the small button by it, or T). */
+function nextThrowable(): void {
+  if (mode !== 'play' && mode !== 'room') return;
+  const order = ['bottle', 'grenade', 'molotov'] as const, a = state.arsenal, now = throwKind(a);
+  const have = order.filter((k) => throwCount(a, k) > 0);
+  if (have.length < 2 || !now) return;
+  const k = have[(have.indexOf(now) + 1) % have.length]!;
+  if (act({ t: 'throwable', kind: k })) hud.toast(k === 'grenade' ? 'Throw: grenade' : k === 'molotov' ? 'Throw: molotov' : 'Throw: bottle', 1400);
+}
+$('btn-throw-kind').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); nextThrowable(); });
+window.addEventListener('keydown', (e) => { if (e.code === 'KeyT' && !e.repeat) nextThrowable(); });
 view.cinematic = 0;
 let paused = false; // store or full map open
 // Guests get a taste: this many seconds of play on this device, then the game waits for a sign-in.

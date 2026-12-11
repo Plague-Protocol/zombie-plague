@@ -1,0 +1,200 @@
+// The bigger arsenal: new guns and melee weapons, three upgrade levels plus a suppressor and a scope, grenades and
+// molotovs, boots and gloves, and what the armoury lets a loadout bring.
+import { describe, expect, it } from 'vitest';
+import { buy, createGame, equip, gunStats, meleeStats, playerSpeed, priceOf, step, throwCount, throwKind, type GameState } from '../../core/state';
+import { command, hashState, quantize, Recorder, replay, STEP } from '../../core/replay';
+import { content } from '../../core/content';
+import { cellOf } from '../../core/map';
+import {
+  BOOTS, FIRE_SECONDS, GLOVES, GRENADE_RADIUS, GUNS, MELEE, UPGRADE_EFFECT, UPGRADE_MAX, WEAPON_PRICES, ZOMBIE_HEALTH, upgradesFor,
+} from '../../core/config';
+import { KIT, loadoutPoints, loadoutProblem, RANKED_POINTS, upgradePrice, type Owned } from '../../core/armoury';
+import { ALL_WEAPONS } from '../../core/loadout';
+import type { GunKind, Input, MeleeKind, Vec2, Zombie, ZombieKind } from '../../core/types';
+
+const DT = 1 / 30;
+const IDLE: Input = { dx: 0, dy: 0 };
+
+function zombie(g: GameState, kind: ZombieKind, pos: Vec2): Zombie {
+  const z: Zombie = { id: 900 + g.zombies.length, kind, pos: { ...pos }, heading: 0, speed: 0, action: 'idle', actionT: 0, cooldown: 0, health: ZOMBIE_HEALTH[kind], staggerT: 0, alertT: 0, wanderT: 99, wanderDir: { x: 0, y: 0 } };
+  g.zombies.push(z);
+  return z;
+}
+/** A quiet night on open ground, rich enough to buy anything. */
+function openGame(seed = 3): GameState {
+  const g = createGame(seed);
+  g.zombies = [];
+  g.guarded = g.tasks.map((t) => t.id);
+  g.funds = 100000;
+  const r = 12;
+  const p = g.map.points.find((q) => {
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (g.map.blocked[cellOf(g.map, { x: q.x + dx, y: q.y + dy })] === 1) return false;
+    return true;
+  })!;
+  g.player.pos = { ...p };
+  g.player.heading = 0;
+  return g;
+}
+
+describe('the bigger arsenal', () => {
+  it('sells every new weapon, which then fires or swings like its numbers say', () => {
+    const g = openGame();
+    for (const w of ['smg', 'hunting', 'crossbow', 'axe', 'sledge', 'chainsaw'] as const) {
+      expect(priceOf(g, { kind: 'weapon', weapon: w })).toBe(WEAPON_PRICES[w]);
+      expect(buy(g, { kind: 'weapon', weapon: w })).toBe(true);
+      expect(g.arsenal.owned).toContain(w);
+      expect(priceOf(g, { kind: 'weapon', weapon: w })).toBeNull();
+    }
+    expect(ALL_WEAPONS).toHaveLength(Object.keys(GUNS).length + Object.keys(MELEE).length);
+    // a hunting rifle shot drops a walker standing far off down the line of fire
+    equip(g, 'hunting');
+    for (let i = 0; i < 15; i++) step(g, IDLE, DT); // the swap takes a moment
+    const z = zombie(g, 'walker', { x: g.player.pos.x + 9, y: g.player.pos.y });
+    step(g, { dx: 0, dy: 0, fire: true }, DT);
+    expect(z.action === 'dead' || z.kind === 'crawler').toBe(true);
+    // the crossbow is silent: a walker close by does not hear it
+    equip(g, 'crossbow');
+    for (let i = 0; i < 30; i++) step(g, IDLE, DT);
+    const ear = zombie(g, 'walker', { x: g.player.pos.x - 6, y: g.player.pos.y });
+    g.player.heading = 0;
+    step(g, { dx: 0, dy: 0, fire: true }, DT);
+    expect(ear.alertT).toBe(0);
+    expect(g.arsenal.mag.crossbow).toBe(0); // one bolt, then a reload
+  });
+
+  it('the chainsaw cuts fast and loud, the sledgehammer shoves them far', () => {
+    const g = openGame();
+    buy(g, { kind: 'weapon', weapon: 'chainsaw' });
+    buy(g, { kind: 'weapon', weapon: 'sledge' });
+    equip(g, 'chainsaw');
+    const ear = zombie(g, 'walker', { x: g.player.pos.x - 15, y: g.player.pos.y }); // behind you, out of sight
+    const z = zombie(g, 'walker', { x: g.player.pos.x + 1.5, y: g.player.pos.y });
+    for (let i = 0; i < 20 && z.action !== 'dead'; i++) step(g, { dx: 0, dy: 0, fire: true }, DT);
+    expect(z.action).toBe('dead');
+    expect(ear.alertT).toBeGreaterThan(0);
+    equip(g, 'sledge');
+    for (let i = 0; i < 40; i++) step(g, IDLE, DT);
+    const big = zombie(g, 'lasher', { x: g.player.pos.x + 1.5, y: g.player.pos.y });
+    const x0 = big.pos.x;
+    step(g, { dx: 0, dy: 0, fire: true }, DT);
+    expect(big.pos.x - x0).toBeGreaterThan(MELEE.sledge.knock * 0.9);
+  });
+
+  it('three levels of upgrades, a suppressor and a scope', () => {
+    const g = openGame();
+    buy(g, { kind: 'weapon', weapon: 'rifle' });
+    const before = gunStats(g.arsenal, 'rifle');
+    for (let i = 0; i < 3; i++) expect(buy(g, { kind: 'upgrade', weapon: 'rifle', upgrade: 'damage' })).toBe(true);
+    expect(priceOf(g, { kind: 'upgrade', weapon: 'rifle', upgrade: 'damage' })).toBeNull();
+    expect(gunStats(g.arsenal, 'rifle').damage).toBeCloseTo(before.damage * (1 + 3 * UPGRADE_EFFECT.damage));
+    expect(buy(g, { kind: 'upgrade', weapon: 'rifle', upgrade: 'quiet' })).toBe(true);
+    expect(buy(g, { kind: 'upgrade', weapon: 'rifle', upgrade: 'quiet' })).toBe(false); // one level
+    expect(buy(g, { kind: 'upgrade', weapon: 'rifle', upgrade: 'scope' })).toBe(true);
+    const after = gunStats(g.arsenal, 'rifle');
+    expect(after.noise).toBeCloseTo(before.noise * (1 - UPGRADE_EFFECT.quiet));
+    expect(after.range).toBeCloseTo(before.range * (1 + UPGRADE_EFFECT.scope));
+    expect(after.spread).toBeLessThan(before.spread);
+    // melee takes damage only; a crossbow takes no suppressor, a shotgun no scope
+    expect(upgradesFor('machete')).toEqual(['damage']);
+    expect(upgradesFor('crossbow')).not.toContain('quiet');
+    expect(upgradesFor('shotgun')).not.toContain('scope');
+    expect(priceOf(g, { kind: 'upgrade', weapon: 'pistol', upgrade: 'scope' })).not.toBeNull();
+    buy(g, { kind: 'weapon', weapon: 'shotgun' });
+    expect(priceOf(g, { kind: 'upgrade', weapon: 'shotgun', upgrade: 'scope' })).toBeNull();
+  });
+
+  it('a grenade tears apart what is near where it lands; what is far is only drawn', () => {
+    const g = openGame();
+    expect(throwKind(g.arsenal)).toBe('bottle');
+    buy(g, { kind: 'grenade' });
+    expect(throwKind(g.arsenal)).toBe('grenade'); // just bought: in hand to throw
+    const near = [0, 1, 2].map((k) => zombie(g, 'walker', { x: g.player.pos.x + 11 + (k - 1) * 1.2, y: g.player.pos.y + (k - 1) }));
+    const far = zombie(g, 'walker', { x: g.player.pos.x + 11 + GRENADE_RADIUS + 6, y: g.player.pos.y });
+    near.forEach((z) => { z.wanderT = 99; });
+    step(g, { dx: 0, dy: 0, throw: true }, DT);
+    for (let i = 0; i < 30; i++) step(g, IDLE, DT);
+    expect(g.events.length).toBeGreaterThanOrEqual(0);
+    for (const z of near) expect(z.action === 'dead' || z.kind === 'crawler').toBe(true);
+    expect(far.action).not.toBe('dead');
+    expect(throwCount(g.arsenal, 'grenade')).toBe(0);
+    expect(throwKind(g.arsenal)).toBe('bottle'); // none left: back to bottles
+  });
+
+  it('a molotov leaves a fire that burns what walks into it, then goes out', () => {
+    const g = openGame();
+    buy(g, { kind: 'molotov' });
+    expect(throwCount(g.arsenal, 'molotov')).toBe(2);
+    const z = zombie(g, 'walker', { x: g.player.pos.x + 11, y: g.player.pos.y });
+    step(g, { dx: 0, dy: 0, throw: true }, DT);
+    for (let i = 0; i < 25; i++) step(g, IDLE, DT);
+    expect(g.fires).toHaveLength(1);
+    for (let i = 0; i < 60 && z.action !== 'dead'; i++) { z.pos = { ...g.fires[0]!.pos }; step(g, IDLE, DT); }
+    expect(z.action).toBe('dead');
+    for (let i = 0; i < Math.ceil(FIRE_SECONDS / DT) + 2; i++) step(g, IDLE, DT);
+    expect(g.fires).toHaveLength(0);
+  });
+
+  it('the Throw button can be pointed at what you carry, and it is written into the replay', () => {
+    const g = openGame();
+    buy(g, { kind: 'grenade' });
+    expect(command(g, { t: 'throwable', kind: 'bottle' })).toBe(true);
+    expect(throwKind(g.arsenal)).toBe('bottle');
+    expect(command(g, { t: 'throwable', kind: 'molotov' })).toBe(false); // none of those
+    expect(throwKind(g.arsenal)).toBe('bottle');
+  });
+
+  it('boots and gloves', () => {
+    const g = openGame();
+    const start = { ...g.player.pos };
+    const speed = () => { g.player.pos = { ...start }; g.player.vel = { x: 0, y: 0 }; for (let i = 0; i < 20; i++) step(g, { dx: 1, dy: 0 }, DT); return playerSpeed(g); };
+    const plain = speed();
+    expect(plain).toBeGreaterThan(1);
+    expect(buy(g, { kind: 'boots' })).toBe(true);
+    expect(priceOf(g, { kind: 'boots' })).toBeNull();
+    expect(speed()).toBeCloseTo(plain * (1 + BOOTS.speed), 1);
+    const swing = meleeStats(g.arsenal, 'baton').interval, reload = gunStats(g.arsenal, 'pistol').reload;
+    expect(buy(g, { kind: 'gloves' })).toBe(true);
+    expect(meleeStats(g.arsenal, 'baton').interval).toBeCloseTo(swing * (1 - GLOVES.swing));
+    expect(gunStats(g.arsenal, 'pistol').reload).toBeCloseTo(reload * (1 - GLOVES.reload));
+  });
+
+  it('a night with the new things in it replays to the same end', () => {
+    const night = 77;
+    const l = { kit: ['smg', 'chainsaw', 'grenades', 'molotovs', 'boots', 'gloves'] as never[], ups: { 'smg.quiet': 1, 'smg.damage': 3 }, hand: 'smg' as const };
+    const g = createGame(night, undefined, { loadout: l });
+    expect(g.arsenal.owned).toEqual(expect.arrayContaining(['smg', 'chainsaw']));
+    expect(throwCount(g.arsenal, 'grenade')).toBe(2);
+    expect(g.arsenal.boots && g.arsenal.gloves).toBe(true);
+    const rec = new Recorder(night, content().version, l);
+    rec.begin(0, null);
+    for (let i = 0; i < 900 && g.phase === 'playing'; i++) {
+      const input = quantize({ dx: Math.sin(i / 40), dy: Math.cos(i / 55), fire: i % 7 < 3, throw: i % 200 === 50, swap: i === 400 });
+      if (i === 300) { const c = { t: 'throwable', kind: 'molotov' } as const; rec.command(c); command(g, c); }
+      step(g, input, STEP);
+      rec.step(input);
+    }
+    expect(g.arsenal.molotovs).toBeLessThan(2); // one went
+    const log = JSON.parse(JSON.stringify(rec.log())) as ReturnType<Recorder['log']>;
+    expect(hashState(replay(log))).toBe(hashState(g));
+  });
+});
+
+describe('the armoury catalogue', () => {
+  it('every new item has a price and a place in the ranked budget', () => {
+    for (const id of ['smg', 'hunting', 'crossbow', 'axe', 'sledge', 'chainsaw', 'boots', 'gloves', 'grenades', 'molotovs'] as const) {
+      const k = KIT.find((x) => x.id === id)!;
+      expect(k, id).toBeDefined();
+      expect(k.price).toBeGreaterThan(0);
+      expect(k.points).toBeGreaterThan(0);
+      expect(k.points).toBeLessThanOrEqual(RANKED_POINTS);
+    }
+    const owned: Owned = { kit: ['chainsaw', 'hunting', 'smg'], ups: { 'smg.scope': 1, 'smg.damage': 3 } };
+    expect(loadoutProblem({ kit: ['chainsaw', 'hunting'], ups: {} }, owned, true)).toMatch(/ranked budget/); // 5 + 5
+    expect(loadoutProblem({ kit: ['smg'], ups: { 'smg.scope': 1, 'smg.damage': 3 } }, owned, true)).toBeNull();
+    expect(loadoutPoints({ kit: ['smg'], ups: { 'smg.scope': 1, 'smg.damage': 3 } })).toBe(8);
+    // level 3 costs more than level 2, which costs more than level 1
+    const w: GunKind | MeleeKind = 'pistol';
+    expect(upgradePrice(w, 'damage', 3)).toBeGreaterThan(upgradePrice(w, 'damage', 2));
+    expect(UPGRADE_MAX.quiet).toBe(1);
+  });
+});

@@ -10,7 +10,7 @@ import {
   MAX_GRIT, MAX_LOANS, ROUND_PAY, salePrice, SURVIVORS, svLevel, svPrice, upgradable, upgradePrice, weaponsOf,
   type KitId, type Sale, type LendRate, type LoanDays, type Loadout, type Owned, type SurvivorId, type UpId,
 } from '../../core/armoury.ts';
-import { UPGRADE_LEVELS } from '../../core/config.ts';
+import { UPGRADE_LEVELS, UPGRADE_MAX } from '../../core/config.ts';
 import type { WeaponKind, UpgradeKind } from '../../core/types.ts';
 import { nightOf } from './content.ts';
 import type { Auth } from './auth.ts';
@@ -119,12 +119,12 @@ export async function payForRound(store: Store, accountId: string, ref: string, 
   if (pay > 0) await store.ledger(accountId, pay, 'round', ref);
 }
 
-const upId = z.string().regex(/^(pistol|shotgun|rifle|baton|bat|machete)\.(damage|mag|reload)$/);
+const upId = z.string().regex(/^(pistol|shotgun|rifle|smg|hunting|crossbow|baton|bat|machete|axe|sledge|chainsaw)\.(damage|mag|reload|quiet|scope)$/);
 const kitId = z.enum(KIT.map((k) => k.id) as [KitId, ...KitId[]]);
 const loadoutSchema = z.object({
   kit: z.array(kitId).max(KIT.length),
   ups: z.record(upId, z.number().int().min(0).max(UPGRADE_LEVELS)),
-  hand: z.enum(['pistol', 'shotgun', 'rifle', 'baton', 'bat', 'machete']).optional(),
+  hand: z.enum(['pistol', 'shotgun', 'rifle', 'smg', 'hunting', 'crossbow', 'baton', 'bat', 'machete', 'axe', 'sledge', 'chainsaw']).optional(),
   survivor: z.enum(Object.keys(SURVIVORS) as [SurvivorId, ...SurvivorId[]]).optional(),
   grit: z.number().int().min(0).max(MAX_GRIT).optional(),
 });
@@ -200,7 +200,7 @@ export function registerArmoury(app: FastifyInstance, d: { store: Store; auth: A
       const [w, u] = item.split('.') as [WeaponKind, UpgradeKind];
       if (!upgradable(w).includes(u)) return reply.code(400).send({ error: 'that weapon does not take that upgrade' });
       level = (bank.owned.ups[item as UpId] ?? 0) + 1;
-      if (level > UPGRADE_LEVELS) return reply.code(409).send({ error: 'already at the top level' });
+      if (level > UPGRADE_MAX[u]) return reply.code(409).send({ error: 'already at the top level' });
       price = salePrice(upgradePrice(w, u, level), 'upgrade', sale);
     } else {
       if (bank.owned.kit.includes(item as KitId)) return reply.code(409).send({ error: 'already yours' });

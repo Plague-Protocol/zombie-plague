@@ -737,12 +737,17 @@ export class Sound {
     }
   }
 
-  /** A shot: yours, or (`pan` given) someone else's in a room, a little quieter and from where they are. */
-  gunshot(kind: GunKind, pan: number | null = null): void {
+  /** A shot: yours, or (`pan` given) someone else's in a room, a little quieter and from where they are. A suppressed
+   * gun is a dull cough; a crossbow a twang. */
+  gunshot(kind: GunKind, pan: number | null = null, quiet = false): void {
     const out = pan === null ? this.sfx : this.panner(pan), k = pan === null ? 1 : 0.6;
-    if (this.sample(kind, out, (kind === 'shotgun' ? 0.85 : kind === 'rifle' ? 0.7 : 0.6) * k, 1, undefined, 0.03)) return;
+    if (kind === 'crossbow') { this.twang(out, k); return; }
+    if (quiet) { this.muffled(out, k); return; }
+    const base = kind === 'smg' ? 'rifle' : kind === 'hunting' ? 'rifle' : kind;
+    const vol = kind === 'shotgun' ? 0.85 : kind === 'hunting' ? 0.9 : kind === 'rifle' ? 0.7 : kind === 'smg' ? 0.5 : 0.6;
+    if (this.sample(base, out, vol * k, kind === 'hunting' ? 0.7 : kind === 'smg' ? 1.2 : 1, undefined, 0.03)) return;
     const ctx = this.ctx!, at = ctx.currentTime;
-    const big = kind === 'shotgun', sharp = kind === 'rifle';
+    const big = kind === 'shotgun' || kind === 'hunting', sharp = kind === 'rifle' || kind === 'smg';
     const n = this.noiseSrc(at, big ? 0.5 : 0.25);
     const bp = ctx.createBiquadFilter();
     bp.type = 'lowpass';
@@ -759,6 +764,94 @@ export class Sound {
     o.connect(og).connect(out);
     o.start(at);
     o.stop(at + 0.2);
+  }
+
+  /** A crossbow: the string's twang and the bolt's hiss. */
+  private twang(out: AudioNode, k: number): void {
+    const ctx = this.ctx!, at = ctx.currentTime;
+    const o = ctx.createOscillator();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(220, at);
+    o.frequency.exponentialRampToValueAtTime(90, at + 0.12);
+    const g = ctx.createGain();
+    this.env(g, at, 0.3 * k, 0.002, 0.14);
+    o.connect(g).connect(out);
+    o.start(at);
+    o.stop(at + 0.2);
+    const n = this.noiseSrc(at, 0.18);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 3000;
+    const ng = ctx.createGain();
+    this.env(ng, at + 0.02, 0.12 * k, 0.01, 0.14);
+    n.connect(hp).connect(ng).connect(out);
+  }
+
+  /** A suppressed shot: a short, dull cough. */
+  private muffled(out: AudioNode, k: number): void {
+    const ctx = this.ctx!, at = ctx.currentTime;
+    const n = this.noiseSrc(at, 0.12);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(1400, at);
+    lp.frequency.exponentialRampToValueAtTime(200, at + 0.08);
+    const g = ctx.createGain();
+    this.env(g, at, 0.3 * k, 0.002, 0.08);
+    n.connect(lp).connect(g).connect(out);
+  }
+
+  /** A chainsaw biting: a rough buzz, rougher when it cuts. */
+  saw(hits: number): void {
+    const ctx = this.ctx!, at = ctx.currentTime;
+    const o = ctx.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(hits ? 95 : 120, at);
+    o.frequency.linearRampToValueAtTime(hits ? 80 : 130, at + 0.16);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = hits ? 1800 : 1200;
+    const g = ctx.createGain();
+    this.env(g, at, hits ? 0.16 : 0.1, 0.01, 0.15);
+    o.connect(lp).connect(g).connect(this.sfx);
+    o.start(at);
+    o.stop(at + 0.2);
+    if (hits) this.sample('punch', this.sfx, 0.3, 1.3, at + 0.02);
+  }
+
+  /** A grenade: a deep thump with a long rumble. */
+  boom(pan: number): void {
+    const ctx = this.ctx!, at = ctx.currentTime;
+    const p = this.panner(pan);
+    const o = ctx.createOscillator();
+    o.frequency.setValueAtTime(80, at);
+    o.frequency.exponentialRampToValueAtTime(28, at + 0.6);
+    const g = ctx.createGain();
+    this.env(g, at, 0.8, 0.003, 0.7);
+    o.connect(g).connect(p);
+    o.start(at);
+    o.stop(at + 0.8);
+    const n = this.noiseSrc(at, 1.2);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(3000, at);
+    lp.frequency.exponentialRampToValueAtTime(150, at + 1.0);
+    const ng = ctx.createGain();
+    this.env(ng, at, 0.6, 0.002, 1.0);
+    n.connect(lp).connect(ng).connect(p);
+  }
+
+  /** Petrol catching: a soft roar. */
+  whoosh(pan: number): void {
+    const ctx = this.ctx!, at = ctx.currentTime + 0.05;
+    const n = this.noiseSrc(at, 0.9);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = 0.7;
+    bp.frequency.setValueAtTime(300, at);
+    bp.frequency.exponentialRampToValueAtTime(900, at + 0.5);
+    const g = ctx.createGain();
+    this.env(g, at, 0.35, 0.08, 0.7);
+    n.connect(bp).connect(g).connect(this.panner(pan));
   }
 
   click(high = false): void {
@@ -846,10 +939,14 @@ export class Sound {
       a.p.pan.setTargetAtTime(panOf(al.pos.x, al.pos.y), this.ctx.currentTime, 0.1);
     }
     for (const e of events) {
-      if (e.type === 'shot') this.gunshot(e.weapon, e.shooter !== undefined && e.shooter !== s.cur.id ? panOf(e.from.x, e.from.y) : null);
-      else if (e.type === 'swing') this.swing(e.hits, e.weapon === 'bat');
+      if (e.type === 'shot') {
+        const other = e.shooter !== undefined && e.shooter !== s.cur.id;
+        this.gunshot(e.weapon, other ? panOf(e.from.x, e.from.y) : null, !other && (s.arsenal.upgrades[e.weapon]?.quiet ?? 0) > 0);
+      } else if (e.type === 'swing') { if (e.weapon === 'chainsaw') this.saw(e.hits); else this.swing(e.hits, e.weapon === 'bat' || e.weapon === 'sledge' || e.weapon === 'axe'); }
       else if (e.type === 'throw') this.swing(0, false);
       else if (e.type === 'bottle-smash') this.smash(panOf(e.pos.x, e.pos.y));
+      else if (e.type === 'blast') this.boom(panOf(e.pos.x, e.pos.y));
+      else if (e.type === 'fire') { this.smash(panOf(e.pos.x, e.pos.y)); this.whoosh(panOf(e.pos.x, e.pos.y)); }
       else if (e.type === 'alarm-start') this.alarm(e.car, true);
       else if (e.type === 'alarm-stop') this.alarm(e.car, false);
       else if (e.type === 'house-searched' || e.type === 'survivor-done' || e.type === 'refueled') this.chime();

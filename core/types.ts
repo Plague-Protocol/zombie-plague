@@ -302,18 +302,27 @@ export interface Alarm {
   t: number; // seconds left
 }
 
-/** A bottle in the air. */
+/** A bottle (or a grenade, or a molotov) in the air. */
 export interface Thrown {
   from: Vec2;
   to: Vec2;
   t: number; // seconds in flight so far
   dur: number;
+  kind?: ThrowKind; // absent: a bottle
 }
 
-export type GunKind = 'pistol' | 'shotgun' | 'rifle';
-export type MeleeKind = 'baton' | 'bat' | 'machete';
+/** A patch of burning petrol where a molotov broke. */
+export interface Fire {
+  pos: Vec2;
+  t: number; // seconds left
+}
+
+export type GunKind = 'pistol' | 'shotgun' | 'rifle' | 'smg' | 'hunting' | 'crossbow';
+export type MeleeKind = 'baton' | 'bat' | 'machete' | 'axe' | 'sledge' | 'chainsaw';
 export type WeaponKind = GunKind | MeleeKind;
-export type UpgradeKind = 'damage' | 'mag' | 'reload';
+export type UpgradeKind = 'damage' | 'mag' | 'reload' | 'quiet' | 'scope';
+/** What the Throw button throws. */
+export type ThrowKind = 'bottle' | 'grenade' | 'molotov';
 
 export type PickupKind = WeaponKind | GearKind | 'ammo' | 'bottles' | 'jerrycan' | 'antiviral';
 
@@ -334,6 +343,10 @@ export type StoreItem =
   | { kind: 'medkit' }
   | { kind: 'antiviral' }
   | { kind: 'bottles' }
+  | { kind: 'grenade' }
+  | { kind: 'molotov' }
+  | { kind: 'boots' }
+  | { kind: 'gloves' }
   | { kind: 'jerrycan' };
 
 export interface Store {
@@ -425,8 +438,11 @@ export type GameEvent =
   | { type: 'fetched'; id: number }
   | { type: 'refueled'; id: number; from: 'can' | 'pump' }
   | { type: 'out-of-fuel'; id: number }
-  | { type: 'throw'; to: Vec2 }
+  | { type: 'throw'; to: Vec2; kind?: ThrowKind }
   | { type: 'bottle-smash'; pos: Vec2 }
+  /** A grenade went off here; a molotov broke and set the ground alight. */
+  | { type: 'blast'; pos: Vec2 }
+  | { type: 'fire'; pos: Vec2 }
   | { type: 'alarm-start'; car: number; pos: Vec2 }
   | { type: 'alarm-stop'; car: number }
   | { type: 'work-started'; kind: Work['kind'] }
@@ -510,6 +526,13 @@ export interface Arsenal {
   reloadT: number; // seconds left on a reload (0 = not reloading)
   swing: number; // counts swings, so the renderer can alternate them
   bottles: number; // to throw as a distraction
+  /** Grenades and molotovs carried (absent: none), and what the Throw button throws (absent: bottles). */
+  grenades?: number;
+  molotovs?: number;
+  throwing?: ThrowKind;
+  /** Boots (faster on foot) and gloves (quicker swings and reloads), once bought. */
+  boots?: boolean;
+  gloves?: boolean;
   cans: number; // jerrycans of fuel
   /** Protective gear worn, as durability left (0 = not wearing it). */
   gear: Record<GearKind, number>;

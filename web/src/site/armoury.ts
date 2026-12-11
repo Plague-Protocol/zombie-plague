@@ -6,7 +6,7 @@ import {
   STANDARD, UPGRADE_NAMES, upgradable, upgradePrice, weaponsOf, type KitId, type LendRate, type LoanDays, type Loadout, type UpId,
   MAX_GRIT, perkAt, ROSTER, salePrice, SURVIVORS, svLevel, svPrice, type SurvivorId, type SaleScope,
 } from '../../../core/armoury';
-import { UPGRADE_LEVELS, WEAPON_NAMES } from '../../../core/config';
+import { UPGRADE_MAX, WEAPON_NAMES } from '../../../core/config';
 import type { WeaponKind } from '../../../core/types';
 import { armoury, armouryPost, esc, fmt, inMiniPay, itemArt, type ArmouryView } from './kit';
 import { ADD_CASH } from '../net/account';
@@ -116,8 +116,8 @@ export function mountArmoury(root: HTMLElement): void {
 
     <div class="sec" style="margin-top:40px"><div class="kicker">Workshop</div><h2 class="ph2">Upgrades</h2><p class="sub">Permanent, for weapons you own. A level brought into a night costs a loadout point.</p>
       <div class="grid">${ALL_WEAPONS.filter((w) => (STANDARD as readonly string[]).includes(w) || v!.owned.kit.includes(w as KitId)).map((w) => `<div class="card"><div class="itemart sm"><img src="${itemArt(w)}" alt="" loading="lazy" width="320" height="200" /></div><h3>${WEAPON_NAMES[w]}</h3>${upgradable(w as WeaponKind).map((u) => {
-        const n = v!.owned.ups[`${w}.${u}` as UpId] ?? 0, base = n < UPGRADE_LEVELS ? upgradePrice(w as WeaponKind, u, n + 1) : 0, price = cost(base, 'upgrade');
-        return `<div class="uprow"><span>${UPGRADE_NAMES[u]}</span><span class="pips">${Array.from({ length: UPGRADE_LEVELS }, (_, k) => `<em class="${k < n ? 'on' : ''}"></em>`).join('')}</span>${n < UPGRADE_LEVELS ? `<button class="btn ghost sm" type="button" data-a="buy:${w}.${u}"${v!.cash < price || busy ? ' disabled' : ''}>${priced(base, price)}</button>` : '<span class="tag g">Max</span>'}</div>`;
+        const top = UPGRADE_MAX[u], n = v!.owned.ups[`${w}.${u}` as UpId] ?? 0, base = n < top ? upgradePrice(w as WeaponKind, u, n + 1) : 0, price = cost(base, 'upgrade');
+        return `<div class="uprow"><span>${UPGRADE_NAMES[u]}</span><span class="pips">${Array.from({ length: top }, (_, k) => `<em class="${k < n ? 'on' : ''}"></em>`).join('')}</span>${n < top ? `<button class="btn ghost sm" type="button" data-a="buy:${w}.${u}"${v!.cash < price || busy ? ' disabled' : ''}>${priced(base, price)}</button>` : '<span class="tag g">Max</span>'}</div>`;
       }).join('')}</div>`).join('')}</div>
     </div>`;
   }

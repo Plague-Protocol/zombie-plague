@@ -94,18 +94,25 @@ export const GUNS = {
   pistol: { name: 'Pistol', damage: 34, pellets: 1, spread: 0.04, range: 20, interval: 0.3, mag: 12, reload: 1.3, noise: 28, ammoPack: 24 },
   shotgun: { name: 'Shotgun', damage: 22, pellets: 6, spread: 0.3, range: 11, interval: 0.85, mag: 6, reload: 2.2, noise: 40, ammoPack: 12 },
   rifle: { name: 'Assault rifle', damage: 26, pellets: 1, spread: 0.07, range: 28, interval: 0.11, mag: 30, reload: 2.0, noise: 45, ammoPack: 60 },
+  smg: { name: 'SMG', damage: 15, pellets: 1, spread: 0.13, range: 16, interval: 0.075, mag: 32, reload: 1.5, noise: 30, ammoPack: 64 },
+  hunting: { name: 'Hunting rifle', damage: 115, pellets: 1, spread: 0.01, range: 36, interval: 1.0, mag: 5, reload: 2.4, noise: 50, ammoPack: 15 },
+  crossbow: { name: 'Crossbow', damage: 100, pellets: 1, spread: 0.02, range: 24, interval: 0.6, mag: 1, reload: 1.0, noise: 2, ammoPack: 10 },
 } as const;
-/** Melee: `range` is reach, `arc` the swing's width (radians), `cleave` how many it can hit at once. */
+/** Melee: `range` is reach, `arc` the swing's width (radians), `cleave` how many it can hit at once, `knock` how far
+ * a hit shoves them back. */
 export const MELEE = {
-  baton: { name: 'Police baton', damage: 30, range: 2.3, arc: 1.5, cleave: 1, interval: 0.42, noise: 4, stagger: 0.5 },
-  bat: { name: 'Baseball bat', damage: 40, range: 2.6, arc: 1.8, cleave: 3, interval: 0.62, noise: 5, stagger: 0.7 },
-  machete: { name: 'Machete', damage: 60, range: 2.4, arc: 1.4, cleave: 2, interval: 0.5, noise: 3, stagger: 0.4 },
+  baton: { name: 'Police baton', damage: 30, range: 2.3, arc: 1.5, cleave: 1, interval: 0.42, noise: 4, stagger: 0.5, knock: 0.7 },
+  bat: { name: 'Baseball bat', damage: 40, range: 2.6, arc: 1.8, cleave: 3, interval: 0.62, noise: 5, stagger: 0.7, knock: 0.7 },
+  machete: { name: 'Machete', damage: 60, range: 2.4, arc: 1.4, cleave: 2, interval: 0.5, noise: 3, stagger: 0.4, knock: 0.7 },
+  axe: { name: 'Fire axe', damage: 70, range: 2.5, arc: 1.5, cleave: 2, interval: 0.62, noise: 4, stagger: 0.6, knock: 0.9 },
+  sledge: { name: 'Sledgehammer', damage: 95, range: 2.7, arc: 1.9, cleave: 3, interval: 1.0, noise: 7, stagger: 1.0, knock: 1.8 },
+  chainsaw: { name: 'Chainsaw', damage: 24, range: 2.3, arc: 1.3, cleave: 2, interval: 0.14, noise: 26, stagger: 0.25, knock: 0.2 },
 } as const;
 export const WEAPON_NAMES: Record<keyof typeof GUNS | keyof typeof MELEE, string> = {
-  pistol: GUNS.pistol.name, shotgun: GUNS.shotgun.name, rifle: GUNS.rifle.name,
-  baton: MELEE.baton.name, bat: MELEE.bat.name, machete: MELEE.machete.name,
+  pistol: GUNS.pistol.name, shotgun: GUNS.shotgun.name, rifle: GUNS.rifle.name, smg: GUNS.smg.name, hunting: GUNS.hunting.name, crossbow: GUNS.crossbow.name,
+  baton: MELEE.baton.name, bat: MELEE.bat.name, machete: MELEE.machete.name, axe: MELEE.axe.name, sledge: MELEE.sledge.name, chainsaw: MELEE.chainsaw.name,
 };
-export const START_AMMO = { pistol: 24, shotgun: 0, rifle: 0 } as const;
+export const START_AMMO = { pistol: 24, shotgun: 0, rifle: 0, smg: 0, hunting: 0, crossbow: 0 } as const;
 export const ZOMBIE_HEALTH = { walker: 60, runner: 45, screamer: 40, stalker: 80, crawler: 35, lasher: 110 } as const;
 export const STAGGER_SECONDS = 0.3;
 export const MELEE_KNOCKBACK = 0.7; // a solid hit shoves the zombie back this far
@@ -118,15 +125,39 @@ export const PICKUP_RADIUS = 1.6;
 export const STORE_COUNT = 3;
 export const STORE_NAMES = ['Halden Arms', 'Liberty Outfitters', 'Harbour Gun & Tackle'] as const;
 export const STORE_DOOR_RADIUS = 1.5; // walk into the doorway to go in
-export const WEAPON_PRICES = { pistol: 60, shotgun: 120, rifle: 220, baton: 20, bat: 35, machete: 60 } as const;
-export const AMMO_PRICES = { pistol: 15, shotgun: 25, rifle: 35 } as const;
+export const WEAPON_PRICES = { pistol: 60, shotgun: 120, rifle: 220, smg: 160, hunting: 200, crossbow: 140, baton: 20, bat: 35, machete: 60, axe: 50, sledge: 75, chainsaw: 180 } as const;
+export const AMMO_PRICES = { pistol: 15, shotgun: 25, rifle: 35, smg: 25, hunting: 30, crossbow: 20 } as const;
 export const MEDKIT_PRICE = 40;
-/** Each upgrade has two levels. Damage: +20% per level; magazine: +40%; reload time: -20%. */
-export const UPGRADE_LEVELS = 2;
-export const UPGRADE_EFFECT = { damage: 0.2, mag: 0.4, reload: 0.2 } as const;
-/** Price of an upgrade level = base for the weapon x factor for the kind x level (1 or 2). */
-export const UPGRADE_BASE = { pistol: 35, shotgun: 50, rifle: 65, baton: 25, bat: 30, machete: 40 } as const;
-export const UPGRADE_FACTOR = { damage: 1.2, mag: 1, reload: 0.8 } as const;
+/** Damage, magazine and reload have three levels each. Damage: +20% per level; magazine: +40%; reload time: -20%.
+ * A suppressor (quiet) and a scope are one level: a suppressed gun is heard much nearer, a scope reaches further and
+ * shoots straighter. */
+export const UPGRADE_LEVELS = 3;
+export const UPGRADE_MAX = { damage: 3, mag: 3, reload: 3, quiet: 1, scope: 1 } as const;
+export const UPGRADE_EFFECT = { damage: 0.2, mag: 0.4, reload: 0.2, quiet: 0.6, scope: 0.3 } as const;
+/** Price of an upgrade level = base for the weapon x factor for the kind x level (1, 2 or 3). */
+export const UPGRADE_BASE = { pistol: 35, shotgun: 50, rifle: 65, smg: 50, hunting: 60, crossbow: 45, baton: 25, bat: 30, machete: 40, axe: 35, sledge: 40, chainsaw: 55 } as const;
+export const UPGRADE_FACTOR = { damage: 1.2, mag: 1, reload: 0.8, quiet: 1.6, scope: 1.4 } as const;
+/** What can be fitted to a weapon: melee only takes damage; a crossbow is already silent, a shotgun has no use for a scope. */
+export function upgradesFor(w: keyof typeof GUNS | keyof typeof MELEE): Array<keyof typeof UPGRADE_MAX> {
+  if (!(w in GUNS)) return ['damage'];
+  return (['damage', 'mag', 'reload', 'quiet', 'scope'] as const).filter((u) => !(u === 'quiet' && w === 'crossbow') && !(u === 'scope' && w === 'shotgun'));
+}
+
+// ---- things to throw: a bottle draws them; a grenade blows the nearest apart; a molotov leaves a patch of fire they
+// walk into. All land where a bottle would.
+export const GRENADE_RADIUS = 5;
+export const GRENADE_DAMAGE = 150; // at the middle; half that at the edge
+export const GRENADE_NOISE = 40;
+export const FIRE_RADIUS = 3.2;
+export const FIRE_SECONDS = 7;
+export const FIRE_DPS = 45;
+export const FIRE_LURE = 14; // the flames draw the ones nearby in
+export const GRENADE_PRICE = 45; // one
+export const MOLOTOV_PRICE = 50; // two
+
+// ---- boots and gloves: bought once, kept all night
+export const BOOTS = { name: 'Trail boots', speed: 0.08, price: 70 } as const; // faster on foot
+export const GLOVES = { name: 'Work gloves', swing: 0.15, reload: 0.1, price: 50 } as const; // quicker swings and reloads
 export const START_FUNDS = 50;
 
 // ---- safe while busy: zombies hold back while you work an objective or talk to someone

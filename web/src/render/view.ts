@@ -7,9 +7,9 @@ import { Actor, loadSkin, type CharacterAssets, type ClipName, type SkinName } f
 import { Crowd, MUT, type CrowdClip } from './crowd';
 import { buildCity, type CityMeshes, type LightSource } from './city';
 import { MeshBuilder } from './mesh';
-import { ArmyGate, bandageMesh, bandolierMesh, satchelMesh, barricadeMesh, barricadeRubble, bottleMesh, burningFlare, Effects, Evac, gearMesh, glint, SubwayExit, type StoryItem, pickupMesh, pulseGlint, storefrontMesh, storyItem, vehicleMesh, weaponMesh, wreckVehicle, BoatExit, ManholeExit } from './props';
+import { ArmyGate, bandageMesh, bandolierMesh, satchelMesh, barricadeMesh, barricadeRubble, bottleMesh, burningFlare, Effects, fireMesh, Evac, gearMesh, glint, SubwayExit, type StoryItem, pickupMesh, pulseGlint, storefrontMesh, storyItem, vehicleMesh, weaponMesh, wreckVehicle, BoatExit, ManholeExit } from './props';
 import { currentTask, escortGroup, finalChapter, gunStats, heightOf, infection, isGun, isRevealed, lightOn, onBody, playerSpeed, playerVehicle, requiredDone, type GameState } from '../../../core/state';
-import { ATTACK_WINDUP, ZOMBIE_CLIMB_SECONDS, COUGH_NOISE, LASH_REACH, MELEE, PLAYER_HEALTH, SAFEHOUSE_RADIUS, SCREAM_WINDUP, TASK_RADIUS } from '../../../core/config';
+import { ATTACK_WINDUP, FIRE_LURE, FIRE_RADIUS, GRENADE_RADIUS, ZOMBIE_CLIMB_SECONDS, COUGH_NOISE, LASH_REACH, MELEE, PLAYER_HEALTH, SAFEHOUSE_RADIUS, SCREAM_WINDUP, TASK_RADIUS } from '../../../core/config';
 import { plagueDressing, Spores, Tentacles, Waves } from './plague';
 import type { GameEvent, Interior, Task, TaskId, Vec2, WeaponKind, Zombie } from '../../../core/types';
 import { type ExitKind, chapterInfo, stepDef } from '../../../core/content';
@@ -116,6 +116,9 @@ export class GameView {
     (m.material as MeshLambertMaterial).emissive.setHex(0x3a6a48);
     return m;
   })();
+  /** Molotov fires burning, one group each (kept and reused). */
+  private fireGroups: Group[] = [];
+  private fireLights: LightSource[] = [];
   private level = new Group(); // everything rebuilt per night
   /** Walk-in buildings: walls (built a unit tall, scaled to height) and roof, cut away to knee height while you are inside. */
   private walkIns: Array<{ it: Interior; walls: Mesh; roof: Mesh; h: number }> = [];
@@ -773,7 +776,7 @@ export class GameView {
           }
           this.lastShot = this.time;
           this.effects.shot(this.muzzle(s), new Vector3(e.to.x, 1.3, e.to.y));
-          this.shake(e.weapon === 'shotgun' ? 0.25 : 0.08);
+          this.shake(e.weapon === 'shotgun' || e.weapon === 'hunting' ? 0.25 : e.weapon === 'crossbow' ? 0.04 : 0.08);
           this.player.setUpper('ShootUpper', { restart: true, timeScale: 1.6 });
           break;
         }
@@ -791,6 +794,15 @@ export class GameView {
         case 'reload': this.player.setUpper('ReloadUpper', { timeScale: 1.667 / gunStats(s.arsenal, e.weapon).reload }); break;
         case 'throw': this.lastSwing = this.time; this.player.setUpper('Swing2Upper', { restart: true, timeScale: 1.4 }); break;
         case 'bottle-smash': this.effects.burst(new Vector3(e.pos.x, 0.4, e.pos.y), 0x9fd8b0, 12, 3); this.waves.ring(e.pos.x, e.pos.y, 9, 0x6f9a80); break;
+        case 'blast': {
+          this.effects.blast(new Vector3(e.pos.x, 0.5, e.pos.y));
+          this.waves.ring(e.pos.x, e.pos.y, GRENADE_RADIUS, 0xffa040, 0.5);
+          this.waves.ring(e.pos.x, e.pos.y, 20, 0xff6a3a, 1.0);
+          const d = Math.hypot(e.pos.x - s.player.pos.x, e.pos.y - s.player.pos.y);
+          this.shake(Math.max(0.15, 0.7 - d / 30));
+          break;
+        }
+        case 'fire': this.effects.burst(new Vector3(e.pos.x, 0.4, e.pos.y), 0xff9a30, 14, 4); this.waves.ring(e.pos.x, e.pos.y, FIRE_LURE, 0xff8a40, 0.9); break;
         case 'scream': this.waves.ring(e.pos.x, e.pos.y, 16, 0xff5a4a, 1.1); this.waves.ring(e.pos.x, e.pos.y, 9, 0xffb0a0, 0.7); break;
         case 'cough':
           if (e.who === null) { this.coughT = 0.55; this.waves.ring(e.pos.x, e.pos.y, COUGH_NOISE, 0x566a48, 0.6); }
@@ -842,7 +854,7 @@ export class GameView {
           this.lastSwing = this.time;
           const clip = s.arsenal.swing % 2 ? 'SwingUpper' : 'Swing2Upper';
           this.player.setUpper(clip, { restart: true, timeScale: Math.max(1, (clip === 'SwingUpper' ? 0.433 : 0.533) / MELEE[e.weapon].interval) });
-          if (e.hits > 0) this.shake(e.weapon === 'bat' ? 0.18 : 0.12);
+          if (e.hits > 0) this.shake(e.weapon === 'sledge' ? 0.3 : e.weapon === 'bat' || e.weapon === 'axe' ? 0.18 : e.weapon === 'chainsaw' ? 0.06 : 0.12);
           break;
         }
         default: break;
@@ -1080,9 +1092,29 @@ export class GameView {
     this.bottle.visible = !!tb;
     if (tb) {
       const k = Math.min(1, tb.t / tb.dur);
+      (this.bottle.material as MeshLambertMaterial).emissive.setHex(tb.kind === 'grenade' ? 0x4a5a18 : tb.kind === 'molotov' ? 0xff7a20 : 0x3a6a48);
+      this.bottle.scale.setScalar(tb.kind === 'grenade' ? 1.5 : 2.2);
       this.bottle.position.set(tb.from.x + (tb.to.x - tb.from.x) * k, 1.5 + Math.sin(k * Math.PI) * 2.6 - k * 1.2, tb.from.y + (tb.to.y - tb.from.y) * k);
       this.bottle.rotation.set(this.time * 14, 0, this.time * 9);
     }
+    // molotov fires: one group per fire, flickering, shrinking as it burns down, each a real light while it burns
+    while (this.fireGroups.length < s.fires.length) { const g = fireMesh(FIRE_RADIUS); this.scene.add(g); this.fireGroups.push(g); }
+    if (this.fireLights.length || s.fires.length) {
+      this.lightSources = this.lightSources.filter((l) => !this.fireLights.includes(l));
+      this.fireLights = s.fires.map((f) => ({ pos: new Vector3(f.pos.x, 1.4, f.pos.y), color: 0xff7a24, kind: 'fire' as const, broken: false }));
+      this.lightSources.push(...this.fireLights);
+    }
+    this.fireGroups.forEach((g, i) => {
+      const f = s.fires[i];
+      g.visible = !!f;
+      if (!f) return;
+      g.position.set(f.pos.x, 0, f.pos.y);
+      const life = Math.min(1, f.t / 1.5), k = (0.8 + Math.sin(this.time * 19 + i) * 0.1 + Math.sin(this.time * 6.1 + i * 2) * 0.1) * life;
+      g.children.forEach((c, j) => {
+        if (c.name === 'pool') c.scale.setScalar(Math.max(0.05, k));
+        else { const h = (1.1 + Math.sin(this.time * 13 + j * 1.7) * 0.35 + Math.sin(this.time * 31 + j) * 0.15) * life; c.scale.set(Math.max(0.05, life), Math.max(0.05, h), Math.max(0.05, life)); }
+      });
+    });
     for (const it of this.taskItems) {
       const t = s.tasks.find((x) => x.id === it.task);
       const done = !!t?.done;
@@ -1431,13 +1463,14 @@ export class GameView {
     this.carryKey = key;
     const p = this.player;
     // the back: up to two long things, crossed; their grips low on the back, barrels up past a shoulder
-    const back = spare.filter((w) => w === 'rifle' || w === 'shotgun' || w === 'bat');
+    const LONG = ['rifle', 'hunting', 'shotgun', 'smg', 'crossbow', 'sledge', 'axe', 'bat', 'chainsaw'] as const;
+    const back = LONG.filter((w) => spare.includes(w));
     for (let k = 0; k < 2; k++) {
       const w = back[k];
       if (!w) { p.wear('chest', null, undefined, `back${k}`); continue; }
       const m = weaponMesh(w);
       // slung, barrels up past each shoulder (a gun runs along x, a bat along y)
-      if (w === 'bat') m.rotation.set(0, 0, k ? 0.4 : -0.4); else m.rotation.set(0, 0, k ? 1.95 : 1.2);
+      if (!isGun(w)) m.rotation.set(0, 0, k ? 0.4 : -0.4); else m.rotation.set(0, 0, k ? 1.95 : 1.2);
       m.scale.setScalar(0.85);
       p.wear('chest', m, new Vector3(k ? 0.08 : -0.08, -0.12, -0.28), `back${k}`);
     }

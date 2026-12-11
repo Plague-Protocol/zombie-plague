@@ -494,6 +494,89 @@ function weapon(name, m, extras) {
   weapon('machete', m, { finish: 0x1d1d1f });
 }
 
+{ // smg: a compact submachine gun, a straight magazine ahead of the grip, a wire stock (finish: grip and handguard)
+  const m = new Model();
+  m.profile(rounded([[0.42, 0.19], [0.42, 0.04], [-0.12, 0.04], [-0.13, 0.17], [-0.08, 0.2]], [0.01, 0.01, 0.01, 0.02, 0.01]), 0.07, BLUED, { bevel: 0.008 }); // receiver
+  m.box(0.22, 0.16, 0.036, 0.1, 0.03, 0.004, 0x0d0e10); // ejection port
+  m.box(0.08, 0.21, 0, 0.06, 0.025, 0.03, 0x15171a); // rear sight
+  m.box(0.38, 0.215, 0, 0.02, 0.04, 0.018, 0x15171a); // front sight
+  m.profile(rounded([[0.6, 0.16], [0.6, 0.06], [0.3, 0.05], [0.3, 0.17]], 0.015), 0.082, PAINT(1), { bevel: 0.012 }); // handguard
+  m.cyl(0.7, 0.12, 0, 0.022, 0.022, 0.22, 'x', BLUED, 10); // barrel
+  m.cyl(0.82, 0.12, 0, 0.03, 0.03, 0.05, 'x', 0x15171a, 10); // muzzle
+  m.profile([[0.27, 0.04], [0.33, 0.04], [0.31, -0.3], [0.25, -0.3]], 0.052, 0x2a2b2e, { bevel: 0.006 }); // magazine
+  m.profile(rounded([[0.06, 0.03], [0.04, -0.02], [-0.02, -0.03], [-0.04, 0.03]], 0.01), 0.03, BLUED, { holes: [[[0.035, 0.02], [0.025, -0.005], [-0.012, -0.012], [-0.025, 0.02]]] }); // trigger guard
+  m.profile(rounded([[0.0, 0.04], [0.02, 0.03], [-0.04, -0.18], [-0.11, -0.18], [-0.08, 0.04]], [0, 0.01, 0.015, 0.02, 0]), 0.062, PAINT(0.92), { bevel: 0.012 }); // grip
+  for (const y of [0.15, 0.06]) m.cyl(-0.32, y, 0, 0.012, 0.012, 0.4, 'x', STEEL, 6); // wire stock
+  m.box(-0.52, 0.09, 0, 0.03, 0.17, 0.05, 0x15171a); // butt plate
+  weapon('smg', m, { muzzle: [0.86, 0.12, 0], finish: POLY });
+}
+
+{ // hunting rifle: a bolt action, long walnut stock, a scope (finish: the stock)
+  const m = new Model();
+  m.cyl(0.12, 0.17, 0, 0.036, 0.036, 0.42, 'x', BLUED, 12); // receiver
+  m.cyl(0.82, 0.17, 0, 0.026, 0.02, 1.0, 'x', BLUED, 10); // barrel
+  m.cyl(0.08, 0.27, 0, 0.03, 0.03, 0.36, 'x', 0x15171a, 12); // scope tube
+  m.cyl(0.3, 0.27, 0, 0.042, 0.04, 0.12, 'x', 0x15171a, 12); // objective bell
+  m.cyl(-0.12, 0.27, 0, 0.036, 0.036, 0.07, 'x', 0x15171a, 12); // eyepiece
+  m.cyl(0.36, 0.27, 0, 0.034, 0.034, 0.005, 'x', 0x3a6a8a, 12); // lens
+  for (const x of [0.0, 0.18]) m.box(x, 0.22, 0, 0.03, 0.05, 0.03, 0x15171a); // rings
+  m.cyl(-0.05, 0.17, 0.07, 0.012, 0.012, 0.1, 'z', STEEL_HI, 8); // bolt handle
+  m.cyl(-0.05, 0.17, 0.12, 0.02, 0.02, 0.02, 'z', STEEL_HI, 8); // bolt knob
+  m.profile(rounded([[0.75, 0.15], [0.75, 0.11], [0.3, 0.07], [0.1, 0.05], [0.04, -0.02], [-0.05, -0.04], [-0.14, 0.06], [-0.24, 0.07], [-0.74, -0.05], [-0.76, 0.17], [-0.3, 0.17], [-0.1, 0.15]],
+    [0, 0.01, 0.02, 0.02, 0.03, 0.03, 0.03, 0.04, 0.02, 0.02, 0.04, 0.02]), 0.072, PAINT(1), { bevel: 0.016 }); // stock
+  m.profile(rounded([[0.06, 0.06], [0.04, 0.01], [-0.02, 0.0], [-0.04, 0.06]], 0.008), 0.028, BLUED, { holes: [[[0.035, 0.05], [0.025, 0.025], [-0.012, 0.02], [-0.025, 0.05]]] }); // trigger guard
+  m.box(-0.77, 0.06, 0, 0.03, 0.24, 0.074, 0x111111, rz(0.06)); // recoil pad
+  weapon('hunting', m, { muzzle: [1.33, 0.17, 0], finish: 0x6a3d1f });
+}
+
+{ // crossbow: a stock and rail, limbs across the front, a string drawn back to the latch (finish: stock)
+  const m = new Model();
+  m.profile(rounded([[0.6, 0.16], [0.6, 0.11], [0.0, 0.1], [-0.05, 0.0], [-0.12, -0.12], [-0.2, -0.1], [-0.16, 0.06], [-0.5, 0.04], [-0.54, 0.18], [-0.1, 0.18]],
+    [0, 0.01, 0.02, 0.02, 0.02, 0.02, 0.03, 0.02, 0.02, 0.03]), 0.07, PAINT(1), { bevel: 0.014 }); // stock and grip
+  m.box(0.3, 0.18, 0, 0.66, 0.025, 0.035, 0x2a2b2e); // rail
+  m.box(0.64, 0.16, 0, 0.06, 0.08, 0.1, 0x2a2b2e); // riser at the front
+  for (const sd of [-1, 1]) {
+    m.box(0.6, 0.16, sd * 0.2, 0.05, 0.04, 0.34, 0x1d1e20, { x: 0, y: sd * 0.35, z: 0, order: 'XYZ', isEuler: true }); // limb, swept back
+    m.cyl(0.5, 0.18, sd * 0.38, 0.025, 0.025, 0.03, 'y', STEEL_HI, 10); // cam
+    m.box(0.27, 0.19, sd * 0.19, 0.46, 0.006, 0.006, 0xd8d2c4, { x: 0, y: sd * -0.66, z: 0, order: 'XYZ', isEuler: true }); // string
+  }
+  m.box(0.3, 0.21, 0, 0.5, 0.012, 0.012, 0x8a8f96); // bolt on the rail
+  m.box(0.56, 0.21, 0, 0.05, 0.02, 0.02, 0xb8bcc2); // broadhead
+  m.box(0.08, 0.215, 0, 0.06, 0.012, 0.04, 0xc0392b); // fletching
+  m.cyl(0.15, 0.27, 0, 0.022, 0.022, 0.18, 'x', 0x15171a, 10); // sight
+  weapon('crossbow', m, { muzzle: [0.6, 0.21, 0], finish: 0x3a3c33 });
+}
+
+{ // fire axe: a red head with a spike on the back, a long wooden haft (finish: the head)
+  const m = new Model();
+  m.cyl(0, 0.5, 0, 0.036, 0.034, 1.24, 'y', 0xb38552, 10); // haft
+  for (let i = 0; i < 5; i++) m.cyl(0, -0.08 + i * 0.03, 0, 0.04, 0.04, 0.016, 'y', 0x23211f, 10); // grip
+  m.profile(rounded([[0.03, 0.98], [0.2, 0.92], [0.25, 0.98], [0.27, 1.12], [0.25, 1.22], [0.2, 1.24], [0.03, 1.12], [-0.06, 1.12], [-0.2, 1.06], [-0.06, 1.0]],
+    [0, 0.01, 0.02, 0.02, 0.02, 0.01, 0, 0.01, 0.01, 0.01]), 0.05, PAINT(1), { bevel: 0.01 }); // head and spike
+  m.profile([[0.22, 0.95], [0.27, 0.98], [0.29, 1.12], [0.27, 1.21], [0.22, 1.22]], 0.03, 0xd9dde2); // ground edge
+  weapon('axe', m, { finish: 0xb3261e });
+}
+
+{ // sledgehammer: a heavy steel block on a long haft (finish: the haft)
+  const m = new Model();
+  m.cyl(0, 0.52, 0, 0.034, 0.03, 1.3, 'y', PAINT(1), 10); // haft
+  for (let i = 0; i < 6; i++) m.cyl(0, -0.1 + i * 0.03, 0, 0.038, 0.038, 0.016, 'y', 0x23211f, 10); // grip
+  m.profile(rounded([[-0.2, 1.08], [0.2, 1.08], [0.2, 1.28], [-0.2, 1.28]], 0.02), 0.15, 0x4a4f56, { bevel: 0.02 }); // head
+  for (const x of [-0.2, 0.2]) m.box(x, 1.18, 0, 0.012, 0.18, 0.13, 0x6d737b); // struck faces
+  weapon('sledge', m, { finish: 0xc9a66b });
+}
+
+{ // chainsaw: an orange body with a pull handle, a long bar with the chain round it (finish: the body)
+  const m = new Model();
+  m.profile(rounded([[-0.08, -0.12], [0.1, -0.12], [0.12, 0.16], [0.08, 0.2], [-0.08, 0.2], [-0.1, 0.0]], 0.03), 0.16, PAINT(1), { bevel: 0.02 }); // body
+  m.box(0, 0.05, 0.085, 0.14, 0.18, 0.01, 0x1d1e20); // side cover
+  m.profile(rounded([[-0.14, -0.04], [-0.1, -0.2], [0.12, -0.2], [0.14, -0.05], [0.12, -0.16], [-0.08, -0.16], [-0.11, -0.04]], 0.02), 0.04, 0x1d1e20); // rear handle
+  m.cyl(0.0, 0.22, 0, 0.02, 0.02, 0.2, 'z', 0x1d1e20, 8); // top handle
+  m.profile(rounded([[-0.03, 0.2], [0.03, 0.2], [0.035, 0.95], [0.0, 1.0], [-0.035, 0.95]], [0, 0, 0.02, 0.03, 0.02]), 0.02, 0xb9bec5); // bar
+  m.profile(rounded([[-0.045, 0.2], [0.045, 0.2], [0.05, 0.96], [0.0, 1.02], [-0.05, 0.96]], [0, 0, 0.02, 0.04, 0.02]), 0.012, 0x2a2b2e); // chain
+  weapon('chainsaw', m, { finish: 0xe07a1f });
+}
+
 // ---------------------------------------------------------------- write
 
 const scene = new Scene();

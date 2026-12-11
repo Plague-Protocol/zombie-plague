@@ -1,4 +1,4 @@
-import { atWork, clearLeft, currentTask, escortGroup, finalChapter, infection, interactionFor, isGun, latchedOn, playerVehicle, requiredDone, roomProgress, taskTarget, type GameState } from '../../../core/state';
+import { atWork, clearLeft, currentTask, escortGroup, finalChapter, infection, interactionFor, isGun, latchedOn, playerVehicle, requiredDone, roomProgress, taskTarget, throwCount, throwKind, type GameState } from '../../../core/state';
 import { ending, exitLabel, objectiveFor, shortName, verbFor } from '../../../core/story';
 import { chapterCount, cityDef } from '../../../core/content';
 import { ANTIVIRAL_KEEP, GEAR, PLAYER_HEALTH, VEHICLES, WEAPON_NAMES } from '../../../core/config';
@@ -109,6 +109,8 @@ export class Hud {
   private fireBtn = $('btn-fire');
   private throwBtn = $('btn-throw');
   private bottles = $('bottles');
+  private throwLabel = $('throw-kind');
+  private throwKindBtn = $('btn-throw-kind');
   private reloadBtn = $('btn-reload');
   private clockLabel = document.querySelector('#clock small') as HTMLElement;
   private gear = $('gear');
@@ -321,9 +323,15 @@ export class Hud {
       this.lightBtn.classList.toggle('off', !s.light);
       this.lightState.textContent = s.light ? 'ON' : 'OFF';
     }
-    const throwable = !car && s.arsenal.bottles > 0;
-    this.throwBtn.style.display = throwable ? 'flex' : 'none';
-    if (throwable) this.bottles.textContent = String(s.arsenal.bottles);
+    const tk = car ? null : throwKind(s.arsenal);
+    this.throwBtn.style.display = tk ? 'flex' : 'none';
+    if (tk) {
+      const n = String(throwCount(s.arsenal, tk)), label = tk === 'grenade' ? 'GRENADE' : tk === 'molotov' ? 'FIRE' : 'THROW';
+      if (this.bottles.textContent !== n) this.bottles.textContent = n;
+      if (this.throwLabel.textContent !== label) { this.throwLabel.textContent = label; this.throwBtn.className = `pad ${tk}`; }
+    }
+    const kinds = tk ? (['bottle', 'grenade', 'molotov'] as const).filter((k) => throwCount(s.arsenal, k) > 0).length : 0;
+    this.throwKindBtn.style.display = kinds > 1 ? 'flex' : 'none';
 
     // weapon and contextual Use button
     const a = s.arsenal;
