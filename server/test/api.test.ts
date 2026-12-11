@@ -1,4 +1,5 @@
 import { scoreRun } from '../src/score.ts';
+import { nameFor } from '../../core/names.ts';
 import type { Board } from '../src/boards.ts';
 import { describe, expect, it } from 'vitest';
 import { gunzipSync } from 'node:zlib';
@@ -251,9 +252,10 @@ describe('the leaderboard', () => {
     await rec(s, b.id, n(0), 2500); await rec(s, b.id, n(1), 100, { outcome: 'lost' });
     await rec(s, b.id, n(8), 9999); // outside the week
     const week = (await s.app.inject({ method: 'GET', url: '/leaderboard?board=week' })).json() as Board;
-    expect(week.rows.map((r) => [r.name.slice(0, 4), r.value])).toEqual([['0xaa', 4000], ['0xbb', 2600]]);
+    const A = nameFor('0x' + 'a'.repeat(40)), B = nameFor('0x' + 'b'.repeat(40));
+    expect(week.rows.map((r) => [r.name, r.value])).toEqual([[A, 4000], [B, 2600]]);
     const streak = (await s.app.inject({ method: 'GET', url: '/leaderboard?board=streak' })).json() as Board;
-    expect(streak.rows.map((r) => [r.name.slice(0, 4), r.value])).toEqual([['0xaa', 3], ['0xbb', 1]]);
+    expect(streak.rows.map((r) => [r.name, r.value])).toEqual([[A, 3], [B, 1]]);
   });
 
   it('rooms: escapes over the last month, three rounds to be listed', async () => {
@@ -285,11 +287,11 @@ describe('the leaderboard', () => {
     await s.store.addRoundSeats([{ accountId: b.id, code: 'ABCDE', status: 'escaped', kills: 2, escaped: true }]);
     await rec(s, a.id, 7, 1200); await rec(s, a.id, 8, 800); await rec(s, b.id, 7, 600); await rec(s, b.id, 8, 5000, { replayOk: false });
     expect((await s.app.inject({ method: 'GET', url: '/stats' })).json()).toEqual({
-      players: 2, escapes: 1, online: 0, top: [{ name: 'Ada', score: 1200 }, { name: '0xbbbb…bbbb', score: 600 }],
+      players: 2, escapes: 1, online: 0, top: [{ name: 'Ada', score: 1200 }, { name: nameFor('0x' + 'b'.repeat(40)), score: 600 }],
     });
     // the All time board is the same list, in full
     const all = (await s.app.inject({ method: 'GET', url: '/leaderboard?board=all' })).json() as Board;
-    expect(all.rows.map((r) => [r.name, r.value])).toEqual([['Ada', 1200], ['0xbbbb…bbbb', 600]]);
+    expect(all.rows.map((r) => [r.name, r.value])).toEqual([['Ada', 1200], [nameFor('0x' + 'b'.repeat(40)), 600]]);
   });
 
   it('who is about: a heartbeat counts toward online now, and the boards mark players online or active today (nothing finer)', async () => {

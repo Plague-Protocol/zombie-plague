@@ -30,6 +30,12 @@ const schema = z.object({
   /** ZP per whole token (1 USDm = 1,000 ZP). */
   TOPUP_RATE: z.coerce.number().int().min(1).default(1000),
   TOPUP_SYMBOL: z.string().default('USDm'),
+  /** More stablecoins the armoury takes, at the same rate and to the same treasury: "SYMBOL:address:decimals,..." (e.g. USDT, which MiniPay asks for). */
+  TOPUP_EXTRA: z.string().default('').transform((v, ctx) => v.split(',').map((x) => x.trim()).filter(Boolean).map((x) => {
+    const [symbol, token, dec] = x.split(':');
+    if (!symbol || !/^[A-Za-z0-9]{1,8}$/.test(symbol) || !token || !/^0x[0-9a-fA-F]{40}$/.test(token) || !/^\d{1,2}$/.test(dec ?? '')) ctx.addIssue({ code: 'custom', message: `TOPUP_EXTRA: "${x}" is not SYMBOL:address:decimals` });
+    return { symbol: symbol ?? '', token: token ?? '', decimals: Number(dec) };
+  })),
   // Identity checks with Didit (kyc.ts): off unless the API key, the webhook secret and the workflow are all set.
   DIDIT_API_KEY: z.string().optional().transform((v) => v || undefined),
   DIDIT_WEBHOOK_SECRET: z.string().optional().transform((v) => v || undefined),

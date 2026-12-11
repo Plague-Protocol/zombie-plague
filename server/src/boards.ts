@@ -5,6 +5,7 @@
 //   rooms   the last 30 days of rooms: escapes, then escape rate, then kills (three rounds to be listed)
 //   all     every player's best score ever (the home page's numbers open this one)
 // Each row says whether the player is online now or was about today (presence.ts), and nothing finer.
+import { displayName } from '../../core/names.ts';
 import { nightOf } from './content.ts';
 import { SCORE, titleFor } from './score.ts';
 import type { BestRun, RoomRow, Store } from './store.ts';
@@ -30,7 +31,7 @@ export interface Board {
 }
 
 const DAY = 864e5;
-const shown = (r: { name: string | null; address: string }) => r.name ?? `${r.address.slice(0, 6)}…${r.address.slice(-4)}`;
+const shown = (r: { name: string | null; address: string }) => displayName(r);
 const nightsBack = (today: Date, n: number) => Array.from({ length: n }, (_, k) => nightOf(new Date(today.getTime() - k * DAY)));
 const acc = (st: BestRun['stats']) => (st && st.shots > 0 ? Math.round((100 * st.hits) / st.shots) : 0);
 

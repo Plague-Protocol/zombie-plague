@@ -6,8 +6,8 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** Files that do not change how a night plays (rooms' wire format and views, this file). */
-const NOT_RULES = new Set(['view.ts', 'codec.ts', 'protocol.ts']);
+/** Files that do not change how a night plays (rooms' wire format and views, players' generated names). */
+const NOT_RULES = new Set(['view.ts', 'codec.ts', 'protocol.ts', 'names.ts']);
 
 /** The rules' fingerprint, from the core folder's source (12 hex digits). */
 export function rulesId(coreDir: string): string {

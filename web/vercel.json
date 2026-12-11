@@ -57,7 +57,7 @@
   ],
   "rewrites": [
     {
-      "source": "/(play|armoury|ranks|profile|how-to-play|admin)",
+      "source": "/(play|armoury|ranks|profile|how-to-play|about|privacy|terms|admin)",
       "destination": "/index.html"
     }
   ]

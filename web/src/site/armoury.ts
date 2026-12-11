@@ -8,7 +8,8 @@ import {
 } from '../../../core/armoury';
 import { UPGRADE_LEVELS, WEAPON_NAMES } from '../../../core/config';
 import type { WeaponKind } from '../../../core/types';
-import { armoury, armouryPost, esc, fmt, itemArt, type ArmouryView } from './kit';
+import { armoury, armouryPost, esc, fmt, inMiniPay, itemArt, type ArmouryView } from './kit';
+import { ADD_CASH } from '../net/account';
 import { plain } from '../net/errors';
 
 type Slot = 'ranked' | 'open';
@@ -93,7 +94,7 @@ export function mountArmoury(root: HTMLElement): void {
         ${topupCard()}
       </div>
     </div>
-    ${msg || err ? `<p class="${err ? 'err' : 'muted'}" style="margin:16px 0 0">${esc(err || msg)}</p>` : ''}
+    ${msg || err ? `<p class="${err ? 'err' : 'muted'}" style="margin:16px 0 0">${esc(err || msg)}${err && short && inMiniPay() ? ` <a href="${ADD_CASH}" target="_blank" rel="noopener">Add cash</a>` : ''}</p>` : ''}
 
     <div class="sec" style="margin-top:40px"><div class="kicker">Roster</div><h2 class="ph2">Survivors</h2><p class="sub">Who you play. Each has one perk that grows over three levels; a level brought into a ranked night costs a loadout point.</p>
       <div class="grid roster">${ids.map((id) => {
@@ -148,19 +149,23 @@ export function mountArmoury(root: HTMLElement): void {
       <div class="buy">${actions}</div></div>`;
   }
 
-  /** The stablecoin top-up: packs, paid from the signed-in wallet; a paid transaction is kept until the server has counted it. */
-  /** Small amounts first: a first top-up should cost a few hundred naira. */
+  /** The stablecoin deposit: packs, paid from the signed-in wallet; a paid transaction is kept until the server has counted it. */
+  /** Small amounts first: a first deposit should cost a few hundred naira. */
   const TOPUPS = [0.2, 0.5, 1, 3];
+  /** The last error was the wallet being short: MiniPay's Add cash goes beside it. */
+  let short = false;
   function topupCard(): string {
     const t = v!.topup;
-    if (!t) return '<div class="card" style="margin-top:16px;border-style:dashed"><div class="ph">USDm</div><h3>Top up with USDm <span class="tag">Coming soon</span></h3><p>Buy ZP with USDm on Celo, for players who would rather not wait. Earning by playing stays the main way in.</p></div>';
+    if (!t) return '<div class="card" style="margin-top:16px;border-style:dashed"><div class="ph">Stablecoins</div><h3>Deposit <span class="tag">Coming soon</span></h3><p>Buy ZP with a stablecoin (USDT, USDC or USDm), for players who would rather not wait. Earning by playing stays the main way in.</p></div>';
     const wallet = !!(window as unknown as { ethereum?: unknown }).ethereum;
     const owed = pendingTx();
-    return `<div class="card" style="margin-top:16px"><div class="ph">${esc(t.symbol)} on Celo</div><h3>Top up</h3>
-      ${t.firstBonus || t.deal ? `<p>${t.firstBonus ? '<span class="tag g">First top-up: double ZP</span> ' : ''}${t.deal ? `<span class="tag g">⚡ ${esc(t.deal.title)}: +${t.deal.bonus}% ZP until ${new Date(t.deal.endsAt).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : ''}</p>` : ''}
-      <p>${fmt(t.rate)} ZP for each ${esc(t.symbol)}, sent from the wallet you signed in with. The server checks the payment on the chain before it adds the ZP. ZP is for the armoury and ZP rooms: it cannot be turned back into ${esc(t.symbol)}.</p>
+    const names = (t.tokens ?? [t]).map((x) => x.symbol), dollars = names.length > 1;
+    const label = (n: number) => (dollars ? `$${n}` : `${n} ${esc(t.symbol)}`);
+    return `<div class="card" style="margin-top:16px"><div class="ph">${esc(names.join(' · '))} on Celo</div><h3>Deposit</h3>
+      ${t.firstBonus || t.deal ? `<p>${t.firstBonus ? '<span class="tag g">First deposit: double ZP</span> ' : ''}${t.deal ? `<span class="tag g">⚡ ${esc(t.deal.title)}: +${t.deal.bonus}% ZP until ${new Date(t.deal.endsAt).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : ''}</p>` : ''}
+      <p>${fmt(t.rate)} ZP for each ${dollars ? `dollar, paid in ${esc(names.join(', ').replace(/, ([^,]*)$/, ' or $1'))} (whichever your wallet holds)` : esc(t.symbol)}, sent from the wallet you signed in with, plus a network fee of under $0.01. The server checks the payment on the chain before it adds the ZP. ZP is for the armoury and ZP rooms: it cannot be withdrawn.</p>
       ${owed ? `<p class="err" style="margin-top:10px">A payment is waiting to be counted.</p><div class="buy"><button class="btn sm" type="button" data-a="topup-retry"${busy ? ' disabled' : ''}>Count my payment</button></div>` : ''}
-      <div class="buy">${TOPUPS.map((n) => `<button class="btn ghost sm" type="button" data-a="topup:${n}"${!wallet || busy || owed ? ' disabled' : ''}>${n} ${esc(t.symbol)} &rarr; ${fmt(Math.floor(n * t.rate) * (t.firstBonus ? 2 : 1) + Math.floor((Math.floor(n * t.rate) * (t.deal?.bonus ?? 0)) / 100))} ZP</button>`).join('')}</div>
+      <div class="buy">${TOPUPS.map((n) => `<button class="btn ghost sm" type="button" data-a="topup:${n}"${!wallet || busy || owed ? ' disabled' : ''}>${label(n)} &rarr; ${fmt(Math.floor(n * t.rate) * (t.firstBonus ? 2 : 1) + Math.floor((Math.floor(n * t.rate) * (t.deal?.bonus ?? 0)) / 100))} ZP</button>`).join('')}</div>
       ${wallet ? '' : '<p class="muted" style="font-size:14px;margin-top:8px">Paying needs a wallet in the browser: open the game in MiniPay or a wallet app.</p>'}</div>`;
   }
   const PENDING = 'zp.topup.pending';
@@ -173,14 +178,20 @@ export function mountArmoury(root: HTMLElement): void {
   }
   async function topup(n: number): Promise<void> {
     const t = v!.topup!;
-    busy = true; err = ''; msg = 'Confirm the payment in your wallet…'; draw();
+    busy = true; err = ''; short = false; msg = 'Checking your wallet…'; draw();
+    let m: typeof import('../net/stake') | null = null;
     try {
-      const m = await import('../net/stake');
-      const tx = await m.payToken({ token: t.token, chainId: t.chainId }, t.treasury, BigInt(Math.round(n * 100)) * 10n ** BigInt(t.decimals) / 100n);
+      m = await import('../net/stake');
+      const pay = await m.pickToken(t.tokens ?? [t], Math.round(n * 100)); // the stablecoin the wallet holds enough of
+      msg = 'Confirm the payment in your wallet…'; draw();
+      const tx = await m.payToken({ token: pay.token, chainId: t.chainId, decimals: pay.decimals, symbol: pay.symbol }, t.treasury, BigInt(Math.round(n * 100)) * 10n ** BigInt(pay.decimals) / 100n);
       try { localStorage.setItem(PENDING, tx); } catch { /* counted now or never shown */ }
       msg = 'Paid. Counting it…'; draw();
       await count(tx);
-    } catch (e) { err = plain(e, 'The payment did not go through. Nothing was spent.'); msg = ''; }
+    } catch (e) {
+      short = !!m && e instanceof m.ShortOfFunds;
+      err = short ? (e as Error).message : plain(e, 'The payment did not go through. Nothing was spent.'); msg = '';
+    }
     busy = false; draw();
   }
 

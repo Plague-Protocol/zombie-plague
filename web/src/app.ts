@@ -8,6 +8,7 @@ import { refreshOffline, registerOffline } from './net/offline';
 import { isMuted, onMute, setMuted } from './seams/mute';
 import { drawPromos, startPromos } from './site/promos';
 import { admin, armouryPage, home, how, notFound, play, profile, ranks, type Ctx, type Page } from './site/pages';
+import { about, OPERATOR, privacy, SUPPORT, terms } from './site/legal';
 
 // A page opened just before a deploy asks for chunks the new deploy no longer has: load the new version, once.
 const reloadOnce = (): boolean => {
@@ -54,7 +55,7 @@ else {
 // Play offline: the service worker (idle until the game is saved), and a saved copy kept up to date while online
 registerOffline();
 setTimeout(() => void refreshOffline(), 15000);
-const ROUTES: Record<string, Page> = { '/': home, '/play': play, '/armoury': armouryPage, '/ranks': ranks, '/profile': profile, '/how-to-play': how, '/admin': admin };
+const ROUTES: Record<string, Page> = { '/': home, '/play': play, '/armoury': armouryPage, '/ranks': ranks, '/profile': profile, '/how-to-play': how, '/about': about, '/privacy': privacy, '/terms': terms, '/admin': admin };
 const NAV: Array<[string, string, string]> = [['/', 'Home', ICON.home], ['/play', 'Play', ICON.play], ['/armoury', 'Armoury', ICON.shieldGun], ['/ranks', 'Ranks', ICON.trophy], ['/profile', 'Profile', ICON.user], ['/how-to-play', 'How to play', ICON.book]];
 const app = document.getElementById('app')!;
 let adminOk = false;
@@ -103,8 +104,8 @@ function shell(): string {
       <p>A survival horror night in your browser. Bitten in Port Halden: get to the last helicopter before you turn.</p></div>
     <div><h4>Play</h4><a href="/play">Play solo</a><a href="/play">Rooms</a><a href="/armoury">Armoury</a></div>
     <div><h4>Learn</h4><a href="/how-to-play">How to play</a><a href="/ranks">Leaderboards</a><a href="/profile">Profile</a></div>
-    <div><h4>More</h4><a href="https://deduce.zplague.xyz" target="_blank" rel="noopener">Deduce</a><a href="mailto:support@zplague.xyz">Support</a></div>
-  </div></footer>
+    <div><h4>More</h4><a href="/about">About</a><a href="https://deduce.zplague.xyz" target="_blank" rel="noopener">Deduce</a><a href="mailto:${SUPPORT}">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
+  </div><div class="wrap foot-note">Operated by ${OPERATOR}. Not affiliated with Opera or MiniPay.</div></footer>
   <nav class="tabs" style="--n:${tabs.length}" aria-label="Pages">${tabs.map(([p, label, icon]) => `<a href="${p}" class="${[at === p ? 'on' : '', p === '/admin' ? 'admin' : ''].join(' ').trim()}">${icon}${label}</a>`).join('')}</nav>`;
 }
 

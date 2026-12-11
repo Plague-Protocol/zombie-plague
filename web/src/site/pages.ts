@@ -2,7 +2,7 @@
 // Buttons that start the game carry data-play (app.ts wires them, and keeps them disabled until the city has loaded).
 import { forgetOffline, isSaved, offlineSupported, saveOffline, toDownload } from '../net/offline';
 import {
-  account, api, board, BOARD_NAMES, seenDot, detail, esc, fmt, ICON, ITEM_NAMES, itemArt, ago, setName, short, shown, signInThen, unitOf,
+  account, api, board, BOARD_NAMES, inMiniPay, seenDot, detail, esc, fmt, ICON, ITEM_NAMES, itemArt, ago, setName, short, shown, signInThen, unitOf,
   type Board, type Kind, type Me,
 } from './kit';
 
@@ -322,7 +322,7 @@ export const profile: Page = {
       <div>
         <div class="pcard">
           <div class="pname" data-k="pname"><h2>${esc(shown(me))}</h2>${me.name ? `<button class="iconbtn" type="button" data-k="rename" aria-label="Change your name" title="Change your name">${ICON.edit}</button>` : ''}</div>
-          <div class="addr"><span>${esc(short(me.address))}</span><button class="iconbtn sm" type="button" data-k="copy" aria-label="Copy address" title="Copy address">${ICON.copy}</button></div>
+          ${inMiniPay() ? '' : `<div class="addr"><span>${esc(short(me.address))}</span><button class="iconbtn sm" type="button" data-k="copy" aria-label="Copy address" title="Copy address">${ICON.copy}</button></div>`}
           <div class="muted" data-k="since" style="font-size:13px;margin-top:4px">&nbsp;</div>
           <form data-k="name"${me.name ? ' hidden' : ''}><input name="name" maxlength="20" placeholder="Pick a name others see" value="${esc(me.name ?? '')}" aria-label="Name" autocomplete="off" /><button class="btn sm" type="submit">Save</button>${me.name ? '<button class="btn ghost sm" type="button" data-k="cancel">Cancel</button>' : ''}</form>
           <div class="err" data-k="nameerr" style="font-size:14px;min-height:1.2em;margin-top:4px"></div>
@@ -428,10 +428,10 @@ export const how: Page = {
     </div>
     <div class="sec faq"><div class="kicker">Questions</div><h2 class="ph2">Before you ask</h2>
       <details><summary>Do I need a wallet?</summary><p>No. Sign in with Google or a passkey, and a wallet is made for you. MiniPay and other wallet browsers can sign in with the wallet they already have.</p></details>
-      <details><summary>Is it free?</summary><p>Yes. Guests get about three minutes before the game asks for a (free) sign-in. Scrap (what you find and spend during a night) and ZP (what you bank between nights) are game currencies: neither is money and neither can be withdrawn. Crypto staked rooms, when they open, are the only part that uses real money, and they are optional.</p></details>
+      <details><summary>Is it free?</summary><p>Yes. Guests get about three minutes before the game asks for a (free) sign-in (in MiniPay you just play). Scrap (what you find and spend during a night) and ZP (what you bank between nights) are game currencies: neither is money and neither can be withdrawn. Stablecoin staked rooms, when they open, are the only part that uses real money, and they are optional.</p></details>
       <details><summary>Why do I have to turn my phone?</summary><p>The streets need the width, and the controls need both thumbs. The site itself works upright; only the game asks you to turn.</p></details>
       <details><summary>How do I get full screen on iPhone?</summary><p>Safari will not let a web page hide its bars. Tap Share, then Add to Home Screen, and play from the new icon: it opens full screen.</p></details>
-      <details><summary>What is the Armoury?</summary><p>Where you spend the ZP your nights and rounds bank: weapons, gear and supplies you keep, upgrades, and survivors with perks. You choose a loadout for ranked nights (everyone gets the same 8 points, so it is choice, not power) and one for random cities. Rooms use your ranked loadout. You can borrow kit for a night, and top up with USDm where it is open. ZP stays in the game: it is never paid out.</p></details>
+      <details><summary>What is the Armoury?</summary><p>Where you spend the ZP your nights and rounds bank: weapons, gear and supplies you keep, upgrades, and survivors with perks. You choose a loadout for ranked nights (everyone gets the same 8 points, so it is choice, not power) and one for random cities. Rooms use your ranked loadout. You can borrow kit for a night, and deposit a stablecoin (USDT, USDC or USDm) where it is open. ZP stays in the game: it is never paid out.</p></details>
       <details><summary>Can someone fake a score?</summary><p>Every run is sent as the inputs that made it, and the server plays it again before it counts. A run that does not replay to the same result is not on the board.</p></details>
       <details><summary>Where is my progress kept?</summary><p>Signed in, on the server: your runs, your standing and your last self. As a guest, only on this device.</p></details>
     </div>

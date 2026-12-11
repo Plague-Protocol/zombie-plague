@@ -17,7 +17,7 @@ import { Actor, loadSkin, type SkinName } from '../render/characters';
 import { makeDecoder } from '../../../core/codec';
 import { ROOM_DT, type ClientMsg, type Eligibility, type OpenRoom, type SeatInfo, type ServerMsg } from '../../../core/protocol';
 import { ROOM_PLAYERS_MAX, ROOM_TASKS, ZOMBIE_HEALTH } from '../../../core/config';
-import { account, signIn, signInSocial, socialAvailable, type Account } from './account';
+import { account, ADD_CASH, inMiniPay, signIn, signInSocial, socialAvailable, type Account } from './account';
 import { plain } from './errors';
 
 /** What the page lends this module. */
@@ -163,7 +163,7 @@ const ERRORS: Record<string, string> = {
   'not-eligible': 'Staked rooms need an account that is a day old, with three nights that passed their replay check, none failed in the last 7 days, and not already in a staked room.',
   'no-chain': 'The server could not read the chain. Try again.',
   signin: 'Sign in to play with others.',
-  'no-zp': 'Not enough ZP for that stake. Play a night, or top up in the Armoury.',
+  'no-zp': 'Not enough ZP for that stake. Play a night, or deposit in the Armoury.',
   'zp-off': 'ZP rooms are not open on this server yet.',
 };
 /** Why a player may not sit in a staked room yet, and when that clears: said before any money moves. */
@@ -217,6 +217,15 @@ export function openLobby(host: Host, opts: { join?: string; staked?: string; ac
     } catch { elig = null; } // the server's own check still stands when they sit
     draw();
   };
+  /** Money the contract lets this player take back themselves: a stake in a round the server never paid out, a payout held for them. */
+  let mine: Array<{ roomId: string; kind: 'reclaim' | 'claim'; amount: string; opensAt: number; symbol: string }> = [];
+  const checkMine = async () => {
+    if (!me) return;
+    try {
+      const r = await fetch(`${httpUrl(url)}/staked/mine`, { headers: { authorization: `Bearer ${me.token}` } });
+      if (r.ok) { mine = ((await r.json()) as { items: typeof mine }).items; draw(); }
+    } catch { /* shown when the server answers */ }
+  };
   // Is there a staked lobby to show? Only if this build knows the contracts and the server says it can settle them.
   void (async () => {
     try {
@@ -227,15 +236,21 @@ export function openLobby(host: Host, opts: { join?: string; staked?: string; ac
       stacks = j.staked && j.ok ? mine.filter((c) => (j.stacks ?? ['USDm']).includes(c.symbol)) : [];
       if (stakedInvite) pick = Math.max(0, stacks.findIndex((c) => c.symbol === stakedInvite.symbol));
     } catch { stacks = []; }
-    if (stacks.length) { draw(); void checkElig(); }
+    if (stacks.length) { draw(); void checkElig(); void checkMine(); }
   })();
   /** Ask the server for a seat in the on-chain room (it checks the chain and the account; it retries while the chain catches up). */
   const seatIn = (stack: string, id: bigint) => { seating = { stack, id, tries: 0 }; connect(() => send({ t: 'staked', stack, roomId: String(id) })); };
   const cfgOf = (symbol: string | undefined) => stacks.find((c) => c.symbol === symbol) ?? stacks[pick]!;
+  /** The last wallet step failed for want of funds: MiniPay's Add cash goes beside the message. */
+  let short = false;
   /** Run a wallet step, showing what it is waiting for. */
   const chainStep = async (what: string, f: (m: typeof import('./stake'), cfg: import('./stake').StakeConfig) => Promise<void>, symbol?: string) => {
     err = ''; note = what; draw();
-    try { const m = await loadStake(); await f(m, cfgOf(symbol)); } catch (e) { err = plain(e, 'The wallet did not go through. Nothing was spent.'); }
+    short = false;
+    try { const m = await loadStake(); await f(m, cfgOf(symbol)); } catch (e) {
+      short = !!stk && e instanceof stk.ShortOfFunds;
+      err = short ? (e as Error).message : plain(e, 'The wallet did not go through. Nothing was spent.');
+    }
     note = ''; draw();
   };
   const name = () => (localStorage.getItem(KEY_NAME) ?? '').slice(0, 20);
@@ -290,7 +305,7 @@ export function openLobby(host: Host, opts: { join?: string; staked?: string; ac
   let stake: number | null = null, zpHave: number | null = null, zpNote = '';
   /** Which card opened the lobby: its screen shows only that way to play (Back returns to the Play page for another). */
   const mode: 'quick' | 'create' | 'staked' | 'join' = invite || opts.join ? 'join' : opts.act ?? (stakedInvite ? 'staked' : 'quick');
-  /** On Staked rooms: ZP, or the crypto stakes (when the server and this browser can do them). */
+  /** On Staked rooms: ZP, or the stablecoin stakes (when the server and this browser can do them). */
   let tab: 'zp' | 'crypto' = stakedInvite ? 'crypto' : 'zp';
   /** A ZP room joined by its code, waiting for the player to agree to its stake. */
   let joinAsk: Extract<ServerMsg, { t: 'confirm' }> | null = null;
@@ -356,7 +371,9 @@ export function openLobby(host: Host, opts: { join?: string; staked?: string; ac
     const b = el('span', { class: 'mp-bal' });
     if (zpHave !== null) { b.textContent = 'You have '; b.append(el('b', {}, `${zpHave.toLocaleString()} ZP`)); }
     f.append(backTo(), b);
-    c.append(el('div', { class: 'err' }, err), f);
+    const e = el('div', { class: 'err' }, err);
+    if (err && short && inMiniPay()) { const a = el('a', { href: ADD_CASH, target: '_blank', rel: 'noopener' }, 'Add cash'); e.append(' ', a); }
+    c.append(e, f);
   }
   /** The stakes, as chips: free (unless `zpOnly`) and each ZP stake, with how many wait at it; the ones you cannot cover are off. */
   function stakeChips(c: HTMLElement, zpOnly: boolean): void {
@@ -554,12 +571,40 @@ export function openLobby(host: Host, opts: { join?: string; staked?: string; ac
       else draw();
     };
     f.append(leave, el('span', { class: 'mp-bal' }, me?.name ? `Signed in as ${me.name}` : ''));
-    c.append(el('div', { class: 'err' }, err), f);
+    const e = el('div', { class: 'err' }, err);
+    if (err && short && inMiniPay()) { const a = el('a', { href: ADD_CASH, target: '_blank', rel: 'noopener' }, 'Add cash'); e.append(' ', a); }
+    c.append(e, f);
   }
 
-  /** Crypto staked rooms (USDm, USDT): made and joined from the wallet, on the chain. */
+  /** Stablecoin staked rooms (USDm, USDT): made and joined from the wallet, on the chain. */
   function cryptoPanel(c: HTMLElement): void {
     const cur = stacks[pick]!, unit = cur.symbol;
+    const back = mine.filter((x) => stacks.some((s) => s.symbol === x.symbol));
+    if (back.length && stk) {
+      const box = el('div', { class: 'mp-note gold' });
+      box.append(el('div', {}, 'Money waiting for you'));
+      for (const x of back) {
+        const cfg = cfgOf(x.symbol), amount = `${stk.formatAmount(BigInt(x.amount), cfg.decimals)} ${x.symbol}`;
+        const open = x.kind === 'claim' || Date.now() / 1000 >= x.opensAt;
+        const line = el('div', { class: 'mp-row' });
+        line.append(el('span', {}, x.kind === 'claim'
+          ? `Room #${x.roomId}: your ${amount} payout could not be sent at the time. It is held for you.`
+          : open ? `Room #${x.roomId} was never paid out. Take your ${amount} stake back.`
+            : `Room #${x.roomId} has not been paid out yet. If it still is not by ${new Date(x.opensAt * 1000).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}, you can take your ${amount} stake back here.`));
+        if (open) {
+          const b = btn(x.kind === 'claim' ? 'Collect' : 'Take it back', true);
+          b.disabled = note !== '';
+          b.onclick = () => void chainStep('Confirm in your wallet…', async (m, cfg2) => {
+            if (x.kind === 'claim') await m.claimPayout(cfg2, BigInt(x.roomId)); else await m.reclaimStake(cfg2, BigInt(x.roomId));
+            mine = mine.filter((y) => y !== x);
+            setTimeout(() => void checkMine(), 150_000); // the server reads the chain every two minutes
+          }, x.symbol);
+          line.append(b);
+        }
+        box.append(line);
+      }
+      c.append(box);
+    }
     if (stacks.length > 1) { // each token has its own contract, and its own room numbers
       const tok = el('div', { class: 'mp-tabs' });
       stacks.forEach((x, i) => { const b = el('button', i === pick ? { class: 'on' } : {}, x.symbol); b.onclick = () => { pick = i; draw(); }; tok.append(b); });
@@ -592,7 +637,7 @@ export function openLobby(host: Host, opts: { join?: string; staked?: string; ac
     const jr = el('div', { class: 'mp-row' }); jr.append(idIn, jnS);
     if (elig && !elig.ok) c.append(el('div', { class: 'mp-note' }, eligText(elig)));
     c.append(fields, mkS, el('div', { class: 'mp-label' }, 'Or join one by its number'), jr,
-      el('div', { class: 'mp-note gold' }, 'Real money: you can lose your stake. Players who get out split the pot less a 1.5% fee; if nobody gets out, everyone is refunded. The server plays the round, and the whole round is kept so it can be checked.'));
+      el('div', { class: 'mp-note gold' }, 'Real money: you can lose your stake. Each step also costs a network fee of under $0.01. Players who get out split the pot less a 1.5% fee; if nobody gets out, everyone is refunded. The server plays the round, and the whole round is kept so it can be checked.'));
     if (note) c.append(el('div', { class: 'ok' }, note));
   }
   let linkShown: string | null = null;

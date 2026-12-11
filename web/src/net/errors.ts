@@ -12,6 +12,9 @@ const KNOWN: Array<[RegExp, string]> = [
   // the staked-rooms contract's own refusals, by their error selectors (a wallet shows the revert data, not a name)
   [/HostBusy|0xbfe71158/i, 'You already have a staked room waiting for players. Start it or close it first.'],
   [/TooManyRooms|0x664b228b/i, 'Every staked room is in use right now. Try again in a few minutes.'],
+  [/ReclaimNotOpen|0x2bf6e8bd/i, 'Not yet: a stake can be taken back only once the round has gone unpaid for a while.'],
+  [/NothingOwed|0x797dba54/i, 'Nothing is held for you in that room: it may have been collected already.'],
+  [/NotInRoom|0x70d3cfbb/i, 'You have no stake in that room: it may have been taken back already.'],
 ];
 /** A sentence a player can act on, for whatever was thrown. `fallback` when it is only library noise. */
 export function plain(e: unknown, fallback: string): string {

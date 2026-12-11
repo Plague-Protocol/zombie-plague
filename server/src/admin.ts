@@ -6,7 +6,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Auth } from './auth.ts';
 import type { Chain, ChainLog } from './chain.ts';
-import { accounts, type Funds } from './funds.ts';
+import { accounts, moneyOf, type Funds } from './funds.ts';
 import { SALE_SCOPES, type SaleScope } from '../../core/armoury.ts';
 import type { Hub } from './rooms.ts';
 import type { Staked } from './staked.ts';
@@ -120,6 +120,22 @@ export function registerAdmin(app: FastifyInstance, d: AdminDeps): void {
       };
     }));
     return { on: true, syncing, stacks, topups };
+  });
+
+  // Not an admin route: a signed-in player's own money the contract lets them take back themselves (their stake in a
+  // started room the server never settled, a payout the token refused at the time). Read from the same event history.
+  app.get('/staked/mine', async (req, reply) => {
+    const id = await d.auth.accountOf(req.headers.authorization?.replace(/^Bearer /, ''));
+    const acc = id ? await d.store.accountById(id) : null;
+    if (!acc) return reply.code(401).send({ error: 'sign in' });
+    if (!d.funds) return { items: [] };
+    const now = Math.floor(Date.now() / 1000);
+    const items = (await Promise.all(Object.entries(d.chains).map(async ([symbol, c]) => {
+      const [events, reclaimAfter] = await Promise.all([d.store.fundEvents(symbol), c.reclaimAfter ? c.reclaimAfter().catch(() => 6 * 3600) : 6 * 3600]);
+      const a = accounts(events, now, { reclaimAfter, settlements: new Map(), stack: symbol });
+      return moneyOf(a.rooms, acc.address, reclaimAfter).map((m) => ({ ...m, symbol }));
+    }))).flat();
+    return { items, now };
   });
 
   // Promotions: bounties, prizes, deals and news across the site. A deal may pay extra ZP on top-ups while it runs.

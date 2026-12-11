@@ -64,6 +64,21 @@ describe('top-ups in USDm', () => {
     expect((await t.post('0x1234')).statusCode).toBe(400);
   });
 
+  it('takes USDT too (6 decimals, same rate) when it is listed, and says which tokens it takes', async () => {
+    const USDT = '0x48065fbbe25f71c9282ddf5e1cd6d6a887483d5e';
+    const receipts = new Map<string, Awaited<ReturnType<ReceiptReader>>>();
+    const s = await makeServer({ topup: { config: { ...config, others: [{ symbol: 'USDT', token: USDT, decimals: 6 }] }, read: async (tx: string) => receipts.get(tx) ?? null } } as never);
+    const w = wallet();
+    const { body } = await w.signIn(s.app);
+    const post = (tx: string) => s.app.inject({ method: 'POST', url: '/armoury/topup', headers: { authorization: `Bearer ${body.token}` }, payload: { tx } });
+    receipts.set(hash(1), { status: 'success', logs: [transfer(USDT, w.account.address, TREASURY, 2_000_000n)] });
+    expect((await post(hash(1))).json()).toMatchObject({ credited: 2000, bonus: 1000 }); // 2 USDT at 500 each, doubled the first time
+    receipts.set(hash(2), { status: 'success', logs: [transfer(USDT, w.account.address, TREASURY, 50_000n)] });
+    expect((await post(hash(2))).json().error).toMatch(/least a deposit can be is 0.1 USDT/);
+    const view = (await s.app.inject({ method: 'GET', url: '/armoury', headers: { authorization: `Bearer ${body.token}` } })).json();
+    expect(view.topup.tokens.map((t: { symbol: string }) => t.symbol)).toEqual(['USDm', 'USDT']);
+  });
+
   it('is off without a token configured', async () => {
     const s = await makeServer();
     const w = wallet();

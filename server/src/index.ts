@@ -25,7 +25,7 @@ const chains: Record<string, ViemChain> = {};
 if (cfg.STAKED) for (const st of cfg.stacks) chains[st.symbol] = new ViemChain({ rpc: cfg.CELO_RPC!, chainId: cfg.CHAIN_ID, rooms: st.rooms, key: cfg.BACKEND_KEY! });
 const chain = Object.values(chains)[0] ?? null; // the same backend key settles every contract: one balance to watch
 const topup = cfg.TOPUP_TOKEN && cfg.TOPUP_TREASURY && cfg.CELO_RPC ? {
-  config: { token: cfg.TOPUP_TOKEN, treasury: cfg.TOPUP_TREASURY, decimals: cfg.TOPUP_DECIMALS, rate: cfg.TOPUP_RATE, symbol: cfg.TOPUP_SYMBOL, chainId: cfg.CHAIN_ID },
+  config: { token: cfg.TOPUP_TOKEN, treasury: cfg.TOPUP_TREASURY, decimals: cfg.TOPUP_DECIMALS, rate: cfg.TOPUP_RATE, symbol: cfg.TOPUP_SYMBOL, chainId: cfg.CHAIN_ID, others: cfg.TOPUP_EXTRA },
   read: rpcReceipts(cfg.CELO_RPC),
 } : undefined;
 const kyc = cfg.DIDIT_API_KEY && cfg.DIDIT_WEBHOOK_SECRET && cfg.DIDIT_WORKFLOW_ID ? {

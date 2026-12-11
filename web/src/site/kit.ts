@@ -1,5 +1,6 @@
 // What the site's pages share: escaping, icons, the server's boards and account, sign-in.
-import { account, apiBase, expired, type Account } from '../net/account';
+import { account, apiBase, expired, inMiniPay, type Account } from '../net/account';
+import { displayName } from '../../../core/names';
 import type { Loadout, Owned } from '../../../core/armoury';
 
 export { account, apiBase, type Account };
@@ -8,7 +9,9 @@ export { account, apiBase, type Account };
 export const esc = (v: unknown): string => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const fmt = (n: number): string => n.toLocaleString();
 export const short = (a: string): string => `${a.slice(0, 6)}…${a.slice(-4)}`;
-export const shown = (a: Account): string => a.name || short(a.address);
+/** A player as others see them: their name, or one made from their wallet (never the address itself, as MiniPay asks). */
+export const shown = (a: Account): string => displayName(a);
+export { inMiniPay };
 export const ago = (d: string | number): string => {
   const s = Math.max(0, (Date.now() - new Date(d).getTime()) / 1000);
   return s < 90 ? 'just now' : s < 5400 ? `${Math.round(s / 60)} min ago` : s < 129600 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} d ago`;
@@ -146,7 +149,7 @@ export interface ArmouryView {
   /** Buying cash with a stablecoin, when the server has it on. */
   /** The biggest sale running now (a promotion), which buying uses. */
   sale?: import('../../../core/armoury').Sale | null;
-  topup: { token: string; treasury: string; decimals: number; rate: number; symbol: string; chainId: number; min: string; /** the first top-up is paid double */ firstBonus?: boolean; /** a deal running now: extra ZP in percent */ deal?: { bonus: number; endsAt: string; title: string } | null } | null;
+  topup: { token: string; treasury: string; decimals: number; rate: number; symbol: string; chainId: number; min: string; /** every stablecoin taken, the main one first (absent from older servers) */ tokens?: Array<{ symbol: string; token: string; decimals: number }>; /** the first top-up is paid double */ firstBonus?: boolean; /** a deal running now: extra ZP in percent */ deal?: { bonus: number; endsAt: string; title: string } | null } | null;
   credited?: number;
 }
 /** Item names, for saying what a night carries (kept small: the catalogue, core/armoury.ts, is not on the first page; a test keeps them equal). */

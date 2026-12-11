@@ -2,6 +2,7 @@
 // what they borrow for a night, and the two loadouts they keep. The prices and rules are core/armoury.ts, the same
 // ones the site shows. A run's loadout is checked against what the account owns (or has borrowed) before the run is
 // replayed, and a ranked night's against the budget everyone shares.
+import { displayName, nameFor } from '../../core/names.ts';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
@@ -14,7 +15,7 @@ import type { WeaponKind, UpgradeKind } from '../../core/types.ts';
 import { nightOf } from './content.ts';
 import type { Auth } from './auth.ts';
 import type { Bank, Listing, Loadouts, Loan, Store } from './store.ts';
-import { minUnits, verifyTopup, type ReceiptReader, type TopupConfig } from './topup.ts';
+import { minUnits, topupTokens, verifyTopup, type ReceiptReader, type TopupConfig } from './topup.ts';
 
 const DAY = 864e5;
 /** The start of the (UTC) day a moment is in: the daily cap and ration reset then. */
@@ -133,7 +134,7 @@ export function registerArmoury(app: FastifyInstance, d: { store: Store; auth: A
   const now = d.now ?? (() => new Date());
   const who = async (req: FastifyRequest) => d.auth.accountOf((req.headers.authorization ?? '').replace(/^Bearer /, '') || null);
 
-  const shown = (a: { name: string | null; address: string } | null) => (a ? a.name || `${a.address.slice(0, 6)}…${a.address.slice(-4)}` : 'someone');
+  const shown = (a: { name: string | null; address: string } | null) => (a ? displayName(a) : 'someone');
 
   /** The best top-up deal running now (its bonus in percent, and when it ends), or null. */
   async function dealNow(): Promise<{ bonus: number; endsAt: string; title: string } | null> {
@@ -155,7 +156,7 @@ export function registerArmoury(app: FastifyInstance, d: { store: Store; auth: A
     const [bank, today, mine, open] = await Promise.all([d.store.bank(accountId), d.store.earnedSince(accountId, dayStart(t)), d.store.listingsOf(accountId), d.store.openListings()]);
     // what the site needs to send one, and whether this account's first top-up (paid double) is still to come
     const deal = d.topup ? await dealNow() : null;
-    const topup = d.topup ? { ...d.topup.config, min: String(minUnits(d.topup.config)), firstBonus: !(await d.store.hasLedger(accountId, 'firsttopup')), deal } : null;
+    const topup = d.topup ? { ...d.topup.config, tokens: topupTokens(d.topup.config), min: String(minUnits(d.topup.config)), firstBonus: !(await d.store.hasLedger(accountId, 'firsttopup')), deal } : null;
     const lenders = new Map<string, string>();
     for (const l of loans) if (l.lenderId && !lenders.has(l.lenderId)) lenders.set(l.lenderId, shown(await d.store.accountById(l.lenderId)));
     // the cheapest open offer from another player, per item
@@ -163,7 +164,7 @@ export function registerArmoury(app: FastifyInstance, d: { store: Store; auth: A
     for (const x of open) {
       if (x.ownerId === accountId) continue;
       const cur = offers[x.item];
-      if (!cur || x.rate < cur.rate) offers[x.item] = { listing: x.id, rate: x.rate, lender: x.ownerName || `${x.ownerAddress.slice(0, 6)}…${x.ownerAddress.slice(-4)}` };
+      if (!cur || x.rate < cur.rate) offers[x.item] = { listing: x.id, rate: x.rate, lender: x.ownerName || nameFor(x.ownerAddress) };
     }
     const listings = await Promise.all(mine.map(async (x) => {
       const loan = x.status === 'lent' && x.loanId ? await d.store.loanById(x.loanId) : null;
@@ -290,7 +291,7 @@ export function registerArmoury(app: FastifyInstance, d: { store: Store; auth: A
   app.post('/armoury/topup', async (req, reply) => {
     const id = await who(req);
     if (!id) return reply.code(401).send({ error: 'sign in' });
-    if (!d.topup) return reply.code(404).send({ error: 'top-ups are not open' });
+    if (!d.topup) return reply.code(404).send({ error: 'Deposits are not open yet.' });
     const body = z.object({ tx: z.string().regex(/^0x[0-9a-fA-F]{64}$/) }).safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: 'not a transaction hash' });
     const acc = await d.store.accountById(id);

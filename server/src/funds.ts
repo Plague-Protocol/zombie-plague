@@ -232,3 +232,17 @@ export function accounts(events: FundEvent[], now: number, o: { reclaimAfter: nu
     },
   };
 }
+
+/** What one wallet can take back itself: a stake in a started room the server never settled (reclaim, from `opensAt`), and payouts held for it (claim). */
+export interface MyMoney { roomId: string; kind: 'reclaim' | 'claim'; amount: string; opensAt: number }
+export function moneyOf(rooms: RoomMoney[], address: string, reclaimAfter: number): MyMoney[] {
+  const me = address.toLowerCase();
+  const out: MyMoney[] = [];
+  for (const r of rooms) {
+    const p = r.players.find((x) => x.address.toLowerCase() === me);
+    if (!p) continue;
+    if (r.state === 'started' && r.startedAt !== null && p.how === 'in') out.push({ roomId: r.id, kind: 'reclaim', amount: p.in, opensAt: r.startedAt + reclaimAfter });
+    if (BigInt(p.owed) > 0n) out.push({ roomId: r.id, kind: 'claim', amount: p.owed, opensAt: 0 });
+  }
+  return out;
+}

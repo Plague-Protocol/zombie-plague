@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accounts, Funds } from '../src/funds.ts';
+import { accounts, Funds, moneyOf } from '../src/funds.ts';
 import type { ChainLog } from '../src/chain.ts';
 import { MemoryStore, type FundEvent, type Settlement } from '../src/store.ts';
 
@@ -41,6 +41,18 @@ describe('the money in staked rooms', () => {
     const { rooms, totals } = accounts(evs, 5000, base);
     expect(rooms.map((r) => [r.id, r.state, r.refunded, r.why])).toEqual([['2', 'refunded', '200', 'cancelled by host'], ['1', 'refunded', '200', 'nobody got out']]);
     expect(totals).toMatchObject({ staked: '400', refunded: '300', leftBeforeStart: '100', fees: '0', expectHeld: '0' });
+  });
+
+  it("a player's own: a stake in a room never settled (open after reclaimAfter) and a held payout, nothing else", () => {
+    const evs = [
+      created('1', 100), joined('1', A, 100), joined('1', B, 100), ev('GameStarted', '1', 200), ev('Reclaimed', '1', 30_000, { player: B, amount: '100' }),
+      created('3', 70_000), joined('3', A, 70_000), joined('3', C, 70_000), ev('GameStarted', '3', 70_100),
+      ev('RoomSettled', '3', 70_900, { d: { winners: [C], share: '197', fee: '3' } }), ev('PayoutOwed', '3', 70_900, { player: C, amount: '197' }),
+    ];
+    const { rooms } = accounts(evs, 100_000, base);
+    expect(moneyOf(rooms, A.toUpperCase().replace('0X', '0x'), base.reclaimAfter)).toEqual([{ roomId: '1', kind: 'reclaim', amount: '100', opensAt: 200 + 6 * 3600 }]);
+    expect(moneyOf(rooms, B, base.reclaimAfter)).toEqual([]); // already took it back
+    expect(moneyOf(rooms, C, base.reclaimAfter)).toEqual([{ roomId: '3', kind: 'claim', amount: '197', opensAt: 0 }]);
   });
 
   it('flags a round that never settled, a waiting room past expiry, and a payout the token refused', () => {

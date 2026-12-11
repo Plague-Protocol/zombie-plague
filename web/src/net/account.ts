@@ -72,7 +72,7 @@ export async function renewSignIn(api: string): Promise<void> {
 export const LOW_BALANCE = 'Not enough in your wallet for the network fee (under $0.01). Add cash, then sign in.';
 export const ADD_CASH = 'https://link.minipay.xyz/add_cash?tokens=USDT,USDC,USDm';
 /** MiniPay's stablecoins on Celo (address, decimals): any one covering a cent pays the fee. */
-const FEE_TOKENS: Record<number, Array<[string, number]>> = {
+export const FEE_TOKENS: Record<number, Array<[string, number]>> = {
   42220: [['0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e', 6], ['0xcebA9300f2b948710d2653dD7B07f33A8B32118C', 6], ['0x765DE816845861e75A25fCA122bb6898B8B1282a', 18]],
 };
 const SIGNIN_HELLO = '0xb391e505'; // hello(bytes32), checked against the contract in server/test/stake.test.ts

@@ -48,22 +48,26 @@ listing.
 | `startGame(uint256 roomId)` | `0xe5ed1d59` | The host starts the round |
 | `leaveRoom(uint256 roomId)` | `0x779db573` | A player leaves a room that has not started (stake refunded) |
 | `cancelRoom(uint256 roomId)` | `0x2d172edf` | The host closes a room that has not started (everyone refunded) |
+| `reclaim(uint256 roomId)` | `0x2dabbeed` | A player takes their own stake back from a started room the server never paid out (only after `reclaimAfter`, at least 1 hour; a "Take it back" button on the staked rooms screen) |
+| `claim(uint256 roomId)` | `0x379607f5` | A player collects a payout the token refused when the room was settled, which the contract holds for them (a "Collect" button) |
 
 Read-only (`eth_call`): `getRoom(uint256)` `0x6d8a74cb`, `hosting(address)` `0xa543f5ae`, `activeRooms()` `0x74b454a5`,
-`maxActiveRooms()` `0xe48bf1bc`.
+`maxActiveRooms()` `0xe48bf1bc`. Which rooms a player can reclaim or claim from is listed by the game server
+(`GET /staked/mine`, from the contract's events), so the app never scans the chain itself.
 
 Winners are paid by the contract itself when the game server settles the round (`settle`, called by the server's own
 key, not by players). The stake sits in a separate custody contract (PotEscrow) that only PlagueRooms can move.
 
-### 2.2 The stake token (USDT or USDm)
+### 2.2 The stablecoins (USDT, USDC, USDm)
 
 | Function | Selector | Called when |
 |---|---|---|
 | `approve(address spender, uint256 amount)` | `0x095ea7b3` | Before creating or joining a room: spender is that token's PlagueRooms proxy, amount is exactly the stake |
-| `transfer(address to, uint256 amount)` | `0xa9059cbb` | Armoury deposit (buying in-game ZP): `to` is the game treasury _TBD_, never a user-entered address |
+| `transfer(address to, uint256 amount)` | `0xa9059cbb` | Armoury deposit (buying in-game ZP, which cannot be withdrawn): `to` is the game treasury _TBD_, never a user-entered address. Paid in whichever of USDT, USDC or USDm covers it (the one the wallet holds most of) |
 
-Read-only: `allowance(address,address)` `0xdd62ed3e`, `balanceOf(address)` `0x70a08231` (USDT, USDC, USDm: the
-pre-flight balance check).
+Read-only: `allowance(address,address)` `0xdd62ed3e`, `balanceOf(address)` `0x70a08231` (USDT, USDC, USDm). Before any
+stake or deposit reaches the wallet, the app checks the balance covers the amount plus a cent for the network fee; when
+it does not, it says how much is missing and offers MiniPay's Add cash.
 
 ### 2.3 SignIn (fallback sign-in only)
 
@@ -103,7 +107,16 @@ player starts a withdrawal; this is not yet live.
 
 ## 5. What the app never does
 
-- Show, copy or share a wallet address (players are shown by name). _In progress before listing._
+- Show, copy or share a wallet address. Players are shown by the name they chose or, until they choose one, a name
+  made from their wallet ("Quiet Heron 27"). Outside MiniPay the profile shows the player their own shortened address
+  (Google and passkey players need it to receive funds); in MiniPay it is not shown at all.
 - Ask for a withdrawal to an address typed or pasted by the player.
 - Ask for an approval larger than the exact stake.
 - Show or ask for CELO.
+
+## 6. Pages and wording
+
+- About (`/about`), Privacy (`/privacy`) and Terms (`/terms`), linked from every page's footer, with How to play
+  (`/how-to-play`) as the how-to-use page.
+- Every page's footer says: "Operated by the Zombie Plague team. Not affiliated with Opera or MiniPay."
+- The app says Deposit, Network fee and Stablecoin, never top-up, gas or crypto.

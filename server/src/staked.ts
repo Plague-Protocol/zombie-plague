@@ -1,6 +1,7 @@
 // Staked rooms: the bridge between the chain and the rooms. The chain says who staked and when the round starts; the
 // rooms play it; this pays the winners. Nothing here trusts a client message: every seat is checked against the
 // chain and against the server's own records, fresh, at the moment it is asked for.
+import { nameFor } from '../../core/names.ts';
 import { createHash } from 'node:crypto';
 import type { Chain } from './chain.ts';
 import type { Eligibility } from '../../core/protocol.ts';
@@ -109,7 +110,7 @@ export class Staked {
           for (const address of cr.players) {
             const acc = await this.o.store.upsertAccount(address);
             const sat = room.seats.find((s) => s.address === address);
-            players.push({ address, accountId: acc.id, name: sat?.name ?? acc.name ?? `${address.slice(0, 6)}…${address.slice(-4)}` });
+            players.push({ address, accountId: acc.id, name: sat?.name ?? acc.name ?? nameFor(address) });
           }
           if (room.state === 'lobby') room.startFromChain(players);
         } else if (cr.status === 'cancelled' || cr.status === 'settled' || cr.status === 'none') {

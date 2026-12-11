@@ -1,3 +1,4 @@
+import { displayName } from '../../core/names.ts';
 import cors from '@fastify/cors';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -180,7 +181,7 @@ export async function buildApp(d: Deps): Promise<FastifyInstance> {
   // escapes, and the best scores, one per player
   app.get('/stats', async () => {
     const a = await d.store.allTime(5);
-    const name = (r: { name: string | null; address: string }) => r.name ?? `${r.address.slice(0, 6)}…${r.address.slice(-4)}`;
+    const name = (r: { name: string | null; address: string }) => displayName(r);
     return { players: a.players, escapes: a.escapes, online: presence.online(), top: a.top.map((r) => ({ name: name(r), score: r.score })) };
   });
 
@@ -200,7 +201,7 @@ export async function buildApp(d: Deps): Promise<FastifyInstance> {
     if (!/^[0-9a-f-]{36}$/.test(id)) return reply.code(400).send({ error: 'bad id' });
     const g = await d.store.ghost(id);
     if (!g) return reply.code(404).send({ error: 'no ghost' });
-    const head = { run: g.runId, name: g.name ?? `${g.address.slice(0, 6)}…${g.address.slice(-4)}`, night: g.night, tonight: g.night === nightOf(now()), score: g.score, outcome: g.outcome, reached: g.chapter + 1 };
+    const head = { run: g.runId, name: displayName(g), night: g.night, tonight: g.night === nightOf(now()), score: g.score, outcome: g.outcome, reached: g.chapter + 1 };
     if ((req.query as { meta?: string }).meta === '1') return head;
     reply.header('cache-control', 'public, max-age=3600'); // a checked run never changes
     return { ...head, track: JSON.parse(g.track) };

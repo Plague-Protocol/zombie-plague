@@ -1,4 +1,5 @@
 // The WebSocket door at /play: checks every frame, turns sockets into connections, hands them to the rooms.
+import { nameFor } from '../../core/names.ts';
 import { roomLoadout } from './armoury.ts';
 import type { IncomingMessage, Server } from 'node:http';
 import type { Duplex } from 'node:stream';
@@ -137,7 +138,7 @@ export function attachWs(server: Server, o: WsOptions): () => void {
         conn.accountId = acc?.id ?? null;
         conn.address = acc?.address ?? null;
         if (acc) o.presence?.open(acc.id);
-        conn.name = (acc?.name ?? m.name) || (acc ? `${acc.address.slice(0, 6)}…${acc.address.slice(-4)}` : 'Guest');
+        conn.name = (acc?.name ?? m.name) || (acc ? nameFor(acc.address) : 'Guest');
         if (acc) conn.loadout = await roomLoadout(o.store, acc.id).catch(() => undefined);
         return;
       }

@@ -250,6 +250,8 @@ ol.steps { margin: 0; padding-left: 1.3em; color: #a0bb94; } ol.steps li { margi
 .foot a { display: block; color: #a0bb94; text-decoration: none; padding: 2px 0; } .foot a:hover { color: #e8e0cc; }
 .foot p { margin: 8px 0 0; max-width: 26em; }
 @media (max-width: 760px) { .foot .wrap { grid-template-columns: 1fr 1fr; } .foot .wrap > div:first-child { grid-column: 1 / -1; } }
+.foot .wrap.foot-note { display: block; margin-top: 22px; padding-top: 14px; border-top: 1px solid rgba(107,142,35,.1); font-size: 13px; color: #6d8763; }
+.legal .steps li { margin-bottom: 8px; } .legal .sec p, .legal .card p { max-width: 46em; }
 
 @media (max-width: 520px) {
   .brand { font-size: 16px; } .brand img { width: 26px; height: 26px; }
