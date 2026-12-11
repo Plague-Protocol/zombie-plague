@@ -37,17 +37,22 @@ import {IFeeManager} from "./interfaces/IFeeManager.sol";
  *
  * ── Trust ────────────────────────────────────────────────────────────────────────────────────────────────
  *   The admin can upgrade this contract, and PotEscrow's admin has an emergency valve (copied from
- *   plague-celo). Both must be a multisig behind a timelock before real money goes in; say so publicly.
+ *   plague-celo). Both must be a timelock run by a multisig before real money goes in (script/Deploy.s.sol sets
+ *   that up); say so publicly. A guardian multisig can pause at once; only the admin can unpause.
  */
 contract PlagueRooms is Initializable, UUPSUpgradeable, AccessControlUpgradeable, PausableUpgradeable, ReentrancyGuardUpgradeable {
     using SafeERC20 for OZIERC20;
 
     bytes32 public constant BACKEND_ROLE = keccak256("BACKEND_ROLE");
+    /// @notice Can pause (not unpause, nor anything else): a guardian that acts at once while the admin sits behind a timelock.
+    bytes32 public constant PAUSER_ROLE = keccak256("PAUSER_ROLE");
 
     uint8 public constant MIN_PLAYERS = 2;
     uint8 public constant MAX_PLAYERS = 8;
     uint256 public constant MAX_FEE_BPS = 500;
     uint40 public constant MIN_EXPIRY = 60;
+    /// @notice A waiting room lasts at most this long: rooms cannot be parked for ever to fill the open-room cap.
+    uint40 public constant MAX_EXPIRY = 2 hours;
     uint40 public constant MIN_RECLAIM_AFTER = 1 hours;
 
     enum Status { None, Waiting, Started, Settled, Cancelled }
@@ -80,8 +85,12 @@ contract PlagueRooms is Initializable, UUPSUpgradeable, AccessControlUpgradeable
     mapping(uint256 roomId => mapping(address player => uint96)) public stakedIn;
     /// @dev Payouts that could not be sent (the token refused the recipient). Pulled with claim().
     mapping(uint256 roomId => mapping(address player => uint256)) public owed;
+    /// @notice The waiting room each host has open (0: none). One at a time, so one wallet cannot fill the open-room cap.
+    mapping(address host => uint256 roomId) public hosting;
+    /// @notice Everything in `owed`, across rooms: still in custody, so custody cannot be swapped while it is not zero.
+    uint256 public totalOwed;
 
-    uint256[40] private __gap;
+    uint256[38] private __gap;
 
     // ─── Events ──────────────────────────────────────────────────────────────────────────────────────────
     event RoomCreated(uint256 indexed roomId, address indexed host, uint8 maxPlayers, uint96 stake, uint40 expiresAt);
@@ -117,6 +126,9 @@ contract PlagueRooms is Initializable, UUPSUpgradeable, AccessControlUpgradeable
     error NothingOwed();
     error BadConfig();
     error RoomsActive();
+    error PayoutsOwed();
+    error HostBusy();
+    error NotPauser();
 
     /// @custom:oz-upgrades-unsafe-allow constructor
     constructor() {
@@ -129,15 +141,17 @@ contract PlagueRooms is Initializable, UUPSUpgradeable, AccessControlUpgradeable
      * @param token_      The stake token (USDm on Celo).
      * @param escrow      PotEscrow whose authorizedGame is this contract's proxy.
      * @param fees        FeeManager whose authorizedGame is this contract's proxy.
+     * @param guardian    Gets PAUSER_ROLE: can stop new rooms at once (the admin's timelock would take days). A multisig.
      */
-    function initialize(address admin, address backend, address token_, address escrow, address fees, uint96 minStake_, uint96 maxStake_) external initializer {
-        if (admin == address(0) || backend == address(0) || token_ == address(0) || escrow == address(0) || fees == address(0)) revert ZeroAddress();
+    function initialize(address admin, address backend, address guardian, address token_, address escrow, address fees, uint96 minStake_, uint96 maxStake_) external initializer {
+        if (admin == address(0) || backend == address(0) || guardian == address(0) || token_ == address(0) || escrow == address(0) || fees == address(0)) revert ZeroAddress();
         if (minStake_ == 0 || maxStake_ < minStake_) revert BadConfig();
         __AccessControl_init();
         __Pausable_init();
         __ReentrancyGuard_init();
         _grantRole(DEFAULT_ADMIN_ROLE, admin);
         _grantRole(BACKEND_ROLE, backend);
+        _grantRole(PAUSER_ROLE, guardian);
         token = OZIERC20(token_);
         potEscrow = IPotEscrow(escrow);
         feeManager = IFeeManager(fees);
@@ -154,9 +168,11 @@ contract PlagueRooms is Initializable, UUPSUpgradeable, AccessControlUpgradeable
     function createRoom(uint8 maxPlayers, uint96 stake, uint40 expirySecs) external whenNotPaused nonReentrant returns (uint256 roomId) {
         if (maxPlayers < MIN_PLAYERS || maxPlayers > MAX_PLAYERS) revert BadPlayers();
         if (stake < minStake || stake > maxStake) revert BadStake();
-        if (expirySecs < MIN_EXPIRY) revert BadExpiry();
+        if (expirySecs < MIN_EXPIRY || expirySecs > MAX_EXPIRY) revert BadExpiry();
+        if (hosting[msg.sender] != 0) revert HostBusy();
         if (activeRooms >= maxActiveRooms) revert TooManyRooms();
         unchecked { roomId = ++roomCount; activeRooms++; }
+        hosting[msg.sender] = roomId;
         Room storage r = _rooms[roomId];
         r.host = msg.sender;
         r.status = Status.Waiting;
@@ -209,6 +225,7 @@ contract PlagueRooms is Initializable, UUPSUpgradeable, AccessControlUpgradeable
         if (r.players.length < MIN_PLAYERS) revert NotEnoughPlayers();
         r.status = Status.Started;
         r.startedAt = uint40(block.timestamp);
+        _unhost(roomId, r);
         emit GameStarted(roomId, uint8(r.players.length));
     }
 
@@ -240,6 +257,7 @@ contract PlagueRooms is Initializable, UUPSUpgradeable, AccessControlUpgradeable
         uint256 amount = owed[roomId][msg.sender];
         if (amount == 0) revert NothingOwed();
         owed[roomId][msg.sender] = 0;
+        totalOwed -= amount;
         emit Claimed(roomId, msg.sender, amount);
         potEscrow.release(roomId, msg.sender, amount); // reverts (and restores `owed`) if it still cannot be sent
     }
@@ -304,17 +322,22 @@ contract PlagueRooms is Initializable, UUPSUpgradeable, AccessControlUpgradeable
         emit ConfigChanged("reclaimAfter");
     }
 
-    /// @notice Point at a new custody or fee contract. Only when no room is holding money, or it would strand it.
+    /// @notice Point at a new custody or fee contract. Only when no room is holding money and no payout is waiting to be
+    ///         claimed, or it would strand it (claim() asks the custody contract this one points at).
     function setPlumbing(address escrow, address fees) external onlyRole(DEFAULT_ADMIN_ROLE) {
         if (activeRooms != 0) revert RoomsActive();
+        if (totalOwed != 0) revert PayoutsOwed();
         if (escrow == address(0) || fees == address(0)) revert ZeroAddress();
         potEscrow = IPotEscrow(escrow);
         feeManager = IFeeManager(fees);
         emit ConfigChanged("plumbing");
     }
 
-    /// @notice Stop new rooms and joins. Starting, settling, refunds and reclaim keep working.
-    function pause() external onlyRole(DEFAULT_ADMIN_ROLE) { _pause(); }
+    /// @notice Stop new rooms and joins. Starting, settling, refunds and reclaim keep working. The guardian or the admin.
+    function pause() external {
+        if (!hasRole(PAUSER_ROLE, msg.sender) && !hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotPauser();
+        _pause();
+    }
     function unpause() external onlyRole(DEFAULT_ADMIN_ROLE) { _unpause(); }
 
     function _authorizeUpgrade(address) internal override onlyRole(DEFAULT_ADMIN_ROLE) {}
@@ -358,9 +381,15 @@ contract PlagueRooms is Initializable, UUPSUpgradeable, AccessControlUpgradeable
         }
     }
 
+    /// @dev The room is no longer waiting: its host may open another.
+    function _unhost(uint256 roomId, Room storage r) private {
+        if (hosting[r.host] == roomId) delete hosting[r.host];
+    }
+
     /// @dev Everyone gets exactly what they put in.
     function _refundAll(uint256 roomId, Room storage r, Status end, string memory why) private {
         r.status = end;
+        _unhost(roomId, r);
         unchecked { activeRooms--; }
         address[] memory all = r.players;
         r.pot = 0;
@@ -379,6 +408,7 @@ contract PlagueRooms is Initializable, UUPSUpgradeable, AccessControlUpgradeable
         if (amount == 0) return;
         try potEscrow.release(roomId, to, amount) {} catch {
             owed[roomId][to] += amount;
+            totalOwed += amount;
             emit PayoutOwed(roomId, to, amount);
         }
     }

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-import {IERC20}      from "./interfaces/IERC20.sol";
+import {IERC20}    from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {IFeeManager} from "./interfaces/IFeeManager.sol";
 
 /**
@@ -22,7 +23,11 @@ import {IFeeManager} from "./interfaces/IFeeManager.sol";
  *   authorizedGame : the PlagueGame contract address; allowed to call depositFee().
  */
 contract FeeManager is IFeeManager {
+    using SafeERC20 for IERC20;
+
     address public admin;
+    /// @notice Proposed by transferAdmin; becomes admin when it calls acceptAdmin (a typo cannot lose the role).
+    address public pendingAdmin;
     address public authorizedGame;
     IERC20  public cUsdToken;
 
@@ -36,7 +41,6 @@ contract FeeManager is IFeeManager {
     error ZeroAmount();
     error ZeroAddress();
     error InsufficientBalance();
-    error TransferFailed();
     error Reentrancy();
 
     // ─── Modifiers ────────────────────────────────────────────────────────────────
@@ -45,8 +49,9 @@ contract FeeManager is IFeeManager {
         _;
     }
 
-    modifier onlyAuthorized() {
-        if (msg.sender != authorizedGame && msg.sender != admin) revert Unauthorized();
+    /// @dev Only the game contract moves money in the normal way: the admin's one way in is the emergency valve.
+    modifier onlyGame() {
+        if (msg.sender != authorizedGame) revert Unauthorized();
         _;
     }
 
@@ -84,10 +89,9 @@ contract FeeManager is IFeeManager {
      *         contract for at least `amount`.
      * @param amount Amount of cUSD (wei) being deposited as platform fee.
      */
-    function depositFee(uint256 amount) external onlyAuthorized nonReentrant {
+    function depositFee(uint256 amount) external onlyGame nonReentrant {
         if (amount == 0) revert ZeroAmount();
-        bool ok = cUsdToken.transferFrom(msg.sender, address(this), amount);
-        if (!ok) revert TransferFailed();
+        cUsdToken.safeTransferFrom(msg.sender, address(this), amount);
         totalDeposited += amount;
         emit FeeDeposited(msg.sender, amount, cUsdToken.balanceOf(address(this)));
     }
@@ -105,8 +109,7 @@ contract FeeManager is IFeeManager {
         uint256 bal = cUsdToken.balanceOf(address(this));
         if (amount > bal) revert InsufficientBalance();
         totalWithdrawn += amount;
-        bool ok = cUsdToken.transfer(recipient, amount);
-        if (!ok) revert TransferFailed();
+        cUsdToken.safeTransfer(recipient, amount);
         emit FeeWithdrawn(recipient, amount);
     }
 
@@ -118,8 +121,7 @@ contract FeeManager is IFeeManager {
         uint256 bal = cUsdToken.balanceOf(address(this));
         if (bal == 0) revert ZeroAmount();
         totalWithdrawn += bal;
-        bool ok = cUsdToken.transfer(recipient, bal);
-        if (!ok) revert TransferFailed();
+        cUsdToken.safeTransfer(recipient, bal);
         emit FeeWithdrawn(recipient, bal);
     }
 
@@ -143,14 +145,19 @@ contract FeeManager is IFeeManager {
     }
 
     /**
-     * @notice Transfer admin ownership to a new address.
-     *         Two-step transfer is recommended: set newAdmin first, then confirm
-     *         from the new address by calling acceptAdmin() (not implemented here
-     *         for simplicity — add if needed for production).
+     * @notice Propose a new admin; it takes over when it calls acceptAdmin().
      */
     function transferAdmin(address newAdmin) external onlyAdmin {
         if (newAdmin == address(0)) revert ZeroAddress();
-        emit AdminTransferred(admin, newAdmin);
-        admin = newAdmin;
+        pendingAdmin = newAdmin;
+        emit AdminProposed(admin, newAdmin);
+    }
+
+    /// @notice The proposed admin takes the role.
+    function acceptAdmin() external {
+        if (msg.sender != pendingAdmin) revert Unauthorized();
+        emit AdminTransferred(admin, msg.sender);
+        admin = msg.sender;
+        pendingAdmin = address(0);
     }
 }

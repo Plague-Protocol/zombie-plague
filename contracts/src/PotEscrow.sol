@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-import {IERC20}     from "./interfaces/IERC20.sol";
+import {IERC20}    from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {IPotEscrow} from "./interfaces/IPotEscrow.sol";
 
 /**
@@ -21,11 +22,15 @@ import {IPotEscrow} from "./interfaces/IPotEscrow.sol";
  *   3. At game end / refund, PlagueGame calls potEscrow.release(roomId, winner, share).
  *
  * ── Access control ────────────────────────────────────────────────────────────────
- *   admin          : can emergency-withdraw, update settings, transfer ownership.
+ *   admin          : can emergency-withdraw (its only way to move room money), point at a new game, hand over the role.
  *   authorizedGame : the PlagueGame contract; allowed to call deposit() and release().
  */
 contract PotEscrow is IPotEscrow {
+    using SafeERC20 for IERC20;
+
     address public admin;
+    /// @notice Proposed by transferAdmin; becomes admin when it calls acceptAdmin (a typo cannot lose the role).
+    address public pendingAdmin;
     address public authorizedGame;
     IERC20  public cUsdToken;
 
@@ -41,7 +46,6 @@ contract PotEscrow is IPotEscrow {
     error ZeroAmount();
     error ZeroAddress();
     error InsufficientRoomBalance();
-    error TransferFailed();
     error Reentrancy();
 
     // ─── Modifiers ────────────────────────────────────────────────────────────────
@@ -50,8 +54,9 @@ contract PotEscrow is IPotEscrow {
         _;
     }
 
-    modifier onlyAuthorized() {
-        if (msg.sender != authorizedGame && msg.sender != admin) revert Unauthorized();
+    /// @dev Only the game contract moves money in the normal way: the admin's one way in is the emergency valve.
+    modifier onlyGame() {
+        if (msg.sender != authorizedGame) revert Unauthorized();
         _;
     }
 
@@ -86,10 +91,9 @@ contract PotEscrow is IPotEscrow {
      * @param roomId Room the tokens belong to.
      * @param amount Amount of cUSD (wei) to deposit.
      */
-    function deposit(uint256 roomId, uint256 amount) external onlyAuthorized nonReentrant {
+    function deposit(uint256 roomId, uint256 amount) external onlyGame nonReentrant {
         if (amount == 0) revert ZeroAmount();
-        bool ok = cUsdToken.transferFrom(msg.sender, address(this), amount);
-        if (!ok) revert TransferFailed();
+        cUsdToken.safeTransferFrom(msg.sender, address(this), amount);
         _roomBal[roomId] += amount;
         totalDeposited   += amount;
         emit PotDeposited(roomId, amount, _roomBal[roomId]);
@@ -104,14 +108,13 @@ contract PotEscrow is IPotEscrow {
      * @param to     Recipient address.
      * @param amount Amount of cUSD (wei) to release.
      */
-    function release(uint256 roomId, address to, uint256 amount) external onlyAuthorized nonReentrant {
+    function release(uint256 roomId, address to, uint256 amount) external onlyGame nonReentrant {
         if (to     == address(0)) revert ZeroAddress();
         if (amount == 0)          revert ZeroAmount();
         if (_roomBal[roomId] < amount) revert InsufficientRoomBalance();
         _roomBal[roomId] -= amount;
         totalReleased    += amount;
-        bool ok = cUsdToken.transfer(to, amount);
-        if (!ok) revert TransferFailed();
+        cUsdToken.safeTransfer(to, amount);
         emit PotReleased(roomId, to, amount);
     }
 
@@ -127,8 +130,7 @@ contract PotEscrow is IPotEscrow {
         if (bal == 0) revert ZeroAmount();
         _roomBal[roomId] = 0;
         totalReleased   += bal;
-        bool ok = cUsdToken.transfer(to, bal);
-        if (!ok) revert TransferFailed();
+        cUsdToken.safeTransfer(to, bal);
         emit EmergencyWithdrawn(roomId, to, bal);
     }
 
@@ -157,11 +159,19 @@ contract PotEscrow is IPotEscrow {
     }
 
     /**
-     * @notice Transfer admin ownership to a new address.
+     * @notice Propose a new admin; it takes over when it calls acceptAdmin().
      */
     function transferAdmin(address newAdmin) external onlyAdmin {
         if (newAdmin == address(0)) revert ZeroAddress();
-        emit AdminTransferred(admin, newAdmin);
-        admin = newAdmin;
+        pendingAdmin = newAdmin;
+        emit AdminProposed(admin, newAdmin);
+    }
+
+    /// @notice The proposed admin takes the role.
+    function acceptAdmin() external {
+        if (msg.sender != pendingAdmin) revert Unauthorized();
+        emit AdminTransferred(admin, msg.sender);
+        admin = msg.sender;
+        pendingAdmin = address(0);
     }
 }

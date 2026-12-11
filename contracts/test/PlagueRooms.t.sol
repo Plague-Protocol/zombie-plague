@@ -23,6 +23,7 @@ contract Base is Test {
     PlagueRooms public rooms;
     address admin = makeAddr("admin");
     address backend = makeAddr("backend");
+    address guardian = makeAddr("guardian");
     address[8] public p; // players
     uint96 constant STAKE = 5e18;
 
@@ -31,7 +32,7 @@ contract Base is Test {
         escrow = new PotEscrow(admin, admin, address(usd));
         fees = new FeeManager(admin, admin, address(usd));
         PlagueRooms impl = new PlagueRooms();
-        ERC1967Proxy proxy = new ERC1967Proxy(address(impl), abi.encodeCall(PlagueRooms.initialize, (admin, backend, address(usd), address(escrow), address(fees), 1e18, 10e18)));
+        ERC1967Proxy proxy = new ERC1967Proxy(address(impl), abi.encodeCall(PlagueRooms.initialize, (admin, backend, guardian, address(usd), address(escrow), address(fees), 1e18, 10e18)));
         rooms = PlagueRooms(address(proxy));
         vm.startPrank(admin);
         escrow.setAuthorizedGame(address(rooms));
@@ -187,10 +188,10 @@ contract PlagueRoomsTest is Base {
         rooms.startGame(id);
         vm.expectRevert(PlagueRooms.NoSuchRoom.selector);
         rooms.joinRoom(999);
-        // a full room
-        vm.prank(p[0]);
+        // a full room (another host: p[0] already has a waiting room)
+        vm.prank(p[3]);
         uint256 small = rooms.createRoom(2, STAKE, 1 hours);
-        vm.prank(p[1]);
+        vm.prank(p[4]);
         rooms.joinRoom(small);
         vm.expectRevert(PlagueRooms.RoomFull.selector);
         vm.prank(p[2]);
@@ -209,6 +210,9 @@ contract PlagueRoomsTest is Base {
         rooms.createRoom(4, 11e18, 1 hours);
         vm.expectRevert(PlagueRooms.BadExpiry.selector);
         rooms.createRoom(4, STAKE, 30);
+        vm.expectRevert(PlagueRooms.BadExpiry.selector);
+        rooms.createRoom(4, STAKE, 2 hours + 1); // a room cannot be parked for days
+        rooms.createRoom(4, STAKE, 2 hours);
         vm.stopPrank();
     }
 
@@ -371,7 +375,123 @@ contract PlagueRoomsTest is Base {
 
     function test_cannotInitializeTwice() public {
         vm.expectRevert();
-        rooms.initialize(admin, backend, address(usd), address(escrow), address(fees), 1e18, 10e18);
+        rooms.initialize(admin, backend, guardian, address(usd), address(escrow), address(fees), 1e18, 10e18);
+    }
+
+    // ─── one waiting room per host ──────────────────────────────────────────────────────────────────────
+
+    function test_aHostHasOneWaitingRoomAtATime_andGetsTheSlotBackWhenItEnds() public {
+        uint256 a = waiting(1, STAKE);
+        assertEq(rooms.hosting(p[0]), a);
+        vm.expectRevert(PlagueRooms.HostBusy.selector);
+        vm.prank(p[0]);
+        rooms.createRoom(4, STAKE, 1 hours);
+        vm.prank(p[0]);
+        rooms.cancelRoom(a); // cancelled: free again
+        assertEq(rooms.hosting(p[0]), 0);
+        uint256 b = waiting(2, STAKE);
+        vm.prank(p[0]);
+        rooms.startGame(b); // started: free again, while that round is still on
+        assertEq(rooms.hosting(p[0]), 0);
+        vm.prank(p[0]);
+        uint256 c = rooms.createRoom(4, STAKE, 1 hours);
+        vm.warp(block.timestamp + 1 hours);
+        rooms.expireRoom(c); // expired: free again
+        assertEq(rooms.hosting(p[0]), 0);
+        vm.prank(p[0]);
+        rooms.createRoom(4, STAKE, 1 hours);
+    }
+
+    function test_theCapCannotBeFilledForLong() public {
+        // the worst a griefer can do: fill the cap with their own rooms, each from its own wallet, for two hours at most
+        vm.prank(admin);
+        rooms.setMaxActiveRooms(3);
+        for (uint256 i = 0; i < 3; i++) { vm.prank(p[i]); rooms.createRoom(2, 1e18, 2 hours); }
+        vm.expectRevert(PlagueRooms.TooManyRooms.selector);
+        vm.prank(p[5]);
+        rooms.createRoom(2, STAKE, 1 hours);
+        vm.warp(block.timestamp + 2 hours);
+        for (uint256 i = 1; i <= 3; i++) rooms.expireRoom(i); // anyone clears them
+        vm.prank(p[5]);
+        rooms.createRoom(2, STAKE, 1 hours);
+    }
+
+    // ─── what is owed stays where claim() can find it ───────────────────────────────────────────────────
+
+    function test_custodyCannotBeSwappedWhileAPayoutIsOwed() public {
+        uint256 id = started(2, STAKE);
+        usd.setBlocked(p[1], true);
+        vm.prank(backend);
+        rooms.settle(id, one(p[1]), 0);
+        assertEq(rooms.activeRooms(), 0);
+        assertEq(rooms.totalOwed(), rooms.owed(id, p[1]));
+        assertGt(rooms.totalOwed(), 0);
+        vm.expectRevert(PlagueRooms.PayoutsOwed.selector);
+        vm.prank(admin);
+        rooms.setPlumbing(address(escrow), address(fees));
+        usd.setBlocked(p[1], false);
+        vm.prank(p[1]);
+        rooms.claim(id);
+        assertEq(rooms.totalOwed(), 0);
+        vm.prank(admin);
+        rooms.setPlumbing(address(escrow), address(fees)); // nothing stranded now
+    }
+
+    // ─── the guardian pauses; only the admin unpauses ───────────────────────────────────────────────────
+
+    function test_theGuardianCanPauseButNotUnpause() public {
+        vm.prank(guardian);
+        rooms.pause();
+        assertTrue(rooms.paused());
+        vm.expectRevert();
+        vm.prank(guardian);
+        rooms.unpause();
+        vm.expectRevert(PlagueRooms.NotPauser.selector);
+        vm.prank(backend);
+        rooms.pause();
+        vm.prank(admin);
+        rooms.unpause();
+        vm.prank(admin);
+        rooms.pause(); // the admin can too
+        vm.expectRevert();
+        vm.prank(guardian);
+        rooms.setFeeBps(0); // and the guardian can do nothing else
+    }
+
+    // ─── custody: the admin cannot move room money except through the emergency valve ───────────────────
+
+    function test_theEscrowAdminCannotReleaseOrDeposit() public {
+        uint256 id = started(2, STAKE);
+        vm.startPrank(admin);
+        vm.expectRevert(PotEscrow.Unauthorized.selector);
+        escrow.release(id, admin, 1e18);
+        vm.expectRevert(PotEscrow.Unauthorized.selector);
+        escrow.deposit(id, 1e18);
+        vm.expectRevert(FeeManager.Unauthorized.selector);
+        fees.depositFee(1e18);
+        vm.stopPrank();
+    }
+
+    function test_adminHandoverTakesTwoSteps() public {
+        address next = makeAddr("next");
+        vm.prank(p[0]);
+        vm.expectRevert(PotEscrow.Unauthorized.selector);
+        escrow.transferAdmin(p[0]);
+        vm.prank(admin);
+        escrow.transferAdmin(next);
+        assertEq(escrow.admin(), admin); // nothing changes until the new admin accepts
+        vm.expectRevert(PotEscrow.Unauthorized.selector);
+        vm.prank(p[0]);
+        escrow.acceptAdmin();
+        vm.prank(next);
+        escrow.acceptAdmin();
+        assertEq(escrow.admin(), next);
+        assertEq(escrow.pendingAdmin(), address(0));
+        vm.prank(admin);
+        fees.transferAdmin(next);
+        vm.prank(next);
+        fees.acceptAdmin();
+        assertEq(fees.admin(), next);
     }
 
     // ─── fuzz: money in equals money out ────────────────────────────────────────────────────────────────
@@ -406,7 +526,7 @@ contract PlagueRoomsTest is Base {
 contract Handler is Base {
     uint256[] public ids;
     /// how many of each action actually went through (so we know the campaign reached deep states)
-    uint256 public nStarted; uint256 public nSettled; uint256 public nRefunded; uint256 public nReclaimed; uint256 public nLeft;
+    uint256 public nStarted; uint256 public nSettled; uint256 public nRefunded; uint256 public nReclaimed; uint256 public nLeft; uint256 public nOwed; uint256 public nClaimed;
     function _a(uint256 seed) internal view returns (address) { return p[seed % 8]; }
     /// @dev A recent room, so actions land on rooms that are still in play rather than ones long over.
     function _pick(uint256 which) internal view returns (uint256) { uint256 n = ids.length; uint256 span = n < 4 ? n : 4; return ids[n - 1 - (which % span)]; }
@@ -460,6 +580,14 @@ contract Handler is Base {
         vm.prank(_a(who));
         try rooms.reclaim(_pick(which)) { nReclaimed++; } catch {}
     }
+    /// a token that refuses a player for a while (as a blocklist would): their payouts are kept for them to claim
+    function blockPlayer(uint256 who, bool on) external { usd.setBlocked(_a(who), on); }
+    function claim(uint256 who, uint256 which) external {
+        if (ids.length == 0) return;
+        vm.prank(_a(who));
+        try rooms.claim(_pick(which)) { nClaimed++; } catch {}
+    }
+    function owedNow() external { if (rooms.totalOwed() > 0) nOwed++; }
     function count() external view returns (uint256) { return ids.length; }
 }
 
@@ -470,10 +598,10 @@ contract PlagueRoomsInvariant is Test {
         h = new Handler();
         h.setUp();
         targetContract(address(h));
-        bytes4[] memory sel = new bytes4[](9);
+        bytes4[] memory sel = new bytes4[](11);
         sel[0] = Handler.create.selector; sel[1] = Handler.join.selector; sel[2] = Handler.leave.selector; sel[3] = Handler.start.selector;
         sel[4] = Handler.settle.selector; sel[5] = Handler.cancel.selector; sel[6] = Handler.pass.selector; sel[7] = Handler.expire.selector;
-        sel[8] = Handler.reclaim.selector;
+        sel[8] = Handler.reclaim.selector; sel[9] = Handler.blockPlayer.selector; sel[10] = Handler.claim.selector;
         targetSelector(FuzzSelector({addr: address(h), selectors: sel}));
     }
 
@@ -483,7 +611,7 @@ contract PlagueRoomsInvariant is Test {
         MockUSD usd = h.usd();
         uint256 pots;
         for (uint256 i = 1; i <= rooms.roomCount(); i++) { (,,,, uint96 pot,,,,) = rooms.getRoom(i); pots += pot; }
-        assertEq(usd.balanceOf(address(h.escrow())), pots);
+        assertEq(usd.balanceOf(address(h.escrow())), pots + rooms.totalOwed());
         assertEq(usd.balanceOf(address(rooms)), 0);
     }
 
@@ -528,6 +656,10 @@ contract PlagueRoomsCampaign is Test {
                 h.pass(150); h.pass(150); h.pass(150);
                 h.reclaim(1, 0);
             }
+            if (i % 97 == 3) h.blockPlayer(x0(r), true); // someone the token refuses for a while
+            if (i % 97 == 60) h.blockPlayer(x0(r), false);
+            if (i % 5 == 0) h.claim(r >> 100, r >> 120);
+            h.owedNow();
             uint256 a = r % 16;
             uint256 x = r >> 8;
             uint256 y = r >> 40;
@@ -548,7 +680,7 @@ contract PlagueRoomsCampaign is Test {
                 pots += pot;
                 if (st == PlagueRooms.Status.Waiting || st == PlagueRooms.Status.Started) live++;
             }
-            assertEq(usd.balanceOf(address(h.escrow())), pots, "custody equals the pots");
+            assertEq(usd.balanceOf(address(h.escrow())), pots + rooms.totalOwed(), "custody equals the pots and what is owed");
             assertEq(usd.balanceOf(address(rooms)), 0, "the game contract holds nothing");
             assertEq(rooms.activeRooms(), live, "open-room count is honest");
             uint256 total = usd.balanceOf(address(h.escrow())) + usd.balanceOf(address(h.fees()));
@@ -566,5 +698,10 @@ contract PlagueRoomsCampaign is Test {
         assertGt(h.nRefunded(), 0);
         assertGt(h.nReclaimed(), 0);
         assertGt(h.nLeft(), 0);
+        emit log_named_uint("payouts held back", h.nOwed());
+        emit log_named_uint("claimed later", h.nClaimed());
+        assertGt(h.nOwed(), 0);
+        assertGt(h.nClaimed(), 0);
     }
+    function x0(uint256 r) internal pure returns (uint256) { return (r >> 200) % 8; }
 }
