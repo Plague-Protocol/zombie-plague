@@ -211,6 +211,17 @@ if (returning) {
     document.getElementById('page')?.prepend(n);
   });
 }
+// A sign-in more than a day old is renewed, so signing in happens once. In MiniPay the wallet is already connected: the
+// game asks for the sign-in signature as it opens (once a session; a "Cancel" just plays on, with nothing counted).
+void import('./net/account').then((m) => m.renewSignIn(m.apiBase()));
+const miniPay = (window as unknown as { ethereum?: { isMiniPay?: boolean } }).ethereum?.isMiniPay === true;
+if (miniPay && !account() && !returning) {
+  const ask = () => {
+    try { if (sessionStorage.getItem('zp.mp-asked')) return; sessionStorage.setItem('zp.mp-asked', '1'); } catch { /* ask */ }
+    void import('./net/account').then((m) => m.signIn(m.apiBase())).then(() => ctx.refresh(), () => { /* not now: they play on */ });
+  };
+  if (splashing) window.addEventListener('zp:splash-gone', ask, { once: true }); else ask();
+}
 startPromos(() => app.querySelector<HTMLElement>('[data-k=promos]')); // bounties, prizes, deals: under the header on every page
 checkAdmin();
 void armoury(); // the device's copy of your loadouts, for the game to start nights with

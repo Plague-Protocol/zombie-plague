@@ -101,6 +101,14 @@ export async function buildApp(d: Deps): Promise<FastifyInstance> {
     return { nonce: d.auth.nonce(body.data.address), ...(d.signIn ? { contract: d.signIn.contract } : {}) };
   });
 
+  // the game renews its sign-in each time it opens (a token still in date for a new one), so signing in happens once
+  app.post('/auth/refresh', async (req, reply) => {
+    if (!authLimit.take(ip(req))) return reply.code(429).send({ error: 'slow down' });
+    const token = await d.auth.refresh(req.headers.authorization?.replace(/^Bearer /, ''));
+    if (!token) return reply.code(401).send({ error: 'signed out' });
+    return { token };
+  });
+
   // sign-in by transaction: the wallet called SignIn.hello(code); 202 while it is not mined yet (ask again)
   app.post('/auth/tx', async (req, reply) => {
     if (!d.signIn) return reply.code(404).send({ error: 'sign-in by transaction is off' });

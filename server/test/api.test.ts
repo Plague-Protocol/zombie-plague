@@ -25,6 +25,25 @@ describe('sign-in', () => {
     expect((await s.app.inject({ method: 'GET', url: '/me', headers: bearer('nonsense') })).statusCode).toBe(401);
   });
 
+  it('renews a token still in date (so a player signs in once), and refuses one that is not', async () => {
+    let t = Date.now();
+    const s = await makeServer();
+    const r = await wallet().signIn(s.app);
+    const renewed = await s.app.inject({ method: 'POST', url: '/auth/refresh', headers: bearer(r.body.token) });
+    expect(renewed.statusCode).toBe(200);
+    const fresh = (renewed.json() as { token: string }).token;
+    expect((await s.app.inject({ method: 'GET', url: '/me', headers: bearer(fresh) })).statusCode).toBe(200);
+    expect((await s.app.inject({ method: 'POST', url: '/auth/refresh', headers: bearer('nonsense') })).statusCode).toBe(401);
+    expect((await s.app.inject({ method: 'POST', url: '/auth/refresh' })).statusCode).toBe(401);
+    // an expired token cannot be renewed: the auth's own clock is not what jose checks, so make one that is already out of date
+    const old = new Auth(SECRET, makeSignatureChecker(), () => t);
+    t -= 10 * 86_400_000;
+    expect(await old.refresh(await (async () => {
+      const { SignJWT } = await import('jose');
+      return new SignJWT({}).setProtectedHeader({ alg: 'HS256' }).setSubject('x').setIssuedAt(Math.floor(t / 1000)).setExpirationTime(Math.floor(t / 1000) + 3600).sign(new TextEncoder().encode(SECRET));
+    })())).toBeNull();
+  });
+
   it('refuses a signature from another wallet, a replayed one, and a stale nonce', async () => {
     const s = await makeServer();
     const a = wallet(), b = wallet();

@@ -62,7 +62,7 @@ export function showGate(done: () => void, opts: { title?: string; text?: string
   if (!wallet && !socialAvailable()) { const n = document.createElement('p'); n.textContent = 'Open the game in MiniPay or a wallet browser to sign in.'; root.append(n); }
   const s = document.createElement('small');
   s.textContent = minipay
-    ? 'Signing in sends one small transaction to prove the wallet is yours: a network fee of under $0.01, in your stablecoin. It lasts 30 days. Nothing else is spent.'
+    ? 'Free: MiniPay asks you to sign once to prove the wallet is yours. Nothing is spent, and you will not be asked again.'
     : 'Free. No payment is asked for to sign in.';
   root.append(err, cash, s);
   if (opts.cancel) {

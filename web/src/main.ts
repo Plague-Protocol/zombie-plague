@@ -163,12 +163,14 @@ view.cinematic = 0;
 let paused = false; // store or full map open
 // Guests get a taste: this many seconds of play on this device, then the game waits for a sign-in.
 const GUEST_SECONDS = 180;
+/** In MiniPay the wallet is already there: no taste and no wall, they just play (a night counts once they have signed in). */
+const miniPay = (window as unknown as { ethereum?: { isMiniPay?: boolean } }).ethereum?.isMiniPay === true;
 const signedIn = () => { try { return !!localStorage.getItem('zp.account'); } catch { return false; } };
 let guestT = 0;
 try { guestT = Number(localStorage.getItem('zp.guest')) || 0; } catch { /* private mode: the taste is per page */ }
 let gated = false;
 function guestTick(dt: number): void {
-  if (gated || !serverUp || signedIn() || coach?.active) return; // learning to play is not used up of the taste
+  if (gated || !serverUp || signedIn() || coach?.active || miniPay) return; // learning to play is not used up of the taste
   const before = Math.floor(guestT);
   guestT += dt;
   if (Math.floor(guestT) !== before) try { localStorage.setItem('zp.guest', String(Math.floor(guestT))); } catch { /* kept for this page */ }

@@ -85,6 +85,20 @@ export class Auth {
     return new SignJWT({ via: 'tx' }).setProtectedHeader({ alg: 'HS256' }).setSubject(await accountId(a)).setIssuedAt().setExpirationTime(TX_TOKEN_TTL).sign(this.key);
   }
 
+  /**
+   * A fresh token for a token still in date: the game renews it each time it opens, so a player who keeps playing never
+   * signs in again (one who stays away past its life signs once more). Same life as the one it replaces.
+   */
+  async refresh(token: string | null | undefined): Promise<string | null> {
+    if (!token) return null;
+    try {
+      const { payload } = await jwtVerify(token, this.key, { algorithms: ['HS256'] });
+      if (!payload.sub) return null;
+      const tx = payload.via === 'tx';
+      return new SignJWT(tx ? { via: 'tx' } : {}).setProtectedHeader({ alg: 'HS256' }).setSubject(payload.sub).setIssuedAt().setExpirationTime(tx ? TX_TOKEN_TTL : TOKEN_TTL).sign(this.key);
+    } catch { return null; }
+  }
+
   /** The account id a token is for, or null. */
   async accountOf(token: string | null | undefined): Promise<string | null> {
     if (!token) return null;

@@ -30,15 +30,42 @@ export const inMiniPay = (): boolean => eth()?.isMiniPay === true;
 
 /**
  * Ask the wallet for an address, have it sign the server's nonce, and keep the token. `api` is the server's HTTP base.
- * In MiniPay, which cannot sign messages, the proof is a transaction instead (see signInByTx); `step` hears how it goes.
+ * MiniPay signs it too (its "Digital signature" sheet, free). A MiniPay that cannot sign (an older one: it refuses the
+ * method, or never answers) proves the address with a small transaction instead (signInByTx); `step` hears how it goes.
  */
 export async function signIn(api: string, step?: (what: string) => void): Promise<Account> {
   const e = eth();
   if (!e) throw new Error('No wallet found.');
   const [address] = (await e.request({ method: 'eth_requestAccounts' })) as string[];
   if (!address) throw new Error('The wallet gave no address.');
-  if (e.isMiniPay) return signInByTx(api, e, address, step);
-  return proveAddress(api, address, async (message) => (await e.request({ method: 'personal_sign', params: [hex(message), address] })) as string);
+  const sign = async (message: string) => (await e.request({ method: 'personal_sign', params: [hex(message), address] })) as string;
+  if (!e.isMiniPay) return proveAddress(api, address, sign);
+  step?.('Confirm in MiniPay…');
+  try {
+    return await proveAddress(api, address, (m) => Promise.race([sign(m), new Promise<string>((_, no) => setTimeout(() => no(new Error(NO_ANSWER)), 90_000))]));
+  } catch (err) {
+    if (!cannotSign(err)) throw err; // cancelled, or the server said no: not a reason to ask for a payment instead
+    return signInByTx(api, e, address, step);
+  }
+}
+const NO_ANSWER = 'The wallet did not answer the signature request.';
+/** The wallet cannot sign messages at all (as opposed to the player saying no). */
+function cannotSign(e: unknown): boolean {
+  const code = (e as { code?: number })?.code;
+  const msg = e instanceof Error ? e.message : String(e);
+  return code === 4200 || code === -32601 || code === -32004 || msg === NO_ANSWER || /not supported|unsupported|does not exist|not available|unknown method/i.test(msg);
+}
+
+/** A stored sign-in more than a day old is traded for a fresh one, so a player who keeps playing never signs in again. */
+export async function renewSignIn(api: string): Promise<void> {
+  const acc = account();
+  if (!acc) return;
+  try {
+    const iat = (JSON.parse(atob(acc.token.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/'))) as { iat?: number }).iat ?? 0;
+    if (Date.now() / 1000 - iat < 86_400) return;
+    const r = await post<{ token: string }>(api, '/auth/refresh', {}, acc.token);
+    if (account()?.token === acc.token) localStorage.setItem(KEY, JSON.stringify({ ...acc, token: r.token }));
+  } catch { /* offline, or already out of date (then the next call signs out and says so) */ }
 }
 
 /** Thrown when the wallet cannot cover the network fee: the page offers MiniPay's Add cash. */
