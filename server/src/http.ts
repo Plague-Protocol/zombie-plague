@@ -7,7 +7,7 @@ import { nightOf, type ContentRegistry } from './content.ts';
 import { BOARD_KINDS, buildBoard, type BoardKind } from './boards.ts';
 import { Limiter } from './limiter.ts';
 import { Presence } from './presence.ts';
-import { submit, type Claim } from './runs.ts';
+import { MAX_CHAPTERS, submit, type Claim } from './runs.ts';
 import { RULES } from './rules.ts';
 import { registerArmoury } from './armoury.ts';
 import { publicView, registerKyc, type Didit, type DiditConfig } from './kyc.ts';
@@ -36,7 +36,7 @@ export interface Deps {
 const address = z.string().regex(/^0x[0-9a-fA-F]{40}$/);
 const claim = z.object({
   seed: z.number().int(),
-  chapter: z.number().int().min(0).max(2),
+  chapter: z.number().int().min(0).max(MAX_CHAPTERS - 1),
   outcome: z.enum(['won', 'lost']),
   lossReason: z.enum(['time', 'caught', 'infected', 'carrier']).nullable(),
   secondsLeft: z.number().finite(),
@@ -155,7 +155,7 @@ export async function buildApp(d: Deps): Promise<FastifyInstance> {
   app.get('/last-self', async (req, reply) => {
     const id = await who(req);
     if (!id) return reply.code(401).send({ error: 'sign in' });
-    const q = z.object({ chapter: z.coerce.number().int().min(0).max(2) }).safeParse(req.query);
+    const q = z.object({ chapter: z.coerce.number().int().min(0).max(63) }).safeParse(req.query); // a city's chapter slot (core selfSlot)
     if (!q.success) return reply.code(400).send({ error: 'bad chapter' });
     const s = await d.store.lastSelf(id, q.data.chapter);
     return { husk: s ? { pos: { x: s.x, y: s.y }, weapon: s.weapon } : null };

@@ -1,19 +1,21 @@
 import { fork, int, shuffle, type Rng } from './rng';
 import { cellOf, distanceField, UNREACHABLE } from './map';
-import { content, type StepDef } from './content';
+import { chapterSteps, content, type StepDef } from './content';
 import type { MapData, Task, Vec2 } from './types';
 import { dhypot } from './dmath';
 
 /** Groups per chapter: every chapter of a night gets its own, none repeated. */
 export const GROUPS_PER_CHAPTER = 2;
 
-/** The step groups for one chapter of a night: the night's shuffled pool, dealt out in turn. */
-export function chapterGroups(night: number, chapter: number, room = false): StepDef[][] {
+/** The step groups for one chapter of a night: the night's shuffled pool, dealt out in turn (each chapter of the
+ * city takes as many as it deals: they need not be the same). */
+export function chapterGroups(night: number, chapter: number, room = false, city?: string): StepDef[][] {
   // a room has no one to escort: groups that hand you someone are left out of its pool
   const all = room ? content().groups.filter((g) => !g.some((d) => d.effect === 'escort-start' || d.needsEscort)) : content().groups;
   const pool = shuffle(fork(night, 'groups'), all);
+  const { count, before } = room ? { count: GROUPS_PER_CHAPTER, before: chapter * GROUPS_PER_CHAPTER } : chapterSteps(chapter, city);
   const out: StepDef[][] = [];
-  for (let k = 0; k < GROUPS_PER_CHAPTER; k++) out.push(pool[(chapter * GROUPS_PER_CHAPTER + k) % pool.length]!);
+  for (let k = 0; k < count; k++) out.push(pool[(before + k) % pool.length]!);
   return out;
 }
 
@@ -67,7 +69,7 @@ export function generateChain(rng: Rng, map: MapData, spawn: Vec2, safehouse: Ve
   const blocked = (p: Vec2) => map.blocked[cellOf(map, p)] === 1 || (field[cellOf(map, p)] as number) === UNREACHABLE;
   const doors: Array<{ door: Vec2; pos: Vec2 }> = [];
   for (const b of map.buildings) {
-    if (b.kind !== 'house' && b.kind !== 'shop' && b.kind !== 'tower' && b.kind !== 'warehouse' && b.kind !== 'hospital') continue;
+    if (b.kind !== 'house' && b.kind !== 'shop' && b.kind !== 'tower' && b.kind !== 'warehouse' && b.kind !== 'hospital' && b.kind !== 'lab') continue;
     for (const [nx, ny] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) {
       const door = { x: b.x + b.w / 2 + (nx * b.w) / 2, y: b.y + b.h / 2 + (ny * b.h) / 2 };
       const pos = { x: door.x + nx * 1.8, y: door.y + ny * 1.8 };
@@ -144,7 +146,7 @@ export function roomPool(rng: Rng, map: MapData, spawns: Vec2[], safehouse: Vec2
   const blocked = (p: Vec2) => map.blocked[cellOf(map, p)] === 1 || (field[cellOf(map, p)] as number) === UNREACHABLE;
   const doors: Array<{ door: Vec2; pos: Vec2 }> = [];
   for (const b of map.buildings) {
-    if (b.kind !== 'house' && b.kind !== 'shop' && b.kind !== 'tower' && b.kind !== 'warehouse' && b.kind !== 'hospital') continue;
+    if (b.kind !== 'house' && b.kind !== 'shop' && b.kind !== 'tower' && b.kind !== 'warehouse' && b.kind !== 'hospital' && b.kind !== 'lab') continue;
     for (const [nx, ny] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) {
       const door = { x: b.x + b.w / 2 + (nx * b.w) / 2, y: b.y + b.h / 2 + (ny * b.h) / 2 };
       const pos = { x: door.x + nx * 1.8, y: door.y + ny * 1.8 };

@@ -417,3 +417,15 @@ s.was { color: #8a7a62; font-size: .85em; margin-right: 2px; }
 .app-card { cursor: default; }
 .mode p.fine { margin-top: 8px; font-size: 13px; color: #6f8566; }
 #app .app-card a.btn { color: #060b06; }
+
+/* the city picker on the Play page (src/site/pages.ts) */
+.mode.pick { flex-direction: column; align-items: stretch; }
+.cities { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 12px; }
+.city { text-align: left; font: inherit; color: inherit; cursor: pointer; padding: 12px 14px; border-radius: 10px; background: rgba(6,11,6,.6);
+  border: 1px solid rgba(160,187,148,.22); transition: border-color .15s, transform .15s; }
+.city h3 { font-size: 18px; margin: 0 0 4px; }
+.city p { font-size: 14px; }
+.city small { display: block; margin-top: 6px; font: 15px 'VT323', monospace; letter-spacing: .12em; color: #6f8566; text-transform: uppercase; }
+.city.on { border-color: #84cc16; box-shadow: 0 0 0 1px #84cc16 inset, 0 0 18px rgba(132,204,22,.18); }
+.city:not(:disabled):hover { transform: translateY(-1px); border-color: rgba(132,204,22,.55); }
+.city:disabled { cursor: default; opacity: .55; }

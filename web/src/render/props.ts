@@ -684,6 +684,114 @@ export class ArmyGate {
   }
 }
 
+/**
+ * A way down into the sewers: a manhole in the road, its lid lying beside it once you can go, roadworks barriers
+ * round it and a lamp that goes from red to green. You walk to the middle and drop out of sight.
+ */
+export class ManholeExit {
+  readonly group = new Group();
+  private lid: Mesh;
+  private lamp: MeshBasicMaterial;
+  private glow: Mesh;
+
+  constructor() {
+    const b = new MeshBuilder();
+    b.disc(0, 0, 1.05, 0.025, 0x2a2b2d, 14); // the iron rim
+    b.disc(0, 0, 0.85, 0.03, 0x030304, 14); // the hole
+    for (const [x, z, side] of [[-1.7, 0, true], [1.7, 0, true], [0, -1.8, false]] as const) { // red-and-white barriers on three sides
+      const m = b.mark();
+      for (let k = 0; k < 4; k++) b.box(x - 0.75 + k * 0.5, 0.75, z, 0.5, 0.22, 0.06, k % 2 ? 0xf2f2ee : 0xd8382c);
+      b.box(x - 0.8, 0.45, z, 0.07, 0.9, 0.07, 0x2a2b2d).box(x + 0.8, 0.45, z, 0.07, 0.9, 0.07, 0x2a2b2d);
+      if (side) b.turnY(m, x, z); // the side ones run front to back
+    }
+    b.box(1.9, 1.1, 1.4, 0.1, 2.2, 0.1, 0x2a2b2d); // the lamp post
+    this.group.add(new Mesh(b.build(), weather(new MeshLambertMaterial({ vertexColors: true }))));
+    const lid = new MeshBuilder();
+    lid.disc(0, 0, 0.84, 0.06, 0x3c3e41, 14);
+    for (let k = -2; k <= 2; k++) lid.box(k * 0.3, 0.075, 0, 0.08, 0.02, 1.2 - Math.abs(k) * 0.2, 0x2c2e31);
+    this.lid = new Mesh(lid.build(), weather(new MeshLambertMaterial({ vertexColors: true })));
+    this.lamp = new MeshBasicMaterial({ color: 0xff4a3a });
+    const bulb = new Mesh(new BoxGeometry(0.3, 0.3, 0.3), this.lamp);
+    bulb.position.set(1.9, 2.3, 1.4);
+    this.glow = new Mesh(
+      new PlaneGeometry(1.7, 1.7).rotateX(-Math.PI / 2),
+      new MeshBasicMaterial({ color: 0x7dffa8, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }),
+    );
+    this.glow.position.y = 0.07;
+    this.group.add(this.lid, bulb, this.glow);
+  }
+
+  update(time: number, open: boolean): void {
+    // shut, the lid sits in the rim; open, it has been dragged aside
+    const to = open ? 1.55 : 0;
+    this.lid.position.x += (to - this.lid.position.x) * 0.08;
+    this.lid.rotation.z = open ? -0.04 : 0;
+    this.lamp.color.setHex(open ? (Math.sin(time * 4) > 0 ? 0x7dffa8 : 0x2a6a40) : 0xff4a3a);
+    (this.glow.material as MeshBasicMaterial).opacity = open ? 0.14 + Math.sin(time * 3) * 0.05 : 0;
+  }
+}
+
+/**
+ * A speedboat tied up at the end of a jetty, pointing out across the water (+z). Once you can go its lights come on;
+ * at the end of the chapter you step down into it and it roars off.
+ */
+export class BoatExit {
+  readonly group = new Group();
+  /** The boat itself (it moves in the outro; the group stays where it was tied up). */
+  readonly boat = new Group();
+  private lights: MeshBasicMaterial;
+  private wake: Mesh;
+
+  constructor() {
+    const b = new MeshBuilder();
+    // hull: a long box with a pointed bow, white over a dark keel, a red stripe
+    b.box(0, 0.35, -0.6, 2.2, 0.7, 4.6, 0xe8e6e0, 0xc9c5bb);
+    b.box(0, 0.1, -0.6, 2.0, 0.25, 4.4, 0x1c2a3a);
+    for (let k = 0; k < 4; k++) b.box(0, 0.35, 1.9 + k * 0.35, 2.0 - k * 0.5, 0.66 - k * 0.08, 0.36, 0xe8e6e0, 0xc9c5bb);
+    b.box(0, 0.58, -0.6, 2.24, 0.08, 4.6, 0xb8302a);
+    b.box(0, 0.74, -1.4, 1.8, 0.06, 2.6, 0x6a5a48); // deck boards
+    b.box(0, 1.05, 0.5, 1.7, 0.6, 0.08, 0x9fc8e0); // windscreen
+    b.box(0, 0.95, -0.1, 0.5, 0.4, 0.4, 0x2a2c30); // the wheel's console
+    b.box(0, 0.75, -3.1, 0.55, 1.0, 0.5, 0x1b1d20); // the outboard
+    b.box(0, 0.25, -3.25, 0.18, 0.8, 0.2, 0x2a2c30);
+    this.boat.add(new Mesh(b.build(), weather(new MeshLambertMaterial({ vertexColors: true }))));
+    this.lights = new MeshBasicMaterial({ color: 0x331010 });
+    for (const x of [-0.95, 0.95]) {
+      const l = new Mesh(new BoxGeometry(0.16, 0.12, 0.16), this.lights);
+      l.position.set(x, 0.7, 2.6);
+      this.boat.add(l);
+    }
+    // the rope to the jetty and a bollard
+    const r = new MeshBuilder();
+    r.box(-1.9, 0.45, 0.5, 0.35, 0.5, 0.35, 0x2a2c30).box(-1.45, 0.6, 0.5, 1.0, 0.04, 0.04, 0xb8a57a);
+    this.group.add(new Mesh(r.build(), new MeshLambertMaterial({ vertexColors: true })));
+    this.wake = new Mesh(
+      new PlaneGeometry(2.4, 7).rotateX(-Math.PI / 2),
+      new MeshBasicMaterial({ color: 0xdff2ff, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }),
+    );
+    this.wake.position.set(0, 0.05, -6);
+    this.boat.add(this.wake);
+    this.group.add(this.boat);
+  }
+
+  /** Back at its mooring (a new chapter). */
+  reset(): void { this.boat.position.set(0, 0, 0); this.boat.rotation.set(0, 0, 0); (this.wake.material as MeshBasicMaterial).opacity = 0; }
+
+  update(time: number, open: boolean): void {
+    this.boat.position.y = Math.sin(time * 1.6) * 0.06; // riding the swell
+    this.boat.rotation.z = Math.sin(time * 1.1) * 0.025;
+    this.lights.color.setHex(open ? (Math.sin(time * 5) > 0 ? 0x7dffa8 : 0x3ddc84) : 0x331010);
+  }
+
+  /** The outro: `k` 0..1 of the run out across the water. */
+  away(k: number): void {
+    const e = k * k;
+    this.boat.position.z = e * 60;
+    this.boat.rotation.x = -Math.min(0.12, k * 0.5); // bow up as it gets going
+    (this.wake.material as MeshBasicMaterial).opacity = Math.min(0.5, k * 2);
+  }
+}
+
 /** Which way the helicopter faces on its pad. */
 const EVAC_YAW = 0.6;
 

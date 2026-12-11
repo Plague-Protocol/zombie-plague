@@ -13,7 +13,8 @@ import type { GameEvent, Husk, Task, TaskId } from '../../core/types';
 import type { Loadout } from '../../core/loadout';
 import { SURVIVORS, type SurvivorId } from '../../core/survivors';
 import type { SkinName } from './render/characters';
-import { chapterInfo, content, setChapter, setContent, stepDef, type Content } from '../../core/content';
+import { chapterCount, chapterInfo, content, FIRST_CITY, selfSlot, setChapter, setCity, setContent, stepDef, type Content } from '../../core/content';
+import { cityOpen, markCityDone, nextCity } from './seams/cities';
 import { GameView } from './render/view';
 import { loadCharacterAssets } from './render/characters';
 import { loadModels } from './render/models';
@@ -49,6 +50,10 @@ let tonight: number | null = null;
 /** The server answered: sign-in is possible, so the guest allowance applies. Offline, the game is simply free to play. */
 let serverUp = false;
 const nightSeed = () => tonight ?? newSeed();
+/** The city the night being started is in (set before its first chapter is made; a later chapter keeps its night's). */
+let nightCity: string = FIRST_CITY;
+/** The city to play a night in: the one asked for if it is open (the first city otherwise). */
+const cityFor = (asked?: string): string => (asked && cityOpen(asked) ? asked : FIRST_CITY);
 /** Be the survivor a loadout names (Sam if none): their skin, and their name in every line. */
 function wear(l: Loadout | undefined): void {
   const sv = SURVIVORS[l?.survivor ?? 'sam'];
@@ -79,15 +84,16 @@ const HUSK_KEY = 'zp.husk';
 /** What the server says of your last selves, when you are signed in (it, not this device, is believed). */
 const serverSelves = new Map<number, Husk | null>();
 function lastSelf(chapter: number): Husk | null {
-  if (serverSelves.has(chapter)) return serverSelves.get(chapter)!;
+  const slot = selfSlot(nightCity, chapter); // each city's chapters keep their own
+  if (serverSelves.has(slot)) return serverSelves.get(slot)!;
   try {
     const h = JSON.parse(localStorage.getItem(HUSK_KEY) ?? 'null') as (Husk & { chapter: number }) | null;
-    return h && h.chapter === chapter && h.pos ? { pos: h.pos, weapon: h.weapon } : null;
+    return h && h.chapter === slot && h.pos ? { pos: h.pos, weapon: h.weapon } : null;
   } catch { return null; }
 }
 function rememberSelf(s: GameState | null): void {
   try {
-    if (s) localStorage.setItem(HUSK_KEY, JSON.stringify({ chapter: s.chapter, pos: s.player.pos, weapon: s.arsenal.weapon }));
+    if (s) localStorage.setItem(HUSK_KEY, JSON.stringify({ chapter: selfSlot(s.city, s.chapter), pos: s.player.pos, weapon: s.arsenal.weapon }));
     else localStorage.removeItem(HUSK_KEY);
   } catch { /* no storage here: it just will not be waiting */ }
 }
@@ -99,7 +105,7 @@ let roomDriver: Driver | null = null;
 function fresh(make: (husk: Husk | null) => GameState, chapter: number, loadout?: Loadout): GameState {
   const husk = lastSelf(chapter);
   const g = make(husk);
-  if (chapter === 0) rec = new Recorder(g.night, content().version, loadout, __RULES__);
+  if (chapter === 0) rec = new Recorder(g.night, content().version, loadout, __RULES__, g.city);
   rec.begin(chapter, husk);
   return g;
 }
@@ -157,7 +163,15 @@ const startSound = () => { soundOn = true; sound?.start(); };
 const hud = new Hud({
   retry: () => begin(fresh((husk) => restartChapter(state, husk), state.chapter, rec.loadout), false),
   challenge: () => { if (lastRunId) void shareChallenge(lastRunId, state); },
-  newNight: () => { if (state.story) { playStory(false); return; } trainingNight = false; race = null; const n = nightSeed(), l = loadoutFor(n); wear(l); begin(fresh((husk) => createGame(n, undefined, { husk, loadout: l }), 0, l), false); },
+  newNight: () => {
+    if (state.story) { playStory(false, state.city); return; }
+    trainingNight = false; race = null;
+    const city = state.city ?? FIRST_CITY;
+    nightCity = city;
+    const n = city === FIRST_CITY ? nightSeed() : newSeed(), l = loadoutFor(n); // only Port Halden has a night for everyone
+    wear(l);
+    begin(fresh((husk) => createGame(n, undefined, { husk, loadout: l, city }), 0, l), false);
+  },
 });
 view.cinematic = 0;
 let paused = false; // store or full map open
@@ -224,7 +238,7 @@ const roomHost: Host = {
     document.body.classList.remove('fade'); endTimer = -1;
     state = shadow; roomDriver = driver; mode = 'room';
     playing(); wear(survivor ? { kit: [], ups: {}, survivor: survivor as SurvivorId } : undefined); // who you brought into the room
-    hud.reset(); setChapter(0); paused = false; controls.enabled = true; hud.cinema(false); convo.length = 0;
+    hud.reset(); setCity(undefined); setChapter(0); paused = false; controls.enabled = true; hud.cinema(false); convo.length = 0;
   },
   refreshStore: () => storePage?.refresh(),
   soloWhileWaiting: () => playSolo(false),
@@ -241,7 +255,7 @@ export function openRooms(opts: { join?: string; act?: 'quick' | 'create' | 'sta
 // an invite link (?join=CODE, or ?staked=USDT:5 for a staked room) opens the lobby straight away
 if (params.has('join') || params.has('staked')) void import('./net/room').then((m) => { document.addEventListener('pointerdown', startSound, { once: true }); m.openLobby(roomHost, { join: params.get('join') ?? undefined, staked: params.get('staked') ?? undefined }); });
 // signed in on this device: ask the server where your last selves are waiting
-if (localStorage.getItem('zp.account')) void import('./net/account').then(async (m) => { for (let c = 0; c < 3; c++) serverSelves.set(c, await m.lastSelfFromServer(c)); });
+if (localStorage.getItem('zp.account')) void import('./net/account').then(async (m) => { const city = state.city; for (let c = 0; c < chapterCount(city); c++) { const slot = selfSlot(city, c); serverSelves.set(slot, await m.lastSelfFromServer(slot)); } });
 // Phones play in landscape. Where the browser allows it (Android, from a tap), go full screen and
 // lock the orientation; everywhere else a "turn your phone" screen covers portrait and the game waits.
 const touch = document.documentElement.classList.contains('mobile'); // set in index.html
@@ -263,9 +277,11 @@ document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.prev
 
 /** Start a night from the site (called from a tap, so full screen and the sideways lock are allowed). Tonight's city,
  * the same for everyone and on the board; or, for practice, a city nobody else has. */
-export function playSolo(practice = false, intro = true): void {
+export function playSolo(practice = false, intro = true, asked?: string): void {
   // the first night on this device is the guided one (it can be skipped, straight into the night asked for, its intro seen)
-  if (!trained() && !params.has('skipintro') && !params.has('seed')) { playTraining(() => playSolo(practice, false)); return; }
+  if (!trained() && !params.has('skipintro') && !params.has('seed')) { playTraining(() => playSolo(practice, false, asked)); return; }
+  const city = practice ? cityFor(asked) : FIRST_CITY; // the night everyone plays is in Port Halden; practice goes where you choose
+  nightCity = city;
   trainingNight = false;
   race = null;
   void goLandscape();
@@ -274,12 +290,14 @@ export function playSolo(practice = false, intro = true): void {
   // tonight's city (once the server has said which it is) with the ranked loadout; a practice night with the open one
   const seed = practice || tonight === null ? newSeed() : tonight, l = loadoutFor(seed);
   wear(l);
-  begin(fresh((husk) => createGame(seed, undefined, { husk, loadout: l }), 0, l), intro && !params.has('skipintro'));
+  begin(fresh((husk) => createGame(seed, undefined, { husk, loadout: l, city }), 0, l), intro && !params.has('skipintro'));
 }
 /** Story mode: a practice city, gentler (more time, fewer runners, softer bites), never ranked. The first night on a
  * device is still the guided one. */
-export function playStory(intro = true): void {
-  if (!trained() && !params.has('skipintro') && !params.has('seed')) { playTraining(() => playStory(false)); return; }
+export function playStory(intro = true, asked?: string): void {
+  if (!trained() && !params.has('skipintro') && !params.has('seed')) { playTraining(() => playStory(false, asked)); return; }
+  const city = cityFor(asked);
+  nightCity = city;
   trainingNight = false;
   race = null;
   void goLandscape();
@@ -287,7 +305,7 @@ export function playStory(intro = true): void {
   playing();
   const seed = newSeed(), l = loadoutFor(seed);
   wear(l);
-  begin(fresh((husk) => createGame(seed, undefined, { husk, loadout: l, story: true }), 0, l), intro && !params.has('skipintro'));
+  begin(fresh((husk) => createGame(seed, undefined, { husk, loadout: l, story: true, city }), 0, l), intro && !params.has('skipintro'));
 }
 /** Race someone's night: their city (tonight's counts for the board), their route beside you as a pale figure. Null if the
  * ghost could not be fetched (gone, or no server). The first night on a device is still the guided one. */
@@ -300,6 +318,7 @@ export async function playRace(id: string): Promise<boolean> {
     startSound();
     playing();
     race = { run: g.run, name: g.name, score: g.score, outcome: g.outcome, chapters: g.track!.chapters.map((c) => ghostPoints(c.pts)) };
+    nightCity = FIRST_CITY;
     const l = loadoutFor(g.night);
     wear(l);
     begin(fresh((husk) => createGame(g.night, undefined, { husk, loadout: l }), 0, l), intro && !params.has('skipintro'));
@@ -317,6 +336,7 @@ export function playTraining(skipped: () => void = () => playSolo(true, false)):
   playing();
   trainingNight = true;
   race = null;
+  nightCity = FIRST_CITY;
   const seed = newSeed(), l = loadoutFor(seed);
   wear(l);
   begin(fresh((husk) => createGame(seed, undefined, { husk, loadout: l, training: true }), 0, l), !params.has('skipintro'));
@@ -335,6 +355,8 @@ function begin(fresh: GameState, withIntro: boolean): void {
   if (talk.open) talk.close();
   convo.length = 0;
   document.body.classList.remove('fade');
+  nightCity = fresh.city ?? FIRST_CITY;
+  setCity(fresh.city);
   setChapter(fresh.chapter);
   if (fresh.chapter === 0) { warned.clear(); told.clear(); }
   paT = 25;
@@ -357,7 +379,7 @@ function begin(fresh: GameState, withIntro: boolean): void {
     const c = chapterCard(state.chapter);
     hud.showCard(c.card, c.sub, 2.2);
     startPlay();
-    if (state.chapter > 0) convo.push(...chapterLines(finalChapter(state)));
+    if (state.chapter > 0) convo.push(...chapterLines(finalChapter(state), state.chapter));
   }
 }
 
@@ -447,6 +469,11 @@ function finish(): void {
   mode = 'ending';
   hud.cinema(true);
   dialogue.clear();
+  // out of a city (not the guided night): the next one opens
+  if (state.phase === 'won' && !trainingNight) {
+    const id = state.city ?? FIRST_CITY, after = nextCity(id);
+    if (markCityDone(id) && after) setTimeout(() => hud.toast(`${after.name} is open! Choose it on the Play page.`, 6000, 'good'), 2500);
+  }
   const result: RunResult = {
     seed: state.night,
     chapter: state.chapter,
@@ -594,7 +621,7 @@ function narrate(events: readonly GameEvent[]): void {
       case 'fetched': { const v = state.survivors.find((x) => x.id === e.id); if (v) dialogue.say(survivorLines(v, 'fetched')); break; }
       case 'survivor-done': { const v = state.survivors.find((x) => x.id === e.id); if (v) convo.push(...survivorLines(v, 'done', e.reward)); break; }
       case 'gear-broken': hud.toast(`Your ${e.gear} is torn apart. Buy another at a weapon store.`); break;
-      case 'chapter-cleared': hud.toast(chapterInfo().exit === 'gate' ? 'Through the barricade and out of the docks...' : 'Down the stairs, into the dark...'); break;
+      case 'chapter-cleared': hud.toast(({ gate: 'Through the gate and away...', manhole: 'Down the ladder, into the sewer...', boat: 'Into the boat. Hold on...', heli: 'Up and away...', subway: 'Down the stairs, into the dark...' } as const)[chapterInfo().exit ?? 'subway']); break;
       case 'vehicle-wrecked': hud.toast('The engine dies. Get out!'); view.shake(0.8); break;
       case 'empty': {
         // a dry gun: put the baton (or next weapon) in hand, and say where rounds are

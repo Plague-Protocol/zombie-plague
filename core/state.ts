@@ -14,7 +14,7 @@ import {
   ALARM_RADIUS, ALARM_SECONDS, ALARM_SHOT_RADIUS, BOTTLE_FLIGHT, BOTTLE_RANGE, BOTTLES_PRICE, CLEAR_COUNT, FUEL_SECONDS,
   JERRYCAN_FUEL, JERRYCAN_PRICE, LURE_RADIUS, LURE_SECONDS, PUMP_RATE, REFUEL_SECONDS, SEARCH_SECONDS, START_BOTTLES,
   SURVIVOR_FUNDS, TALK_SECONDS,
-  CHAPTER_BONUS, CHAPTER_HEAL, CHAPTER_RUNNERS, CHAPTER_WAVES, CHAPTERS, GEAR,
+  CHAPTER_BONUS, CHAPTER_HEAL, CHAPTER_RUNNERS, CHAPTER_WAVES, GEAR,
   ESCORT_NEAR, ESCORT_SPEED, FLARE_RADIUS, FLARE_SECONDS,
   ANTIVIRAL_KEEP, ANTIVIRAL_PRICE, ANTIVIRAL_SECONDS, BITE_COST, BITTEN_CHANCE, BITTEN_COUGH, BITTEN_TURNS, BODIES, BURST, BURST_ALERT, CHECK_RADIUS,
   CHECK_SECONDS, COUGH_EVERY, COUGH_FROM, COUGH_NOISE, DORMANT, DORMANT_HEAR, DORMANT_WAKE, DREAD_SECONDS, FALLEN, FALLEN_QUIET,
@@ -38,7 +38,7 @@ import type {
   TaskId, Theme, Vec2, Vehicle, WeaponKind, Zombie, ZombieKind,
 } from './types';
 import { dsin, dcos, datan2, dhypot } from './dmath';
-import { content } from './content';
+import { chapterCount, chapterDepth, cityDef, FIRST_CITY } from './content';
 
 export type { Arsenal, Work };
 
@@ -122,6 +122,10 @@ export interface GameState extends Forwarded {
   training?: boolean;
   /** Story mode: more time, fewer runners, softer bites (config STORY_*). Kept from chapter to chapter; never ranked. */
   story?: boolean;
+  /** The city the night is in (absent: the first, Port Halden, as every night was before there were more). */
+  city?: string;
+  /** How hard this chapter is, 0 to 2: which of each per-chapter tuning list it takes (Port Halden: the chapter). */
+  depth: number;
   phase: Phase;
   lossReason: LossReason | null;
   map: MapData;
@@ -207,9 +211,10 @@ const approach = (v: number, target: number, step: number) => (v < target ? Math
 export function createGame(
   seed: number,
   lvl?: Level,
-  opts: { night?: number; chapter?: number; carry?: Carry; husk?: Husk | null; spawns?: Vec2[]; loadout?: Loadout; loadouts?: ReadonlyArray<Loadout | undefined>; training?: boolean; story?: boolean } = {},
+  opts: { night?: number; chapter?: number; carry?: Carry; husk?: Husk | null; spawns?: Vec2[]; loadout?: Loadout; loadouts?: ReadonlyArray<Loadout | undefined>; training?: boolean; story?: boolean; city?: string } = {},
 ): GameState {
-  const level = lvl ?? generateLevel(seed, { night: opts.night ?? seed, chapter: opts.chapter ?? 0 });
+  const city = opts.city && opts.city !== FIRST_CITY ? opts.city : undefined;
+  const level = lvl ?? generateLevel(seed, { night: opts.night ?? seed, chapter: opts.chapter ?? 0, city });
   // what each seat starts with: the carry given (a later chapter), or the standard kit plus that seat's loadout
   const carryFor = (seat: number): Carry => opts.carry ?? withLoadout({
     arsenal: {
@@ -238,6 +243,8 @@ export function createGame(
     mode: (spawns.length > 1 ? 'room' : 'solo') as 'solo' | 'room',
     ...(opts.training && spawns.length === 1 ? { training: true } : {}),
     ...(story ? { story: true } : {}),
+    ...(city ? { city } : {}),
+    depth: chapterDepth(opts.chapter ?? 0, city),
     phase: 'playing' as const,
     lossReason: null,
     map: level.map,
@@ -302,13 +309,13 @@ export function createRoom(seed: number, players: number, loadouts?: ReadonlyArr
 
 /** Which city a room is in: any of the story's districts, rolled from its seed (more cities join as the content grows). */
 export function roomCity(seed: number): Theme {
-  const cities = [...new Set(content().story.chapters.map((c) => c.theme).filter((t): t is Theme => !!t))];
+  const cities = [...new Set(cityDef(FIRST_CITY).chapters.map((c) => c.theme).filter((t): t is Theme => !!t))];
   return cities.length ? pick(fork(seed, 'room-city'), cities) : 'downtown';
 }
 
 /** The last chapter: its way out is the helicopter, not a door. */
 export function finalChapter(s: GameState): boolean {
-  return s.chapter >= CHAPTERS - 1;
+  return s.chapter >= chapterCount(s.city) - 1;
 }
 
 /** Through the door: the next district, with everything you carry (and a bonus for time left). */
@@ -320,7 +327,7 @@ export function nextChapter(s: GameState, husk: Husk | null = null): GameState {
     funds: s.funds + chapterBonus(s),
     kills: s.kills,
   };
-  return createGame(chapterSeed(s.night, chapter), undefined, { night: s.night, chapter, carry, husk, ...(s.story ? { story: true } : {}) });
+  return createGame(chapterSeed(s.night, chapter), undefined, { night: s.night, chapter, carry, husk, city: s.city, ...(s.story ? { story: true } : {}) });
 }
 
 /** Funds for the seconds left on the clock when you got out. */
@@ -330,7 +337,7 @@ export function chapterBonus(s: GameState): number {
 
 /** Start this chapter again, with what you came into it with. */
 export function restartChapter(s: GameState, husk: Husk | null = null): GameState {
-  return createGame(s.seed, undefined, { night: s.night, chapter: s.chapter, carry: s.carry, husk, ...(s.story ? { story: true } : {}) });
+  return createGame(s.seed, undefined, { night: s.night, chapter: s.chapter, carry: s.carry, husk, city: s.city, ...(s.story ? { story: true } : {}) });
 }
 
 /** Where to go for a step right now: the nearest piece still to find, else the step itself. */
@@ -588,7 +595,7 @@ function addZombie(s: GameState, kind: ZombieKind, pos0: Vec2, rising: boolean, 
 
 // ---------------------------------------------------------------- the plague: infection, light, pacing, the other infected
 
-const byChapter = <T>(list: readonly T[], s: GameState): T => list[Math.min(s.chapter, list.length - 1)]!;
+const byChapter = <T>(list: readonly T[], s: GameState): T => list[Math.min(s.depth, list.length - 1)]!;
 
 /** How far the infection has gone, 0 (the dose is fresh) to 1 (you turn). It is the clock. */
 export function infection(s: GameState): number {
@@ -925,7 +932,7 @@ function callOut(s: GameState, z: Zombie): void {
 /** The city's resting population: denser downtown, thin in the outskirts, none near the start. */
 function populate(s: GameState): void {
   const cap = ZOMBIE_CAP - 16 - INTERIORS * INTERIOR_DEAD[1]; // leave room for the waves, and the ones lying in the walk-ins
-  const runners = CHAPTER_RUNNERS[Math.min(s.chapter, CHAPTER_RUNNERS.length - 1)]!; // deeper in, some of them run
+  const runners = CHAPTER_RUNNERS[Math.min(s.depth, CHAPTER_RUNNERS.length - 1)]!; // deeper in, some of them run
   for (const b of s.map.blocks) {
     const rate = ZOMBIES_PER_BLOCK[b.district];
     const n = Math.floor(rate + next(s.rng));
@@ -962,7 +969,7 @@ function guardCurrent(s: GameState): void {
   if (!t || s.guarded.includes(t.id)) return;
   s.guarded.push(t.id);
   if (t.kind === 'clear' || t.effect === 'escort-end' || t.needsEscort) return; // those bring their own trouble
-  const ch = Math.min(s.chapter, GUARD_CHANCE.length - 1);
+  const ch = Math.min(s.depth, GUARD_CHANCE.length - 1);
   if (next(s.rng) >= GUARD_CHANCE[ch]!) return;
   const spots = t.parts && t.got ? t.parts.filter((_, i) => !t.got![i]) : [t.pos];
   let n = 0;
@@ -981,7 +988,7 @@ function guardCurrent(s: GameState): void {
 
 /** They heard the engine: runners come out of the side streets ahead of you and to the sides, to cut you off. */
 function releaseSwarm(s: GameState, v: Vehicle): void {
-  const n = SWARM[Math.min(s.chapter, SWARM.length - 1)]!;
+  const n = SWARM[Math.min(s.depth, SWARM.length - 1)]!;
   const ahead = { x: v.pos.x + dcos(v.heading) * 20, y: v.pos.y + dsin(v.heading) * 20 };
   const ring = s.map.points.filter((p) => { const d = dist(p, v.pos); return d >= 18 && d <= 40 && dist(p, ahead) < 30; });
   let k = 0;
@@ -995,7 +1002,7 @@ function releaseSwarm(s: GameState, v: Vehicle): void {
 
 /** The way out is shown: a pack comes hunting from all round, and keeps coming for a while. */
 function releaseChase(s: GameState): void {
-  const c = CHASE[Math.min(s.chapter, CHASE.length - 1)]!;
+  const c = CHASE[Math.min(s.depth, CHASE.length - 1)]!;
   const kinds: ZombieKind[] = [...Array<ZombieKind>(c.runner).fill('runner'), ...Array<ZombieKind>(c.walker).fill('walker')];
   const ring = s.map.points.filter((p) => { const d = dist(p, s.player.pos); return d >= 24 && d <= 40; });
   let n = 0;
@@ -1011,7 +1018,7 @@ function releaseChase(s: GameState): void {
 
 function spawnWave(s: GameState, tier: number): void {
   const wave = SPAWNS_BY_TIER[tier]!;
-  const more = CHAPTER_WAVES[Math.min(s.chapter, CHAPTER_WAVES.length - 1)]!;
+  const more = CHAPTER_WAVES[Math.min(s.depth, CHAPTER_WAVES.length - 1)]!;
   const kinds: ZombieKind[] = [
     ...Array<ZombieKind>(Math.round(wave.runner * more)).fill('runner'), ...Array<ZombieKind>(Math.round(wave.walker * more)).fill('walker'),
   ];

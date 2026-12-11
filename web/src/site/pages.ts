@@ -1,6 +1,7 @@
 // The site's pages. Each is markup (filled from the server where it needs to be) plus what happens once it is on screen.
 // Buttons that start the game carry data-play (app.ts wires them, and keeps them disabled until the city has loaded).
 import { forgetOffline, isSaved, offlineSupported, saveOffline, toDownload } from '../net/offline';
+import { CITY_CARDS, cityOpen, citiesDone, pickCity, pickedCity } from '../seams/cities';
 import {
   account, api, board, BOARD_NAMES, inMiniPay, seenDot, detail, esc, fmt, ICON, ITEM_NAMES, itemArt, ago, setName, short, shown, signInThen, unitOf,
   type Board, type Kind, type Me,
@@ -194,6 +195,18 @@ function mountOffline(root: HTMLElement): void {
   forget.addEventListener('click', async () => { await forgetOffline(); void show(); });
   void show();
 }
+/** The cities: pick where practice and story nights go. Each opens once the one before it has been got out of. */
+function cityPicker(): string {
+  const picked = pickedCity(), done = citiesDone();
+  return `<div class="cities" data-k="cities">${CITY_CARDS.map((c, i) => {
+    const open = cityOpen(c.id), before = CITY_CARDS[i - 1];
+    const state = !open ? `<span class="tag m">&#128274; Locked</span>` : done.includes(c.id) ? '<span class="tag g">Escaped</span>' : '';
+    return `<button class="city${c.id === picked ? ' on' : ''}" type="button" data-city="${c.id}"${open ? '' : ' disabled'} aria-pressed="${c.id === picked}">
+      <h3>${esc(c.name)} ${state}</h3><p>${open ? esc(c.blurb) : `Get out of ${esc(before?.name ?? '')} to open it.`}</p><small>${c.chapters} chapters</small></button>`;
+  }).join('')}</div>`;
+}
+const pickedName = () => esc(CITY_CARDS.find((c) => c.id === pickedCity())?.name ?? '');
+
 const stakingOn = !!(import.meta as unknown as { env: Record<string, string | undefined> }).env.VITE_STAKE_STACKS;
 /** The tag on rooms that need an account: gone once you are signed in. */
 const needsSignIn = () => (account() ? '' : '<span class="tag m">Sign in</span>');
@@ -208,13 +221,14 @@ export const play: Page = {
     <div class="modes">
       ${navigator.onLine ? '' : offlineCard()}
       ${appCard()}
-      <button class="mode hot" type="button" data-play="solo" disabled><span class="ico">${ICON.bio}</span><span class="body"><h3>Play solo <span class="tag g">Counts for ranks</span></h3><p>Just you against today's city: the same streets for everyone today &middot; three districts &middot; your ranked loadout</p>${carrying('ranked')}</span>${ICON.chev}</button>
+      <button class="mode hot" type="button" data-play="solo" disabled><span class="ico">${ICON.bio}</span><span class="body"><h3>Play solo <span class="tag g">Counts for ranks</span></h3><p>Just you against today's Port Halden: the same streets for everyone today &middot; three districts &middot; your ranked loadout</p>${carrying('ranked')}</span>${ICON.chev}</button>
       <button class="mode" type="button" data-play="quick" disabled><span class="ico a">${ICON.users}</span><span class="body"><h3>Join a public room ${needsSignIn()}</h3><p>Multiplayer: see the rooms waiting for players and join one, or create one if none is &middot; 2 to 8 players</p><p class="live" data-k="live" hidden></p></span>${ICON.chev}</button>
       <button class="mode" type="button" data-play="create" disabled><span class="ico p">${ICON.door}</span><span class="body"><h3>Private room ${needsSignIn()}</h3><p>Multiplayer, friends only: make a room, then share its five-letter code or an invite link</p></span>${ICON.chev}</button>
       <div class="mode" style="cursor:default"><span class="ico b">${ICON.key}</span><span class="body"><h3>Join with a code</h3><p>A friend read out their room's code? Type it here.</p>
         <form data-join><input name="code" maxlength="5" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code" /><button class="btn sm" type="submit" disabled data-play="join">Join</button></form></span></div>
-      <button class="mode" type="button" data-play="practice" disabled><span class="ico g">${ICON.dice}</span><span class="body"><h3>Solo practice <span class="tag m">Not ranked</span></h3><p>Just you, in a random city: a new one every time, with everything you own and no points limit. Pays half the ZP, and is not on the board.</p>${carrying('open')}</span>${ICON.chev}</button>
-      <button class="mode" type="button" data-play="story" disabled><span class="ico g">${ICON.book}</span><span class="body"><h3>Story mode <span class="tag m">Not ranked</span></h3><p>The same story, gentler: half as much time again on the clock, mostly walkers instead of runners, and bites cost less. For a first run through, younger players, or anyone who wants the story more than the fight. Earns no ZP.</p></span>${ICON.chev}</button>
+      <div class="mode pick" style="cursor:default"><span class="body"><h3>Your cities</h3><p>Solo practice and Story mode take you to the city you pick here. Get out of a city to open the next one.</p>${cityPicker()}</span></div>
+      <button class="mode" type="button" data-play="practice" disabled><span class="ico g">${ICON.dice}</span><span class="body"><h3>Solo practice <span class="tag m">Not ranked</span></h3><p>Just you, in <b data-k="city-name">${pickedName()}</b>: new streets every time, with everything you own and no points limit. Pays half the ZP, and is not on the board.</p>${carrying('open')}</span>${ICON.chev}</button>
+      <button class="mode" type="button" data-play="story" disabled><span class="ico g">${ICON.book}</span><span class="body"><h3>Story mode <span class="tag m">Not ranked</span></h3><p>The story of <b data-k="city-name">${pickedName()}</b>, gentler: half as much time again on the clock, mostly walkers instead of runners, and bites cost less. For a first run through, younger players, or anyone who wants the story more than the fight. Earns no ZP.</p></span>${ICON.chev}</button>
       <button class="mode" type="button" data-play="training" disabled><span class="ico b">${ICON.book}</span><span class="body"><h3>Learn to play <span class="tag m">Not ranked</span></h3><p>A guided night, one thing at a time: walking, your torch, crouching, a fight and your first step. The clock waits until you are ready. Your first night starts with it.</p></span>${ICON.chev}</button>
       ${navigator.onLine ? offlineCard() : ''}
       <button class="mode" type="button" data-play="rooms" disabled data-k="staked"><span class="ico a">${ICON.coin}</span><span class="body"><h3>Staked rooms ${needsSignIn()}<span class="tag g">ZP</span>${stakingOn ? '<span class="tag">USDm &middot; USDT</span>' : ''}</h3><p>Everyone stakes the same and those who get out split the pot. Stake ZP from 50 a seat${stakingOn ? ', or real USDm and USDT on Celo from a wallet' : ''}.</p></span>${ICON.chev}</button>
@@ -227,6 +241,14 @@ export const play: Page = {
   </div>`,
   mount(root) {
     mountOffline(root);
+    // picking a city: practice and story nights go there
+    root.querySelector('[data-k=cities]')?.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-city]');
+      if (!b || b.disabled) return;
+      pickCity(b.dataset.city!);
+      root.querySelectorAll<HTMLButtonElement>('[data-city]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+      root.querySelectorAll('[data-k=city-name]').forEach((x) => { x.innerHTML = pickedName(); });
+    });
     // a "beat my score" link: whose run it is and what it scored
     const id = raceId(), txt = root.querySelector<HTMLElement>('[data-k=race-text]');
     if (id && txt) void api<{ name: string; score: number; outcome: string; reached: number; tonight: boolean }>(`/ghost/${id}?meta=1`).then((g) => {

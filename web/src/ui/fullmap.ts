@@ -1,6 +1,6 @@
 // The full-screen city map: drag to move, pinch or wheel to zoom, a plain tap closes. Loaded the first
 // time the map is opened (not in the main bundle).
-import { CITY_NAME } from '../../../core/map';
+import { cityDef } from '../../../core/content';
 import type { GameState } from '../../../core/state';
 import type { Vec2 } from '../../../core/types';
 import { drawMarker, drawPlayer, insetLeft, markers, ROT, type CityMap } from './map';
@@ -144,6 +144,6 @@ export class FullMap {
     g.font = `bold ${Math.round(13 * dpr)}px system-ui`;
     g.fillStyle = '#fff';
     g.textAlign = 'left';
-    g.fillText(CITY_NAME.toUpperCase(), Math.max(14, insetLeft()) * dpr, 24 * dpr);
+    g.fillText(cityDef().name.toUpperCase(), Math.max(14, insetLeft()) * dpr, 24 * dpr);
   }
 }

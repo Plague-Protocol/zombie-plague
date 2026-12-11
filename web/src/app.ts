@@ -2,6 +2,7 @@
 // and, on a phone, a tab bar. The game (main.ts: three.js, the city, its assets) is imported in the background as soon as
 // this runs, so it is usually ready by the time someone picks a night; the buttons that start it wait for it.
 import './site/site.css';
+import { pickedCity } from './seams/cities';
 import { account, armoury, esc, heartbeat, ICON, isAdmin, shown, signInThen, board } from './site/kit';
 import { plain } from './net/errors';
 import { refreshOffline, registerOffline } from './net/offline';
@@ -181,9 +182,9 @@ app.addEventListener('click', (e) => {
   const btn = t.closest<HTMLButtonElement>('[data-play]');
   if (!btn || btn.disabled || !game || btn.dataset.play === 'join') return;
   const k = btn.dataset.play;
-  if (k === 'solo' || k === 'practice') game.playSolo(k === 'practice');
+  if (k === 'solo' || k === 'practice') game.playSolo(k === 'practice', true, k === 'practice' ? pickedCity() : undefined);
   else if (k === 'training') game.playTraining();
-  else if (k === 'story') game.playStory();
+  else if (k === 'story') game.playStory(true, pickedCity());
   else if (k === 'offline') game.playSolo(true);
   else if (k === 'race') { btn.disabled = true; void game.playRace(btn.dataset.race!).then((ok) => { btn.disabled = false; if (!ok) btn.textContent = 'Could not load the ghost: try again'; }); }
   else if (k === 'quick' || k === 'create') game.openRooms({ act: k });

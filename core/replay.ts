@@ -7,6 +7,7 @@
 // specifies exactly, so a log recorded in one engine (Safari on an iPhone) replays to the same bits in
 // another (Node on the server). `hashState` is the fingerprint two replays are compared by.
 import { SAFE_AFTER } from './config';
+import { FIRST_CITY } from './content';
 import { buy, createGame, createRoom, equip, nextChapter, solvePuzzle, step, type GameState } from './state';
 import type { Husk, Input, StoreItem, TaskId, WeaponKind } from './types';
 import type { Loadout } from './loadout';
@@ -71,6 +72,8 @@ export interface NightLog {
   loadout?: Loadout;
   /** The rules it was played under (server/src/rules-id.ts), when the site knew them: other rules cannot replay it. */
   rules?: string;
+  /** The city it was played in (absent: the first, Port Halden). */
+  city?: string;
 }
 
 const Q = 64; // the stick is recorded in 64ths: what is simulated is exactly what is written down
@@ -97,7 +100,7 @@ export class Recorder {
   private cur: ChapterLog | null = null;
   private steps = 0;
 
-  constructor(readonly night: number, readonly content: number, readonly loadout?: Loadout, readonly rules?: string) {}
+  constructor(readonly night: number, readonly content: number, readonly loadout?: Loadout, readonly rules?: string, readonly city?: string) {}
 
   /** A chapter begins (or begins again: a retry throws away the attempt before it, and anything after). */
   begin(chapter: number, husk: Husk | null): void {
@@ -122,7 +125,7 @@ export class Recorder {
   }
 
   log(): NightLog {
-    return { v: 1, content: this.content, night: this.night, chapters: this.chapters, ...(this.loadout ? { loadout: this.loadout } : {}), ...(this.rules ? { rules: this.rules } : {}) };
+    return { v: 1, content: this.content, night: this.night, chapters: this.chapters, ...(this.loadout ? { loadout: this.loadout } : {}), ...(this.rules ? { rules: this.rules } : {}), ...(this.city && this.city !== FIRST_CITY ? { city: this.city } : {}) };
   }
 }
 
@@ -186,7 +189,7 @@ export function replayChapters(log: NightLog, watch?: (s: GameState, chapter: nu
   };
   let s: GameState | null = null;
   for (const ch of log.chapters) {
-    if (!s) s = createGame(log.night, undefined, { husk: ch.husk, loadout: log.loadout });
+    if (!s) s = createGame(log.night, undefined, { husk: ch.husk, loadout: log.loadout, city: log.city });
     else if (s.phase !== 'cleared') throw new Error('replay: a chapter follows one that was not cleared');
     else s = nextChapter(s, ch.husk);
     let n = 0, ci = 0;

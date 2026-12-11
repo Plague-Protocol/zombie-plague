@@ -76,6 +76,15 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
       case 'dirt': fb.floor(d.x + 0.5, d.y + 0.5, d.x + d.w - 0.5, d.y + d.h - 0.5, 0.16, 0x2e2821); break;
       case 'plaza': fb.floor(d.x, d.y, d.x + d.w, d.y + d.h, 0.16, 0x3d3c39); break;
       case 'lot': fb.floor(d.x + 0.5, d.y + 0.5, d.x + d.w - 0.5, d.y + d.h - 0.5, 0.16, 0x26272a); break;
+      case 'pool': { // tiles round a still, dark pool
+        fb.floor(d.x - 0.6, d.y - 0.6, d.x + d.w + 0.6, d.y + d.h + 0.6, 0.165, 0x8a8e90);
+        fb.floor(d.x, d.y, d.x + d.w, d.y + d.h, 0.17, 0x1d4a5a);
+        break;
+      }
+      case 'hazard': { // yellow and black stripes painted on the yard
+        for (let k = 0; k * 1.2 < d.w; k++) fb.floor(d.x + k * 1.2, d.y, Math.min(d.x + d.w, d.x + k * 1.2 + 0.6), d.y + d.h, 0.165, k % 2 ? 0x1a1a1a : 0xc9a227);
+        break;
+      }
       case 'pier': {
         sb.box(d.x + d.w / 2, -0.1, d.y + d.h / 2, d.w, 0.3, d.h, 0x2d2419, 0x3b2f22);
         for (let z = d.y + 1.5; z < d.y + d.h; z += 1.2) fb.floor(d.x + 0.1, z, d.x + d.w - 0.1, z + 0.08, 0.06, 0x241c13);
@@ -341,6 +350,38 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         else s.facade('z+', b.y + b.h + 0.02, b.x + 0.4, b.x + b.w - 0.4, 0.9, 1.2, 0xb02020);
         g.box(cx, 2.5, cz, alongZ ? 1.2 : 0.4, 0.2, alongZ ? 0.4 : 1.2, chance(rng, 0.5) ? 0xff3030 : 0x3a1a1a);
         for (const sx of [-1, 1]) for (const sz of [-1, 1]) s.box(cx + sx * b.w * 0.36, 0.35, cz + sz * b.h * 0.36, alongZ ? 0.3 : 0.7, 0.7, alongZ ? 0.7 : 0.3, 0x0b0b0c);
+        break;
+      }
+      case 'logs': { // felled trunks stacked in a pyramid, cut ends pale
+        const alongX = b.w > b.h, len = alongX ? b.w : b.h, wide = alongX ? b.h : b.w;
+        for (let row = 0; row < 3; row++) for (let k = 0; k < 3 - row; k++) {
+          const o = -wide / 2 + 0.45 + k * 0.8 + row * 0.4, y = 0.4 + row * 0.62;
+          const x = alongX ? cx : cx + o, z = alongX ? cz + o : cz;
+          s.box(x, y, z, alongX ? len : 0.7, 0.66, alongX ? 0.7 : len, 0x4a3524, 0x5a4230);
+          for (const e of [-1, 1]) s.box(alongX ? cx + (e * len) / 2 : x, y, alongX ? z : cz + (e * len) / 2, alongX ? 0.04 : 0.62, 0.58, alongX ? 0.62 : 0.04, 0xb89a6a);
+        }
+        break;
+      }
+      case 'tent': { // a ridge tent, flap open, guy ropes pegged out
+        const alongX = b.w > b.h;
+        const color = chance(rng, 0.5) ? 0x4a5a3a : pick(rng, [0x2f5a7a, 0x8a5a2a, 0x6a2a2a]);
+        s.gable(cx, cz, b.w, b.h, 0, b.height, alongX, color, new Color(color).multiplyScalar(0.8).getHex());
+        s.box(alongX ? b.x + b.w + 0.02 : cx, 0.6, alongX ? cz : b.y + b.h + 0.02, alongX ? 0.04 : 0.9, 1.1, alongX ? 0.9 : 0.04, 0x050506); // the open flap
+        break;
+      }
+      case 'lab': { // a research block: pale panels, a band of blue-lit windows, a biohazard sign, roof plant
+        s.box(cx, b.height / 2, cz, b.w, b.height, b.h, 0xc8ccd0, 0xa8acb0);
+        for (const face of ['z+', 'x+'] as const) {
+          const plane = face === 'z+' ? b.y + b.h + 0.02 : b.x + b.w + 0.02, a0 = face === 'z+' ? b.x : b.y, a1 = face === 'z+' ? b.x + b.w : b.y + b.h;
+          for (let f = 0; f < Math.floor(b.height / 3); f++) {
+            const y0 = 1 + f * 3;
+            if (chance(rng, 0.25)) g.facade(face, plane + 0.01, a0 + 1, a1 - 1, y0, y0 + 1.2, 0x9fd8ff);
+            else s.facade(face, plane, a0 + 1, a1 - 1, y0, y0 + 1.2, 0x1a2430);
+          }
+        }
+        g.facade('z+', b.y + b.h + 0.04, cx - 0.9, cx + 0.9, b.height - 2.2, b.height - 0.6, 0xf2c230); // the hazard sign
+        s.box(cx - b.w * 0.25, b.height + 0.6, cz, 2.4, 1.2, 2.4, 0x7a7e84); // roof plant
+        lights.push({ pos: new Vector3(cx, b.height - 1, b.y + b.h + 1.2), color: 0x9fd8ff, kind: 'lamp', broken: chance(rng, 0.4) });
         break;
       }
       case 'hospital': { // pale wards, rows of windows (a few still lit), a red cross over the doors

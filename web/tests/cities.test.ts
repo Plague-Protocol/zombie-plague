@@ -1,0 +1,113 @@
+// The cities after Port Halden: each chapter is a district of its own kind (woods, lakeside, estate, labs, an army-held
+// city, freight yards), with its own number of missions and its own way out, and a night in one replays the same.
+import { describe, expect, it } from 'vitest';
+import { chapterCount, chapterDepth, chapterSteps, cities, cityDef, selfSlot, validate, content } from '../../core/content';
+import { createGame, currentTask, finalChapter, nextChapter, step, type GameState } from '../../core/state';
+import { cellOf, distanceField, PITCH, STREET, UNREACHABLE, WATER_ROW } from '../../core/map';
+import { hashState, quantize, Recorder, replay, STEP } from '../../core/replay';
+import { createRng, next } from '../../core/rng';
+import { doTask } from './helpers';
+import { botInput } from './bot';
+import type { Input, Vec2 } from '../../core/types';
+
+const DT = 1 / 30;
+const IDLE: Input = { dx: 0, dy: 0 };
+
+/** A city's chapter, as you would reach it (with the night's own seed for that chapter). */
+function chapterOf(city: string, chapter: number, night: number): GameState {
+  let g = createGame(night, undefined, { city });
+  while (g.chapter < chapter) { g.phase = 'cleared'; g = nextChapter(g); }
+  return g;
+}
+
+describe('cities', () => {
+  it('the content has three cities, each opening onto its own run of chapters', () => {
+    expect(validate(content())).toEqual([]);
+    expect(cities().map((c) => c.id)).toEqual(['halden', 'redwater', 'kessington']);
+    expect(cities().map((c) => c.chapters.length)).toEqual([3, 4, 2]);
+    // Port Halden is as it always was: two missions a chapter, its difficulty the chapter
+    for (let k = 0; k < 3; k++) { expect(chapterSteps(k, 'halden').count).toBe(2); expect(chapterDepth(k, 'halden')).toBe(k); }
+    // and each city keeps its own last selves (Port Halden's slots unchanged)
+    expect([selfSlot(undefined, 2), selfSlot('halden', 1), selfSlot('redwater', 0), selfSlot('kessington', 1)]).toEqual([2, 1, 8, 17]);
+  });
+
+  it('every chapter deals the missions it says, all of them reachable, and ends the city on its last', () => {
+    for (const c of cities()) {
+      for (let ch = 0; ch < c.chapters.length; ch++) {
+        for (let night = 1; night <= 6; night++) {
+          const g = chapterOf(c.id, ch, night * 101 + ch);
+          expect(g.city ?? 'halden').toBe(c.id);
+          expect(finalChapter(g)).toBe(ch === c.chapters.length - 1);
+          const firsts = new Set(content().groups.map((gr) => gr[0]!.id)); // each mission starts with its group's first step
+          expect(g.tasks.filter((t) => firsts.has(t.id)).length, `${c.id} ${ch + 1}`).toBe(chapterSteps(ch, c.id).count);
+          const f = distanceField(g.map, g.player.pos);
+          for (const t of g.tasks) for (const p of [t.pos, ...(t.parts ?? [])]) expect(f[cellOf(g.map, p)], `${c.id} ${ch + 1} ${t.id}`).not.toBe(UNREACHABLE);
+          expect(f[cellOf(g.map, g.safehouse)]).not.toBe(UNREACHABLE);
+          if (c.chapters[ch]!.exit === 'boat' && !finalChapter(g)) expect(g.safehouse.y).toBeGreaterThan(STREET + WATER_ROW * PITCH); // on a jetty
+        }
+      }
+    }
+  });
+
+  it('the new districts are built of their own things', () => {
+    const kinds = (city: string, ch: number) => new Set(chapterOf(city, ch, 7).map.buildings.map((b) => b.kind));
+    expect(kinds('redwater', 0).has('logs')).toBe(true); // the woods' sawmill
+    expect(kinds('redwater', 3).has('lab')).toBe(true);
+    expect(kinds('kessington', 0).has('tent')).toBe(true); // the army's posts
+    expect(chapterOf('redwater', 2, 7).map.decor.some((d) => d.kind === 'pool')).toBe(true); // the estate
+  });
+
+  it('a whole city can be played through, chapter by chapter, to its own ending', () => {
+    for (const c of cities()) {
+      let g = createGame(4242, undefined, { city: c.id });
+      for (let ch = 0; ch < chapterCount(c.id); ch++) {
+        g.zombies = [];
+        for (let k = 0, t = currentTask(g); t && k < 20; t = currentTask(g), k++) { doTask(g, t); g.zombies = []; }
+        g.player.pos = { ...g.safehouse };
+        step(g, IDLE, DT);
+        if (ch < chapterCount(c.id) - 1) { expect(g.phase, `${c.id} ${ch + 1}`).toBe('cleared'); g = nextChapter(g); }
+      }
+      expect(g.phase).not.toBe('playing');
+      expect(g.city ?? 'halden').toBe(c.id);
+      expect(cityDef(c.id).chapters.length).toBe(g.chapter + 1);
+    }
+  });
+
+  it('a night in another city replays to the same end, and its log says which city', () => {
+    const g = createGame(99, undefined, { city: 'redwater' });
+    const rec = new Recorder(99, content().version, undefined, undefined, 'redwater');
+    rec.begin(0, null);
+    const r = createRng(5);
+    let dx = 0, dy = 0;
+    for (let i = 0; i < 20 / STEP && g.phase === 'playing'; i++) {
+      if (i % 50 === 0) { const a = next(r) * Math.PI * 2; dx = Math.cos(a); dy = Math.sin(a); }
+      const input = quantize({ dx, dy, fire: next(r) < 0.3 });
+      step(g, input, STEP);
+      rec.step(input);
+    }
+    const log = JSON.parse(JSON.stringify(rec.log()));
+    expect(log.city).toBe('redwater');
+    expect(hashState(replay(log))).toBe(hashState(g));
+    // and a Port Halden log has no city in it (logs from before there were cities read the same)
+    expect(new Recorder(1, 3, undefined, undefined, 'halden').log().city).toBeUndefined();
+  });
+
+  it('the bot can get out of the new cities\' chapters', () => {
+    for (const c of cities().slice(1)) {
+      for (let ch = 0; ch < c.chapters.length; ch++) {
+        let wins = 0, timeouts = 0;
+        const N = 6;
+        for (let n = 1; n <= N; n++) {
+          const g = chapterOf(c.id, ch, n * 7919 + ch);
+          const field = { target: null as Vec2 | null, f: null as Int16Array | null };
+          for (let i = 0; i < 30 * 60 * 10 && g.phase === 'playing'; i++) step(g, botInput(g, field), DT);
+          if (g.phase === 'won' || g.phase === 'cleared') wins++;
+          else if (g.lossReason === 'time') timeouts++;
+        }
+        process.stdout.write(`bot, ${c.id} chapter ${ch + 1}: ${wins}/${N} out, ${timeouts} timeouts\n`);
+        expect(timeouts, `${c.id} ${ch + 1}`).toBeLessThan(2);
+        expect(wins, `${c.id} ${ch + 1}`).toBeGreaterThan(0);
+      }
+    }
+  }, 300_000);
+});

@@ -1,8 +1,8 @@
 import { chance, fork, next, pick, range, shuffle } from './rng';
 import type { Theme } from './types';
-import { cellOf, distanceField, generateMap, PITCH, STREET, UNREACHABLE } from './map';
+import { cellOf, distanceField, generateMap, PITCH, STREET, UNREACHABLE, WATER_ROW } from './map';
 import { chapterGroups, generateChain, roomPool } from './tasks';
-import { content } from './content';
+import { cityDef } from './content';
 import {
   AMBUSH_CHANCE, AMMO_PICKUPS, ANTIVIRAL_PICKUPS, ANTIVIRAL_PER_SEAT, ROOM_SPARE, ROOM_TASKS, SPAWN_APART, SPAWN_FROM_EXIT, BOTTLE_PICKUPS, CRATE_COUNT, GEAR_PICKUPS, HOUSE_COUNT, INTERIOR_SEARCH, JERRYCAN_PICKUPS, PLAYER_SPEED, STORE_NAMES,
   SURVIVOR_COUNT, SURVIVOR_NAMES, TASK_HOLD_SECONDS, TIME_PAD, TIME_SLACK, VEHICLE_COUNT, VEHICLES_ROOM, VEHICLE_MIX, VEHICLES,
@@ -41,8 +41,8 @@ function pavement(map: MapData, p: Vec2, side: number): Vec2 | null {
 const dist = (a: Vec2, b: Vec2) => dhypot(a.x - b.x, a.y - b.y);
 
 /** Deterministic: the same seed (and chapter of the same night) always yields the same Level. */
-export function generateLevel(seed: number, opts: { night?: number; chapter?: number; room?: boolean; players?: number; theme?: Theme } = {}): Level {
-  const map = generateMap(fork(seed, 'map').s, opts.theme ?? content().story.chapters[opts.chapter ?? 0]?.theme);
+export function generateLevel(seed: number, opts: { night?: number; chapter?: number; room?: boolean; players?: number; theme?: Theme; city?: string } = {}): Level {
+  const map = generateMap(fork(seed, 'map').s, opts.theme ?? cityDef(opts.city).chapters[opts.chapter ?? 0]?.theme);
   const rng = fork(seed, 'level');
 
   const [spawn0] = shuffle(rng, map.points);
@@ -51,7 +51,15 @@ export function generateLevel(seed: number, opts: { night?: number; chapter?: nu
   const reach = map.points
     .filter((p) => (field[cellOf(map, p)] as number) !== UNREACHABLE)
     .sort((a, b) => (field[cellOf(map, b)] as number) - (field[cellOf(map, a)] as number));
-  const far = reach.slice(0, Math.max(1, Math.floor(reach.length * 0.3)));
+  let far = reach.slice(0, Math.max(1, Math.floor(reach.length * 0.3)));
+  // a speedboat waits at the end of a jetty: the way out is on one (the far ones first, any if none is far)
+  const ch = opts.room ? undefined : cityDef(opts.city).chapters[opts.chapter ?? 0];
+  const last = (opts.chapter ?? 0) >= cityDef(opts.city).chapters.length - 1;
+  if (ch?.exit === 'boat' && !last) {
+    const jetty = (p: Vec2) => p.y > STREET + WATER_ROW * PITCH + 8;
+    const out = far.filter(jetty);
+    far = out.length ? out : reach.filter(jetty).length ? reach.filter(jetty) : far;
+  }
   const [sh0] = shuffle(rng, far);
   const safehouse = { ...(sh0 as Vec2) };
 
@@ -73,7 +81,7 @@ export function generateLevel(seed: number, opts: { night?: number; chapter?: nu
   }
   const own = spawns ? roomPool(fork(seed, 'room-steps'), map, spawns, safehouse, spawns.length * ROOM_TASKS + ROOM_SPARE, ROOM_TASKS) : null;
   if (own) roomRoute = own.route; // the nearest steps each time: about a third more clock than a set route had, for steps taken from under you
-  const tasks = own ? own.tasks : generateChain(rng, map, spawn, safehouse, chapterGroups(opts.night ?? seed, opts.chapter ?? 0, opts.room));
+  const tasks = own ? own.tasks : generateChain(rng, map, spawn, safehouse, chapterGroups(opts.night ?? seed, opts.chapter ?? 0, opts.room, opts.city));
 
   const route = own ? [] : [spawn, ...tasks.filter((t) => t.required).flatMap((t) => [...(t.parts ?? []), t.pos]), safehouse];
   let steps = own ? roomRoute : 0; // a room: the longest walk any seat has to do its share (every seat gets the same clock)

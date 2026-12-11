@@ -7,12 +7,12 @@ import { Actor, loadSkin, type CharacterAssets, type ClipName, type SkinName } f
 import { Crowd, MUT, type CrowdClip } from './crowd';
 import { buildCity, type CityMeshes, type LightSource } from './city';
 import { MeshBuilder } from './mesh';
-import { ArmyGate, bandageMesh, bandolierMesh, satchelMesh, barricadeMesh, barricadeRubble, bottleMesh, burningFlare, Effects, Evac, gearMesh, glint, SubwayExit, type StoryItem, pickupMesh, pulseGlint, storefrontMesh, storyItem, vehicleMesh, weaponMesh, wreckVehicle } from './props';
+import { ArmyGate, bandageMesh, bandolierMesh, satchelMesh, barricadeMesh, barricadeRubble, bottleMesh, burningFlare, Effects, Evac, gearMesh, glint, SubwayExit, type StoryItem, pickupMesh, pulseGlint, storefrontMesh, storyItem, vehicleMesh, weaponMesh, wreckVehicle, BoatExit, ManholeExit } from './props';
 import { currentTask, escortGroup, finalChapter, gunStats, heightOf, infection, isGun, isRevealed, lightOn, onBody, playerSpeed, playerVehicle, requiredDone, type GameState } from '../../../core/state';
 import { ATTACK_WINDUP, ZOMBIE_CLIMB_SECONDS, COUGH_NOISE, LASH_REACH, MELEE, PLAYER_HEALTH, SAFEHOUSE_RADIUS, SCREAM_WINDUP, TASK_RADIUS } from '../../../core/config';
 import { plagueDressing, Spores, Tentacles, Waves } from './plague';
 import type { GameEvent, Interior, Task, TaskId, Vec2, WeaponKind, Zombie } from '../../../core/types';
-import { chapterInfo, stepDef } from '../../../core/content';
+import { type ExitKind, chapterInfo, stepDef } from '../../../core/content';
 
 const params = new URLSearchParams(location.search);
 const DOOR_LEAF = new BoxGeometry(1, 1.95, 0.06);
@@ -125,6 +125,8 @@ export class GameView {
   private evac = new Evac();
   private exitDoor = new SubwayExit();
   private gate = new ArmyGate();
+  private manhole = new ManholeExit();
+  private boat = new BoatExit();
   private hemi = new HemisphereLight(0x5a6c94, 0x262018, SKY);
   private moon = new DirectionalLight(0xa8bcff, MOON);
   private haze = 1;
@@ -154,7 +156,7 @@ export class GameView {
   /** The end of a chapter, played out: walking down into the subway, or boarding the helicopter. */
   private outro: { kind: 'stairs' | 'heli'; t: number; from: Vector3 } | null = null;
   /** How this chapter is left: down into the subway, through the army gate, or the helicopter. */
-  private exitKind: 'subway' | 'gate' | 'heli' = 'subway';
+  private exitKind: ExitKind = 'subway';
   private wornGear = { vest: false, helmet: false };
   /** What the night's loadout brought that shows on the body all night (the ammo belt). Set when a night starts. */
   private kit: readonly string[] = [];
@@ -237,7 +239,7 @@ export class GameView {
       this.soldiers.push(a);
       this.scene.add(a.root);
     }
-    this.scene.add(this.player.root, this.level, this.evac.group, this.exitDoor.group, this.gate.group);
+    this.scene.add(this.player.root, this.level, this.evac.group, this.exitDoor.group, this.gate.group, this.manhole.group, this.boat.group);
     this.effects = new Effects(this.scene);
 
     // objective markers: a glowing ring on the ground and a faint shaft of light
@@ -431,10 +433,13 @@ export class GameView {
     this.evac.group.position.set(s.safehouse.x, 0.1, s.safehouse.y);
     this.evac.reset();
     this.outro = null;
-    for (const g of [this.exitDoor.group, this.gate.group]) {
+    for (const g of [this.exitDoor.group, this.gate.group, this.manhole.group]) {
       g.position.set(s.safehouse.x, 0, s.safehouse.y);
       g.rotation.y = (s.seed % 4) * (Math.PI / 2);
     }
+    // the boat lies alongside the end of the jetty, bow out over the water
+    this.boat.group.position.set(s.safehouse.x + 6.2, 0, s.safehouse.y);
+    this.boat.reset();
     this.wasCaught = false;
     if (this.zombified) { this.zombified = false; this.player.setSkin(this.heroSkin); this.playerMat = this.player.ownMaterial(); }
     this.bites.clear();
@@ -1111,11 +1116,16 @@ export class GameView {
     this.evac.group.visible = s.safehouseKnown && final;
     this.exitDoor.group.visible = s.safehouseKnown && this.exitKind === 'subway';
     this.gate.group.visible = s.safehouseKnown && this.exitKind === 'gate';
+    this.manhole.group.visible = s.safehouseKnown && this.exitKind === 'manhole';
+    this.boat.group.visible = s.safehouseKnown && this.exitKind === 'boat';
     if (final) { this.evac.update(dt, this.time, this.liftT()); this.updateSoldiers(s, dt); }
     else {
       for (const a of this.soldiers) a.root.visible = false;
-      if (this.exitKind === 'gate') this.gate.update(this.time, requiredDone(s));
-      else this.exitDoor.update(this.time, requiredDone(s));
+      const open = requiredDone(s);
+      if (this.exitKind === 'gate') this.gate.update(this.time, open);
+      else if (this.exitKind === 'manhole') this.manhole.update(this.time, open);
+      else if (this.exitKind === 'boat') this.boat.update(this.time, open);
+      else this.exitDoor.update(this.time, open);
     }
     this.updateGear(s);
     this.updateCarry(s);
@@ -1648,7 +1658,25 @@ export class GameView {
     this.updateGun(s, false);
     let pos: Vector3, heading: number, speed = 2.4, y = 0;
     const toward = (a: Vector3, b: Vector3) => Math.atan2(b.z - a.z, b.x - a.x);
-    if (o.kind === 'stairs') {
+    if (o.kind === 'stairs' && this.exitKind === 'manhole') { // to the hole, then down out of sight
+      const top = this.manhole.group.position.clone();
+      const tA = Math.min(1.4, Math.max(0.4, o.from.distanceTo(top) / 4));
+      this.outroLen = tA + 1.6;
+      if (o.t < tA) { pos = o.from.clone().lerp(top, o.t / tA); heading = toward(o.from, top); speed = Math.min(3.5, o.from.distanceTo(top) / tA); }
+      else { pos = top; heading = toward(o.from, top); speed = 0; y = -Math.min(3.4, (o.t - tA) * 3); }
+    } else if (o.kind === 'stairs' && this.exitKind === 'boat') { // along the jetty, a step down into the boat, and away
+      const g = this.boat.group.position;
+      const edge = new Vector3(g.x - 2.6, 0, g.z), seat = new Vector3(g.x, 0, g.z - 0.4);
+      const tA = Math.min(1.4, Math.max(0.4, o.from.distanceTo(edge) / 4)), tB = tA + 0.6;
+      this.outroLen = tB + 3.2;
+      if (o.t < tA) { pos = o.from.clone().lerp(edge, o.t / tA); heading = toward(o.from, edge); speed = Math.min(3.5, o.from.distanceTo(edge) / tA); }
+      else if (o.t < tB) { pos = edge.clone().lerp(seat, (o.t - tA) / 0.6); heading = toward(edge, seat); speed = 2; y = 0.3; }
+      else {
+        const k = Math.min(1, (o.t - tB) / 3.2);
+        this.boat.away(k);
+        pos = seat.clone().add(this.boat.boat.position); heading = Math.PI / 2; speed = 0; y = 0.3 + this.boat.boat.position.y;
+      }
+    } else if (o.kind === 'stairs') {
       const g = this.exitDoor.group, r = g.rotation.y;
       const W = (x: number, z: number) => new Vector3(g.position.x + x * Math.cos(r) + z * Math.sin(r), 0, g.position.z - x * Math.sin(r) + z * Math.cos(r));
       const gate = this.exitKind === 'gate';

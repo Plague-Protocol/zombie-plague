@@ -1,6 +1,7 @@
 import { atWork, clearLeft, currentTask, escortGroup, finalChapter, infection, interactionFor, isGun, latchedOn, playerVehicle, requiredDone, roomProgress, taskTarget, type GameState } from '../../../core/state';
 import { ending, exitLabel, objectiveFor, shortName, verbFor } from '../../../core/story';
-import { ANTIVIRAL_KEEP, CHAPTERS, GEAR, PLAYER_HEALTH, VEHICLES, WEAPON_NAMES } from '../../../core/config';
+import { chapterCount, cityDef } from '../../../core/content';
+import { ANTIVIRAL_KEEP, GEAR, PLAYER_HEALTH, VEHICLES, WEAPON_NAMES } from '../../../core/config';
 import type { Interaction } from '../../../core/types';
 import type { GameView } from '../render/view';
 
@@ -255,7 +256,7 @@ export class Hud {
     }
 
     const final = finalChapter(s);
-    const clock = s.mode === 'room' ? 'YOU TURN IN' : `${s.story ? 'STORY · ' : ''}CHAPTER ${s.chapter + 1}/${CHAPTERS} · YOU TURN IN`; // a room is one district
+    const clock = s.mode === 'room' ? 'YOU TURN IN' : `${s.story ? 'STORY · ' : ''}CHAPTER ${s.chapter + 1}/${chapterCount(s.city)} · YOU TURN IN`; // a room is one district
     // the infection: a bar that fills and reddens, and veins in the corners of your eyes
     const inf = Math.round(infection(s) * 50) / 50;
     if (inf !== this.lastInf) {
@@ -454,9 +455,9 @@ export class Hud {
     title.className = s.phase === 'won' ? 'won' : 'lost';
     $('end-text').textContent = s.phase === 'won'
       ? `${e.text} (${fmt(s.remaining)} to spare, ${s.kills} infected down.)`
-      : `${e.text} (Chapter ${s.chapter + 1} of ${CHAPTERS}.)`;
+      : `${e.text} (Chapter ${s.chapter + 1} of ${chapterCount(s.city)}.)`;
     $('retry').textContent = s.chapter > 0 && s.phase !== 'won' ? 'Retry chapter' : 'Try again';
-    $('end-seed').textContent = `${s.story ? 'Story mode · ' : ''}Night ${s.night}${s.chapter > 0 ? ` · chapter ${s.chapter + 1}` : ''}`;
+    $('end-seed').textContent = `${s.story ? 'Story mode · ' : ''}${s.mode === 'solo' ? `${cityDef(s.city).name} · ` : ''}Night ${s.night}${s.chapter > 0 ? ` · chapter ${s.chapter + 1}` : ''}`;
     this.arrow.style.display = 'none';
     this.hold.style.display = 'none';
     this.endScreen.style.display = 'flex';

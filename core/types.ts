@@ -8,6 +8,8 @@ export type ObstacleKind =
   | 'car' | 'wreck' | 'dumpster' | 'barrel' | 'barricade' | 'lamp' | 'tree' | 'deadtree' | 'fence' | 'pump' | 'bench'
   | 'water' | 'store'
   | 'bus' | 'truck' | 'sandbag' | 'ambulance' | 'hospital'
+  /** The newer cities: a stack of felled logs, an army or camping tent, a research lab building. */
+  | 'logs' | 'tent' | 'lab'
   /** A walk-in building's walls, and the counters and shelving inside it. */
   | 'wall' | 'counter';
 
@@ -18,8 +20,10 @@ export interface Ladder { id: number; building: number; foot: Vec2; top: Vec2; o
 export interface HideSpot { id: number; pos: Vec2; kind: 'dumpster' | 'wreck'; building: number }
 
 export type District = 'downtown' | 'residential' | 'park' | 'industrial' | 'outskirts' | 'water';
-/** What part of the city a chapter is in: the centre, the docks and rail yard, or the edge of town. */
-export type Theme = 'downtown' | 'docks' | 'edge';
+/** What part of the city a chapter is in: the centre, the docks and rail yard, or the edge of town (Port Halden);
+ * woods and a logging yard, a lakeside, a gated estate, a research campus (Redwater); an army-held city, freight
+ * yards (Kessington). */
+export type Theme = 'downtown' | 'docks' | 'edge' | 'forest' | 'lake' | 'estate' | 'lab' | 'blockade' | 'rail';
 
 export interface Block {
   i: number;
@@ -35,7 +39,9 @@ export interface Block {
 /** Ground and overhead dressing with no collision (grass, dirt, a gas station canopy, pier planks). */
 export interface Decor {
   kind: 'grass' | 'dirt' | 'canopy' | 'pier' | 'plaza' | 'lot'
-    | 'rubble' | 'litter' | 'luggage' | 'weeds' | 'fallenlamp' | 'scorch' | 'checkpoint' | 'rails';
+    | 'rubble' | 'litter' | 'luggage' | 'weeds' | 'fallenlamp' | 'scorch' | 'checkpoint' | 'rails'
+    /** A swimming pool (the estate), a hazard stripe painted round a lab's yard. */
+    | 'pool' | 'hazard';
   x: number;
   y: number;
   w: number;

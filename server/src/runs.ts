@@ -9,12 +9,14 @@ import type { ContentRegistry } from './content.ts';
 import type { RunRecord, Store } from './store.ts';
 import { loadoutRefusal, payForRun } from './armoury.ts';
 import { RULES } from './rules.ts';
+import { cities, FIRST_CITY, MAX_CHAPTERS, selfSlot } from '../../core/content.ts';
+import { isDailyNight } from './armoury.ts';
 
 /** Said of a log played under other rules (the site or this server was updated meanwhile): not a failed replay. */
 export const OTHER_RULES = 'the game was updated while you played, so this night could not be checked. Reload to get the new version';
 
 export const MAX_GZ_BYTES = 400 * 1024;
-export const MAX_CHAPTERS = 3;
+export { MAX_CHAPTERS };
 
 /** What a client says happened (the same shape the game saves: see src/seams/progress.ts). */
 export interface Claim {
@@ -39,6 +41,8 @@ export function refuseBeforeReplay(c: Claim, content: ContentRegistry): string |
   if (!content.has(log.content)) return `unknown content version ${log.content}`;
   if (log.rules !== undefined && log.rules !== RULES) return OTHER_RULES;
   if (c.chapter !== log.chapters.length - 1) return 'the claimed chapter is not the last one in the log';
+  if (log.city !== undefined && (typeof log.city !== 'string' || log.city === FIRST_CITY)) return 'not a night log';
+  if (log.city !== undefined && !content.with(log.content, () => cities().some((x) => x.id === log.city))) return `unknown city ${log.city}`;
   return null;
 }
 
@@ -70,11 +74,13 @@ export function check(c: Claim, content: ContentRegistry, selves: Map<number, Hu
 export async function submit(
   store: Store, content: ContentRegistry, accountId: string, c: Claim, now: Date = new Date(),
 ): Promise<{ replayOk: boolean; reason?: string; hash: string; id?: string; score?: number; parts?: Record<string, number>; bank?: Awaited<ReturnType<typeof payForRun>> }> {
-  const early = refuseBeforeReplay(c, content) ?? await loadoutRefusal(store, accountId, c.seed, c.replay.loadout, now);
+  const early = refuseBeforeReplay(c, content)
+    ?? (c.replay.city && isDailyNight(c.seed, now) ? 'the daily night is played in Port Halden' : null) // the board compares like with like
+    ?? await loadoutRefusal(store, accountId, c.seed, c.replay.loadout, now);
   if (early) return { replayOk: false, reason: early, hash: '' };
   const selves = new Map<number, Husk>();
   for (let ch = 0; ch < c.replay.chapters.length; ch++) {
-    const s = await store.lastSelf(accountId, ch);
+    const s = await store.lastSelf(accountId, content.with(c.replay.content, () => selfSlot(c.replay.city, ch)));
     if (s) selves.set(ch, { pos: { x: s.x, y: s.y }, weapon: (s.weapon as WeaponKind | null) });
   }
   const v = check(c, content, selves);
@@ -90,8 +96,9 @@ export async function submit(
   if (!v.replayOk) return { replayOk: false, reason: v.reason, hash: v.hash };
   // your last self: left where a chapter took you (caught, or the dose ran out); gone once you put it down
   for (const e of v.ends) {
-    if (e.huskDown) await store.setLastSelf(accountId, null, e.chapter);
-    if (e.phase === 'lost' && (e.lossReason === 'caught' || e.lossReason === 'time')) await store.setLastSelf(accountId, { chapter: e.chapter, x: e.pos.x, y: e.pos.y, weapon: e.weapon }, e.chapter);
+    const slot = content.with(c.replay.content, () => selfSlot(c.replay.city, e.chapter));
+    if (e.huskDown) await store.setLastSelf(accountId, null, slot);
+    if (e.phase === 'lost' && (e.lossReason === 'caught' || e.lossReason === 'time')) await store.setLastSelf(accountId, { chapter: slot, x: e.pos.x, y: e.pos.y, weapon: e.weapon }, slot);
   }
   const bank = await payForRun(store, accountId, run.id, v.scored.score, c.seed, c.replay.loadout, now);
   return { replayOk: true, hash: v.hash, id: run.id, score: v.scored.score, parts: v.scored.parts, bank };

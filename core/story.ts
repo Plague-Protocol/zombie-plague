@@ -5,7 +5,7 @@
 // Setting: Port Halden, an invented harbour city, on the night a virus empties it. Universal on
 // purpose: no real places, no real organisations.
 import type { LossReason, Survivor, SurvivorReward, Task } from './types';
-import { chapterInfo, content, stepDef, stepText, type Ending } from './content';
+import { chapterInfo, cityDef, content, stepDef, stepText, type Ending } from './content';
 
 export interface Line {
   who: string;
@@ -29,7 +29,7 @@ export const EVAC = 'Evac';
 
 /** The intro: a title card, then the cutscene. */
 export function intro(): { card: string; sub: string; lines: Line[] } {
-  const i = content().story.intro;
+  const i = cityDef().intro;
   return { card: i.card, sub: i.sub, lines: i.lines.map(L) };
 }
 
@@ -80,12 +80,14 @@ export function verbFor(t: Task): string {
 
 /** The card shown as each chapter begins. */
 export function chapterCard(chapter: number): { card: string; sub: string } {
-  return content().story.chapters[chapter] ?? { card: `CHAPTER ${chapter + 1}`, sub: 'Keep moving' };
+  return cityDef().chapters[chapter] ?? { card: `CHAPTER ${chapter + 1}`, sub: 'Keep moving' };
 }
 
 /** Spoken as you come up out of the tunnel into a new district. */
-export function chapterLines(final: boolean): Line[] {
-  const a = content().story.arrive;
+export function chapterLines(final: boolean, chapter?: number): Line[] {
+  const own = chapter !== undefined ? cityDef().chapters[chapter]?.arrive : undefined;
+  if (own?.length) return own.map(L);
+  const a = cityDef().arrive;
   return (final ? a.final : a.other).map(L);
 }
 
@@ -100,7 +102,7 @@ export function exitOpen(final: boolean): Line[] {
 
 export function exitLocked(missing: string[], final: boolean): Line[] {
   if (final) return safehouseLocked(missing);
-  return [L(`${HERO}|The shutter's chained. ${missing.length > 0 ? `I still need ${missing.join(', ')}.` : ''}`)];
+  return [L(`${HERO}|The way out is still shut. ${missing.length > 0 ? `First I need: ${missing.join(', ')}.` : ''}`)];
 }
 
 /** The first time you get in a car (or on a bike) in a run. */
@@ -127,11 +129,11 @@ export function hint(key: string): Line[] {
 
 
 export function safehouseLocked(missing: string[]): Line[] {
-  return [L(`${EVAC}|We can't let you through yet. ${missing.length > 0 ? `You still need ${missing.join(', ')}.` : ''}`)];
+  return [L(`${EVAC}|We can't take you yet. ${missing.length > 0 ? `First you need: ${missing.join(', ')}.` : ''}`)];
 }
 
 export function lockedTask(needs: string[]): Line[] {
-  return [L(`${HERO}|Not yet. First: ${needs.join(', ')}.`)];
+  return [L(`${HERO}|Not yet. First I need: ${needs.join(', ')}.`)];
 }
 
 export const STORE_LINES: Line[] = [L(`${HERO}|Nobody at the counter. I'll leave the money anyway.`)];
@@ -162,6 +164,7 @@ export function survivorLines(v: Survivor, moment: 'asked' | 'reminder' | 'fetch
 
 export function ending(outcome: 'won' | LossReason, final = true): Ending {
   const e = content().story.endings;
+  if (outcome === 'won') return cityDef().won ?? e.won;
   if (outcome === 'infected') return e.infected ?? e.caught;
   if (outcome === 'carrier') return e.carrier ?? e.infected ?? e.caught;
   return outcome === 'time' && !final ? e.sealed : e[outcome];
