@@ -211,7 +211,7 @@ export class GameView {
     const moon = this.moon;
     moon.position.set(-30, 60, 20);
     this.scene.add(moon);
-    this.flashlight = new SpotLight(0xffe9c4, 70, 26, 0.5, 0.55, 1.4);
+    this.flashlight = new SpotLight(0xfff1d8, 70, 34, 0.56, 0.5, 1.25);
     this.scene.add(this.flashlight, this.flashlight.target, this.fill);
     for (let i = 0; i < POOL_LIGHTS; i++) {
       const l = new PointLight(0xffcf8a, 0, 18, 1.6);
@@ -982,14 +982,14 @@ export class GameView {
     } else {
       const up = this.liftOf(s);
       this.flashlight.position.set(p.x + fx * 0.4, 1.9 + up, p.y + fz * 0.4);
-      this.flashlight.target.position.set(p.x + fx * 9, up * 0.25, p.y + fz * 9);
-      this.flashlight.angle = 0.5;
+      this.flashlight.target.position.set(p.x + fx * 11, up * 0.25, p.y + fz * 11);
+      this.flashlight.angle = 0.56;
     }
     // off, it is off: your eyes open to the dark a little. As the quiet breaks, it gutters.
     const lit = lightOn(s);
     const dread = s.director.phase === 'dread' && s.phase === 'playing';
     const gutter = dread && Math.sin(this.time * 41) + Math.sin(this.time * 17.3) > 0.9 ? 0.15 : 1;
-    this.flashlight.intensity = caught || !lit ? 0 : (car ? 130 : 105) * (0.96 + Math.sin(this.time * 31) * 0.02) * gutter;
+    this.flashlight.intensity = caught || !lit ? 0 : (car ? 130 : 160) * (0.96 + Math.sin(this.time * 31) * 0.02) * gutter;
     this.fill.position.set(p.x - fx * 0.8, 3, p.y - fz * 0.8);
     this.fill.intensity = lit ? 9 : 5;
     const ease = 1 - Math.exp(-1.6 * dt);

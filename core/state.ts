@@ -18,7 +18,7 @@ import {
   ESCORT_NEAR, ESCORT_SPEED, FLARE_RADIUS, FLARE_SECONDS,
   ANTIVIRAL_KEEP, ANTIVIRAL_PRICE, ANTIVIRAL_SECONDS, BITE_COST, BITTEN_CHANCE, BITTEN_COUGH, BITTEN_TURNS, BODIES, BURST, BURST_ALERT, CHECK_RADIUS,
   CHECK_SECONDS, COUGH_EVERY, COUGH_FROM, COUGH_NOISE, DORMANT, DORMANT_HEAR, DORMANT_WAKE, DREAD_SECONDS, FALLEN, FALLEN_QUIET,
-  FALLEN_SIGHT, HEALTHY_COUGH, HEALTHY_COUGH_CHANCE, HUSK_HEALTH, INFECTED_CAMO, LIGHT_HALF_ANGLE, LIGHT_OFF_SIGHT, LIGHT_RANGE,
+  FALLEN_SIGHT, HEALTHY_COUGH, HEALTHY_COUGH_CHANCE, HUSK_HEALTH, INFECTED_CAMO, LIGHT_HALF_ANGLE, LIGHT_LURE_CHANCE, LIGHT_LURE_RADIUS, LIGHT_OFF_SIGHT, LIGHT_RANGE,
   PANIC_SECONDS, QUIET_FIRST, QUIET_SECONDS, SCREAM_ALERT, SCREAM_EVERY, SCREAM_RADIUS, SCREAM_RUNNERS, SCREAM_WINDUP,
   SCREAMER_SIGHT, SCREAMERS, STALKER_SENSE, STALKER_SPEED, STALKERS,
   CRAWL_DAMAGE, CRAWLER_SIGHT, CRAWLER_SPEED, CRAWLERS, GRAB_SECONDS, GRAB_SLOW, HALVE_CHANCE, LASH_DAMAGE, LASH_PULL, LASH_RANGE,
@@ -2934,7 +2934,10 @@ function updateZombies(s: GameState, dt: number): void {
         z.wanderT = 1;
       } else if (z.wanderT <= 0) {
         z.wanderT = range(s.rng, 2, 5);
-        if (next(s.rng) < 0.45) z.wanderDir = { x: 0, y: 0 };
+        const lx = p.x - z.pos.x, ly = p.y - z.pos.y, ld = dhypot(lx, ly);
+        if (s.light && z.kind === 'walker' && s.player.hide === null && s.player.health > PLAYER_HEALTH * MERCY_HEALTH && ld < LIGHT_LURE_RADIUS && ld > 1e-6 && next(s.rng) < LIGHT_LURE_CHANCE && lineClear(s.map, z.pos, p, ZOMBIE_RADIUS)) {
+          z.wanderDir = { x: lx / ld, y: ly / ld }; // drawn to the light, like a moth
+        } else if (next(s.rng) < 0.45) z.wanderDir = { x: 0, y: 0 };
         else {
           const a = next(s.rng) * Math.PI * 2;
           z.wanderDir = { x: dcos(a), y: dsin(a) };

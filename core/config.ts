@@ -212,8 +212,12 @@ export const COUGH_NOISE = 8; // radius
 
 // ---- the flashlight: on, you see and are seen; off, they have to be much closer to notice you
 export const LIGHT_OFF_SIGHT = 0.5;
-export const LIGHT_RANGE = { foot: 13, car: 18 } as const; // how far the beam reaches
-export const LIGHT_HALF_ANGLE = { foot: 0.55, car: 0.62 } as const; // radians either side of where you face
+export const LIGHT_RANGE = { foot: 16, car: 18 } as const; // how far the beam reaches
+export const LIGHT_HALF_ANGLE = { foot: 0.6, car: 0.62 } as const; // radians either side of where you face
+/** Moths: a wandering one this close that can see you, light on, often drifts toward the light (it has not seen
+ * you yet, it just comes closer). */
+export const LIGHT_LURE_RADIUS = 24;
+export const LIGHT_LURE_CHANCE = 0.55; // each time it picks a new way to shuffle
 
 // ---- pacing: quiet, then one sound, then they come up around you
 export const QUIET_SECONDS = [38, 58] as const;
