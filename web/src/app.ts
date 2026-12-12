@@ -94,7 +94,7 @@ function shell(): string {
       <button class="btn sm" type="button" data-play="solo" disabled>Play</button>
       <details class="menu"><summary aria-label="Menu">&#9776;</summary><div>
         ${links.map((l) => a(l)).join('')}
-        ${me ? `<a href="/profile">${esc(shown(me))}</a>` : '<button type="button" data-signin>Sign in</button>'}
+        ${me ? '' : '<button type="button" data-signin>Sign in</button>'}
       </div></details>
     </div>
   </div></header>
