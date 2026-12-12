@@ -1,7 +1,7 @@
 // Room to grow: chapters can go deeper than the first cities' 0 to 2, and cities can carry more threat. The tuning
 // tables hold an entry for every depth, the deeper ones are never easier, and the first cities are unchanged.
 import { describe, expect, it } from 'vitest';
-import { chapterDepth, cities, cityThreat, content, MAX_DEPTH, MAX_THREAT, setContent, validate } from '../../core/content';
+import { chapterDepth, cities, cityThreat, content, MAX_CHAPTERS, MAX_DEPTH, MAX_THREAT, setContent, SLOT_MAX, slotOf, validate } from '../../core/content';
 import {
   BITTEN_CHANCE, BURST, CHAPTER_RUNNERS, CHAPTER_WAVES, DORMANT, FALLEN, GUARD_CHANCE, GUARD_MOST, GUARDS, LASHERS, SCREAM_RUNNERS, SCREAMERS,
   STALKERS, SWARM, CRAWLERS, THREAT_GUARD, THREAT_RUNNERS,
@@ -58,5 +58,25 @@ describe('deeper chapters and higher threat', () => {
       for (let k = 0; k < 30 * 20; k++) g = step(g, { dx: 0, dy: 0 }, 1 / 30);
       expect(['playing', 'lost']).toContain(g.phase);
     } finally { setContent(base); }
+  });
+});
+
+describe('more chapters a city', () => {
+  it('up to twelve chapters, and a thirteenth is refused', () => {
+    expect(MAX_CHAPTERS).toBe(12);
+    const base = content(), last = cities(base).at(-1)!;
+    const long = { ...last, id: 'longcity', chapters: Array.from({ length: MAX_CHAPTERS }, (_, k) => ({ ...last.chapters[k % last.chapters.length]! })) };
+    expect(validate({ ...base, cities: [...cities(base), long] })).toEqual([]);
+    expect(validate({ ...base, cities: [...cities(base), { ...long, chapters: [...long.chapters, long.chapters[0]!] }] }).join()).toMatch(/chapters/);
+  });
+
+  it('the slots saved so far stay where they were, and every slot of every chapter of 125 cities is its own', () => {
+    expect([slotOf(0, 2), slotOf(0, 1), slotOf(1, 0), slotOf(2, 1), slotOf(3, 7)]).toEqual([2, 1, 8, 17, 31]);
+    const seen = new Set<number>();
+    for (let i = 0; i < 125; i++) for (let ch = 0; ch < MAX_CHAPTERS; ch++) {
+      const s = slotOf(i, ch);
+      expect(seen.has(s), `${i}:${ch}`).toBe(false); seen.add(s);
+      expect(s).toBeLessThanOrEqual(SLOT_MAX);
+    }
   });
 });

@@ -149,8 +149,16 @@ export function cityDef(id: string | undefined = cityNow): CityDef {
 /** Where a city's chapter keeps your last self (Port Halden's chapters are 0, 1, 2 as they always were; each later
  * city has its own eight). */
 export function selfSlot(city: string | undefined, chapter: number): number {
-  const i = Math.max(0, cities().findIndex((x) => x.id === (city ?? FIRST_CITY)));
-  return i * 8 + chapter;
+  return slotOf(Math.max(0, cities().findIndex((x) => x.id === (city ?? FIRST_CITY))), chapter);
+}
+
+/** The slot of the city at `index` in the content, chapter `chapter`. The first eight chapters of every city keep the
+ * slots they have always had (index * 8 + chapter, saved on the server since cities began); a chapter past the eighth
+ * goes in a range of its own from EXTRA_SLOTS, so the old ones never move (room for 125 cities before they would meet). */
+export const EXTRA_SLOTS = 1000;
+export const SLOT_MAX = EXTRA_SLOTS + 125 * 16;
+export function slotOf(index: number, chapter: number): number {
+  return chapter < 8 ? index * 8 + chapter : EXTRA_SLOTS + index * (MAX_CHAPTERS - 8) + (chapter - 8);
 }
 
 /** How many chapters a city has. */
@@ -215,8 +223,8 @@ const ARCHETYPES: Archetype[] = ['hold', 'collect', 'puzzle', 'clear'];
 const EFFECTS: Effect[] = ['reveal-exit', 'escort-start', 'escort-end', 'lure', 'horde'];
 const PUZZLES: PuzzleKind[] = ['tiles', 'keypad', 'wires'];
 const EXITS: ExitKind[] = ['subway', 'gate', 'heli', 'manhole', 'boat'];
-/** The most chapters a city may have (a night log holds one entry per chapter). */
-export const MAX_CHAPTERS = 5;
+/** The most chapters a city may have (a night log holds one entry per chapter, and the server replays each). */
+export const MAX_CHAPTERS = 12;
 
 /** Everything wrong with a content file (empty if it is good). */
 export function validate(c: Content): string[] {

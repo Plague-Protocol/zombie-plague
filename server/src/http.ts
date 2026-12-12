@@ -1,5 +1,5 @@
 import { displayName } from '../../core/names.ts';
-import { cities } from '../../core/content.ts';
+import { cities, SLOT_MAX } from '../../core/content.ts';
 import cors from '@fastify/cors';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -177,7 +177,7 @@ export async function buildApp(d: Deps): Promise<FastifyInstance> {
   app.get('/last-self', async (req, reply) => {
     const id = await who(req);
     if (!id) return reply.code(401).send({ error: 'sign in' });
-    const q = z.object({ chapter: z.coerce.number().int().min(0).max(63) }).safeParse(req.query); // a city's chapter slot (core selfSlot)
+    const q = z.object({ chapter: z.coerce.number().int().min(0).max(SLOT_MAX) }).safeParse(req.query); // a city's chapter slot (core selfSlot)
     if (!q.success) return reply.code(400).send({ error: 'bad chapter' });
     const s = await d.store.lastSelf(id, q.data.chapter);
     return { husk: s ? { pos: { x: s.x, y: s.y }, weapon: s.weapon } : null };
