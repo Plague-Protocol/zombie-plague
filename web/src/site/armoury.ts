@@ -13,12 +13,16 @@ import { ADD_CASH } from '../net/account';
 import { plain } from '../net/errors';
 
 type Slot = 'ranked' | 'open';
+type Tab = 'shop' | 'upgrades' | 'loadout' | 'survivors' | 'bank';
+const TABS: Array<[Tab, string]> = [['shop', 'Shop'], ['upgrades', 'Upgrade'], ['loadout', 'Loadout'], ['survivors', 'Survivors'], ['bank', 'Bank']];
 const GROUPS: Array<[string, string]> = [['weapon', 'Weapons'], ['gear', 'Gear'], ['supply', 'Supplies']];
 const clone = (l: Loadout): Loadout => ({ ...l, kit: [...l.kit], ups: { ...l.ups } });
 
 export function mountArmoury(root: HTMLElement): void {
   let v: ArmouryView | null = null;
   let slot: Slot = 'ranked';
+  let tab: Tab = (['shop', 'upgrades', 'loadout', 'survivors', 'bank'] as const).find((t) => location.hash === `#${t}`) ?? 'shop';
+  let group = 'weapon'; // the shop's shelf
   let draft: Record<Slot, Loadout> = { ranked: { kit: [], ups: {} }, open: { kit: [], ups: {} } };
   let dirty = false, msg = '', err = '', busy = false;
   let term: LoanDays = 3; // what the shop's borrow prices are for
@@ -52,15 +56,28 @@ export function mountArmoury(root: HTMLElement): void {
     const saleWhat: Record<SaleScope, string> = { all: 'everything', weapon: 'weapons', gear: 'gear', supply: 'supplies', upgrade: 'upgrades', survivor: 'survivors and perks' };
     root.innerHTML = `
     ${sale ? `<div class="salebar"><span class="tag r">🏷️ Sale</span> <b>${esc(sale.title)}</b> <span>${sale.discount}% off ${saleWhat[sale.scope]} until ${new Date(sale.endsAt).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</span></div>` : ''}
-    <div class="status" style="margin-bottom:22px">
+    <div class="status" style="margin-bottom:14px">
       <span class="k">Bank</span><span><b style="${v.cash < 0 ? 'color:#ff7a6b' : ''}">${fmt(v.cash)}</b> <span class="muted">ZP</span></span>
       <span class="muted">Earned today <b style="font-size:20px">${fmt(v.earnedToday)}</b> of ${fmt(v.dailyCap)}</span>
       ${v.cash < 0 ? '<span class="tag r">You owe from a loan: your next nights pay it back</span>' : ''}
     </div>
-    <p class="sub" style="margin-top:-8px">Every verified night banks a share of its score (random cities half), the first night of the day adds ${DAILY_RATION}, and a multiplayer round pays ${ROUND_PAY.played}, plus ${ROUND_PAY.escaped} if you get out.</p>
 
-    <div class="split">
-      <div class="card">
+    <div class="seg atabs" role="tablist">${TABS.map(([t, name]) => `<button type="button" role="tab" data-a="tab:${t}" class="${tab === t ? 'on' : ''}" aria-selected="${tab === t}">${name}</button>`).join('')}</div>
+    ${msg || err ? `<p class="${err ? 'err' : 'muted'}" style="margin:0 0 14px">${esc(err || msg)}${err && short && inMiniPay() ? ` <a href="${ADD_CASH}" target="_blank" rel="noopener">Add cash</a>` : ''}</p>` : ''}
+    ${tab === 'shop' ? `
+    <div class="shopbar"><div class="seg shelf">${GROUPS.map(([g, title]) => `<button type="button" data-a="group:${g}" class="${group === g ? 'on' : ''}">${title}</button>`).join('')}</div>
+      <div class="termbar"><span class="k">Borrow for</span><div class="seg">${LOAN_DAYS.map((d) => `<button type="button" data-a="term:${d}" class="${term === d ? 'on' : ''}">${d} day${d > 1 ? 's' : ''}</button>`).join('')}</div></div></div>
+    <div class="grid shopgrid">${KIT.filter((k) => k.group === group).map((k) => shopCard(k.id)).join('')}</div>
+    <p class="sub" style="margin-top:14px;font-size:14px">Buy to keep, or borrow for a few days (from the armoury, or another player for less). What you own you can lend out and bank ${Math.round(lenderCut(100))}% of the fee.</p>` : ''}
+    ${tab === 'upgrades' ? `
+    <div class="sec"><p class="sub">Permanent, for weapons you own. A level brought into a night costs a loadout point. Buy more weapons in the Shop to upgrade them.</p>
+      <div class="grid upgrid">${ALL_WEAPONS.filter((w) => (STANDARD as readonly string[]).includes(w) || v!.owned.kit.includes(w as KitId)).map((w) => `<div class="card"><div class="itemart sm"><img src="${itemArt(w)}" alt="" loading="lazy" width="320" height="200" /></div><h3>${WEAPON_NAMES[w]}</h3>${upgradable(w as WeaponKind).map((u) => {
+        const top = UPGRADE_MAX[u], n = v!.owned.ups[`${w}.${u}` as UpId] ?? 0, base = n < top ? upgradePrice(w as WeaponKind, u, n + 1) : 0, price = cost(base, 'upgrade');
+        return `<div class="uprow"><span>${UPGRADE_NAMES[u]}</span><span class="pips">${Array.from({ length: top }, (_, k) => `<em class="${k < n ? 'on' : ''}"></em>`).join('')}</span>${n < top ? `<button class="btn ghost sm" type="button" data-a="buy:${w}.${u}"${v!.cash < price || busy ? ' disabled' : ''}>${priced(base, price)}</button>` : '<span class="tag g">Max</span>'}</div>`;
+      }).join('')}</div>`).join('')}</div>
+    </div>` : ''}
+    ${tab === 'loadout' ? `
+      <div class="card" style="max-width:720px">
         <div class="ph">Loadout</div>
         <h3>What you carry in</h3>
         <div class="seg" style="grid-template-columns:1fr 1fr;margin:10px 0 14px">
@@ -85,18 +102,9 @@ export function mountArmoury(root: HTMLElement): void {
           <span class="${over ? 'err' : 'muted'}" style="font-size:14px">${over ? `${pts} points: ${pts - RANKED_POINTS} over the ranked budget` : dirty ? 'Not saved yet' : 'Saved. The game uses it from your next night.'}</span>
         </p>
       </div>
-      <div class="card">
-        <div class="ph">Loans &middot; ${v.loans.length} of ${MAX_LOANS}</div>
-        <h3>Borrowed kit</h3>
-        <p style="margin-bottom:12px">Borrow for 1, 3 or 7 days; the fee is paid when you borrow. Give it back any time to free a place. Kept past its due time, it costs a late fee for each day started, and after ${LATE_DAYS} days it goes back by itself.</p>
-        ${v.loans.length ? `<ul class="loans">${v.loans.map((x) => `<li class="${x.overdue ? 'late' : ''}"><img src="${itemArt(x.item)}" alt="" /><span class="body"><b>${esc(kitDef(x.item as KitId).name)}</b><small>${x.lender ? `from ${esc(x.lender)}` : 'from the armoury'} &middot; ${due(x.dueAt)}</small>${x.overdue ? `<small class="err">Overdue: ${fmt(x.lateFee)} a day until it is back</small>` : ''}</span><button class="btn ghost sm" type="button" data-a="return:${x.id}"${busy ? ' disabled' : ''}>Return</button></li>`).join('')}</ul>` : '<p class="muted" style="font-size:14px">Nothing borrowed. Every item in the shop can be borrowed.</p>'}
-        ${v.listings.length ? `<div class="ph" style="margin-top:18px">Lent out</div><ul class="loans">${v.listings.map((x) => `<li><img src="${itemArt(x.item)}" alt="" /><span class="body"><b>${esc(kitDef(x.item as KitId).name)}</b><small>${x.status === 'lent' ? `with ${esc(x.borrower ?? 'someone')} &middot; ${due(x.dueAt!)}` : `on the rack at ${x.rate === 100 ? 'the armoury’s price' : `${x.rate}% of the armoury’s price`}`}</small></span>${x.status === 'open' ? `<button class="btn ghost sm" type="button" data-a="unlist:${x.id}"${busy ? ' disabled' : ''}>Take back</button>` : '<span class="tag">Out</span>'}</li>`).join('')}</ul>` : ''}
-        ${topupCard()}
-      </div>
-    </div>
-    ${msg || err ? `<p class="${err ? 'err' : 'muted'}" style="margin:16px 0 0">${esc(err || msg)}${err && short && inMiniPay() ? ` <a href="${ADD_CASH}" target="_blank" rel="noopener">Add cash</a>` : ''}</p>` : ''}
-
-    <div class="sec" style="margin-top:40px"><div class="kicker">Roster</div><h2 class="ph2">Survivors</h2><p class="sub">Who you play. Each has one perk that grows over three levels; a level brought into a ranked night costs a loadout point.</p>
+` : ''}
+    ${tab === 'survivors' ? `
+    <div class="sec"><p class="sub">Who you play. Each has one perk that grows over three levels; a level brought into a ranked night costs a loadout point.</p>
       <div class="grid roster">${ids.map((id) => {
         const lv = svLevel(v!.owned, id), next = lv + 1, base = next <= MAX_GRIT + 1 ? svPrice(id, next) : 0, price = cost(base, 'survivor');
         return `<div class="card sv${lv ? ' own' : ''}">
@@ -108,18 +116,19 @@ export function mountArmoury(root: HTMLElement): void {
       }).join('')}</div>
     </div>
 
-    <div class="sec" style="margin-top:40px"><div class="kicker">Shop</div><h2 class="ph2">Buy, borrow or lend</h2>
-      <p class="sub">Buy to keep. Borrow from the armoury, or from another player for less. What you own you can lend out: others pay to borrow it and you bank ${Math.round(lenderCut(100))}% of the fee, but it stays off your loadouts while it is up for loan.</p>
-      <div class="termbar"><span class="k">Borrow for</span><div class="seg">${LOAN_DAYS.map((d) => `<button type="button" data-a="term:${d}" class="${term === d ? 'on' : ''}">${d} day${d > 1 ? 's' : ''}</button>`).join('')}</div></div>
-    </div>
-    ${GROUPS.map(([g, title]) => `<div class="sec" style="margin-top:28px"><h3 class="grouph">${title}</h3><div class="grid">${KIT.filter((k) => k.group === g).map((k) => shopCard(k.id)).join('')}</div></div>`).join('')}
-
-    <div class="sec" style="margin-top:40px"><div class="kicker">Workshop</div><h2 class="ph2">Upgrades</h2><p class="sub">Permanent, for weapons you own. A level brought into a night costs a loadout point.</p>
-      <div class="grid">${ALL_WEAPONS.filter((w) => (STANDARD as readonly string[]).includes(w) || v!.owned.kit.includes(w as KitId)).map((w) => `<div class="card"><div class="itemart sm"><img src="${itemArt(w)}" alt="" loading="lazy" width="320" height="200" /></div><h3>${WEAPON_NAMES[w]}</h3>${upgradable(w as WeaponKind).map((u) => {
-        const top = UPGRADE_MAX[u], n = v!.owned.ups[`${w}.${u}` as UpId] ?? 0, base = n < top ? upgradePrice(w as WeaponKind, u, n + 1) : 0, price = cost(base, 'upgrade');
-        return `<div class="uprow"><span>${UPGRADE_NAMES[u]}</span><span class="pips">${Array.from({ length: top }, (_, k) => `<em class="${k < n ? 'on' : ''}"></em>`).join('')}</span>${n < top ? `<button class="btn ghost sm" type="button" data-a="buy:${w}.${u}"${v!.cash < price || busy ? ' disabled' : ''}>${priced(base, price)}</button>` : '<span class="tag g">Max</span>'}</div>`;
-      }).join('')}</div>`).join('')}</div>
-    </div>`;
+` : ''}
+    ${tab === 'bank' ? `
+    <p class="sub" style="margin:0 0 14px">Every verified night banks a share of its score (random cities half), the first night of the day adds ${DAILY_RATION}, and a multiplayer round pays ${ROUND_PAY.played}, plus ${ROUND_PAY.escaped} if you get out.</p>
+    <div style="max-width:720px">
+      <div class="card">
+        <div class="ph">Loans &middot; ${v.loans.length} of ${MAX_LOANS}</div>
+        <h3>Borrowed kit</h3>
+        <p style="margin-bottom:12px">Borrow for 1, 3 or 7 days; the fee is paid when you borrow. Give it back any time to free a place. Kept past its due time, it costs a late fee for each day started, and after ${LATE_DAYS} days it goes back by itself.</p>
+        ${v.loans.length ? `<ul class="loans">${v.loans.map((x) => `<li class="${x.overdue ? 'late' : ''}"><img src="${itemArt(x.item)}" alt="" /><span class="body"><b>${esc(kitDef(x.item as KitId).name)}</b><small>${x.lender ? `from ${esc(x.lender)}` : 'from the armoury'} &middot; ${due(x.dueAt)}</small>${x.overdue ? `<small class="err">Overdue: ${fmt(x.lateFee)} a day until it is back</small>` : ''}</span><button class="btn ghost sm" type="button" data-a="return:${x.id}"${busy ? ' disabled' : ''}>Return</button></li>`).join('')}</ul>` : '<p class="muted" style="font-size:14px">Nothing borrowed. Every item in the shop can be borrowed.</p>'}
+        ${v.listings.length ? `<div class="ph" style="margin-top:18px">Lent out</div><ul class="loans">${v.listings.map((x) => `<li><img src="${itemArt(x.item)}" alt="" /><span class="body"><b>${esc(kitDef(x.item as KitId).name)}</b><small>${x.status === 'lent' ? `with ${esc(x.borrower ?? 'someone')} &middot; ${due(x.dueAt!)}` : `on the rack at ${x.rate === 100 ? 'the armoury’s price' : `${x.rate}% of the armoury’s price`}`}</small></span>${x.status === 'open' ? `<button class="btn ghost sm" type="button" data-a="unlist:${x.id}"${busy ? ' disabled' : ''}>Take back</button>` : '<span class="tag">Out</span>'}</li>`).join('')}</ul>` : ''}
+        ${topupCard()}
+      </div>
+    </div>` : ''}`;
   }
 
   /** What buying costs now (a sale may take some off), and that price as shown (the old one struck through). */
@@ -208,6 +217,8 @@ export function mountArmoury(root: HTMLElement): void {
     if (!b || b.tagName === 'SELECT' || !v) return;
     const [k, arg, arg2] = b.dataset.a!.split(':') as [string, string, string | undefined];
     if (k === 'slot') { slot = arg as Slot; draw(); }
+    else if (k === 'tab') { tab = arg as Tab; msg = ''; err = ''; history.replaceState(null, '', `${location.pathname}${location.search}#${tab}`); draw(); root.scrollIntoView({ block: 'start' }); }
+    else if (k === 'group') { group = arg; draw(); }
     else if (k === 'sv') {
       const l = draft[slot], id = arg as SurvivorId;
       if (id === 'sam') { delete l.survivor; delete l.grit; } else { l.survivor = id; l.grit = Math.min(l.grit ?? 0, svLevel(v.owned, id) - 1); if (!l.grit) delete l.grit; }

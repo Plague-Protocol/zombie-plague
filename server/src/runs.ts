@@ -100,6 +100,7 @@ export async function submit(
     if (e.huskDown) await store.setLastSelf(accountId, null, slot);
     if (e.phase === 'lost' && (e.lossReason === 'caught' || e.lossReason === 'time')) await store.setLastSelf(accountId, { chapter: slot, x: e.pos.x, y: e.pos.y, weapon: e.weapon }, slot);
   }
+  if (c.outcome === 'won') await store.addCityDone(accountId, c.replay.city ?? FIRST_CITY); // got out: the next city opens
   const bank = await payForRun(store, accountId, run.id, v.scored.score, c.seed, c.replay.loadout, now);
   return { replayOk: true, hash: v.hash, id: run.id, score: v.scored.score, parts: v.scored.parts, bank };
 }

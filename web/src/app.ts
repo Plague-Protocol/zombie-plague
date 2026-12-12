@@ -2,7 +2,7 @@
 // and, on a phone, a tab bar. The game (main.ts: three.js, the city, its assets) is imported in the background as soon as
 // this runs, so it is usually ready by the time someone picks a night; the buttons that start it wait for it.
 import './site/site.css';
-import { pickedCity } from './seams/cities';
+import { pickedCity, syncCities } from './seams/cities';
 import { account, armoury, esc, heartbeat, ICON, isAdmin, shown, signInThen, board } from './site/kit';
 import { plain } from './net/errors';
 import { refreshOffline, registerOffline } from './net/offline';
@@ -173,7 +173,8 @@ app.addEventListener('click', (e) => {
   if (link && !link.target && !link.hasAttribute('download') && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
     e.preventDefault();
     if (menu) menu.open = false;
-    go(link.getAttribute('href')! + (link.getAttribute('href')!.includes('?') ? '' : keep()));
+    const [where, hash] = link.getAttribute('href')!.split('#');
+    go(where + (where!.includes('?') ? '' : keep()) + (hash ? `#${hash}` : ''));
     return;
   }
   if (t.closest('[data-reload]')) { location.reload(); return; }
@@ -216,6 +217,7 @@ if (returning) {
 // A sign-in more than a day old is renewed, so signing in happens once. In MiniPay the wallet is already connected: the
 // game asks for the sign-in signature as it opens (once a session; a "Cancel" just plays on, with nothing counted).
 void import('./net/account').then((m) => m.renewSignIn(m.apiBase()));
+void syncCities(); // the cities this account has got out of, on this device too (and this device's, on the account)
 const miniPay = (window as unknown as { ethereum?: { isMiniPay?: boolean } }).ethereum?.isMiniPay === true;
 if (miniPay && !account() && !returning) {
   const ask = () => {

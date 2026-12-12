@@ -1,7 +1,7 @@
 // The site's pages. Each is markup (filled from the server where it needs to be) plus what happens once it is on screen.
 // Buttons that start the game carry data-play (app.ts wires them, and keeps them disabled until the city has loaded).
 import { forgetOffline, isSaved, offlineSupported, saveOffline, toDownload } from '../net/offline';
-import { CITY_CARDS, cityOpen, citiesDone, pickCity, pickedCity } from '../seams/cities';
+import { CITY_CARDS, cityOpen, citiesDone, pickCity, pickedCity, syncCities } from '../seams/cities';
 import {
   account, api, board, BOARD_NAMES, inMiniPay, seenDot, detail, esc, fmt, ICON, ITEM_NAMES, itemArt, ago, setName, short, shown, signInThen, unitOf,
   type Board, type Kind, type Me,
@@ -55,8 +55,8 @@ export const home: Page = {
     <h1><span>BITTEN.</span><span class="red">GET OUT.</span></h1>
     <p class="lede">You were bitten in Port Halden, and the infection is your clock. Cross three districts, find the doses that hold it back, and reach the last evacuation helicopter before you turn.</p>
     <div class="ctas">
-      <button class="btn" type="button" data-play="solo" disabled>Play solo</button>
-      <a class="btn red" href="/play">Play with friends</a>
+      <a class="btn" href="/play#solo">Play solo</a>
+      <a class="btn red" href="/play#rooms">Play with friends</a>
       <a class="btn ghost" href="/how-to-play">How to play</a>
     </div>
     <p class="note">${me ? `Signed in as ${esc(shown(me))}. Today's best run goes on the board.` : 'Free in your browser. Sign in after a few minutes to keep playing and save your nights.'}</p>
@@ -89,9 +89,9 @@ export const home: Page = {
           <div class="kicker">Multiplayer</div>
           <h2 class="ph2">Not everyone gets out</h2>
           <p class="sub" style="margin-bottom:16px">The same streets with up to seven others in them, and one exit with seats for half of you. The server runs the round, so what happens is what happened.</p>
-          <a class="btn red" href="/play">Find a room</a>
+          <a class="btn red" href="/play#rooms">Find a room</a>
         </div>
-        <img src="/intro/bg-zombie-portrait.webp" alt="" loading="lazy" style="width:100%;border-radius:12px;aspect-ratio:4/3;object-fit:cover;filter:saturate(.8) brightness(.8)" />
+        <img class="mpart" src="/intro/bg-zombie-portrait.webp" alt="" loading="lazy" style="width:100%;border-radius:12px;aspect-ratio:4/3;object-fit:cover;filter:saturate(.8) brightness(.8)" />
       </div>
       <div class="panel">
         <h3 data-k="toph">Top of today</h3>
@@ -198,57 +198,97 @@ function mountOffline(root: HTMLElement): void {
 /** The cities: pick where practice and story nights go. Each opens once the one before it has been got out of. */
 function cityPicker(): string {
   const picked = pickedCity(), done = citiesDone();
-  return `<div class="cities" data-k="cities">${CITY_CARDS.map((c, i) => {
-    const open = cityOpen(c.id), before = CITY_CARDS[i - 1];
-    const state = !open ? `<span class="tag m">&#128274; Locked</span>` : done.includes(c.id) ? '<span class="tag g">Escaped</span>' : '';
-    return `<button class="city${c.id === picked ? ' on' : ''}" type="button" data-city="${c.id}"${open ? '' : ' disabled'} aria-pressed="${c.id === picked}">
-      <h3>${esc(c.name)} ${state}</h3><p>${open ? esc(c.blurb) : `Get out of ${esc(before?.name ?? '')} to open it.`}</p><small>${c.chapters} chapters</small></button>`;
-  }).join('')}</div>`;
+  return `<div class="cities" data-k="cities" role="radiogroup" aria-label="City">${CITY_CARDS.map((c) => {
+    const open = cityOpen(c.id);
+    const state = !open ? '&#128274;' : done.includes(c.id) ? '<span class="ok">&#10003;</span>' : '';
+    return `<button class="city${c.id === picked ? ' on' : ''}" type="button" role="radio" data-city="${c.id}"${open ? '' : ' disabled'} aria-checked="${c.id === picked}"><b>${esc(c.name)} ${state}</b><small>${c.chapters} chapters</small></button>`;
+  }).join('')}</div><p class="cityline" data-k="city-line">${cityLine()}</p>`;
+}
+/** A line under the cities: the one picked, or what opens the next. */
+function cityLine(): string {
+  const picked = CITY_CARDS.find((c) => c.id === pickedCity())!, locked = CITY_CARDS.find((c) => !cityOpen(c.id));
+  const before = locked ? CITY_CARDS[CITY_CARDS.indexOf(locked) - 1] : null;
+  return `${esc(picked.blurb)}${locked && before ? ` <span class="muted">Get out of ${esc(before.name)} to open ${esc(locked.name)}.</span>` : ''}`;
 }
 const pickedName = () => esc(CITY_CARDS.find((c) => c.id === pickedCity())?.name ?? '');
 
 const stakingOn = !!(import.meta as unknown as { env: Record<string, string | undefined> }).env.VITE_STAKE_STACKS;
 /** The tag on rooms that need an account: gone once you are signed in. */
 const needsSignIn = () => (account() ? '' : '<span class="tag m">Sign in</span>');
+/** A sheet that opens over the page (a short list of choices instead of a long page). */
+const sheet = (k: string, title: string, body: string) => `<div class="sheet" data-sheet="${k}" hidden><div class="sheet-box" role="dialog" aria-modal="true" aria-label="${title}">
+  <header><h2>${title}</h2><button class="x" type="button" data-close aria-label="Close">&times;</button></header>${body}</div></div>`;
 export const play: Page = {
   title: 'Play',
   html: () => `
   <div class="wrap page">
-    ${head('Choose your night', 'Play', 'Play solo in today\'s city, the same for everyone and counted on the board, or join a room and play with others. On a phone, the game turns sideways when it starts.')}
+    ${head('Choose your night', 'Play', 'On a phone, the game turns sideways when it starts.')}
     ${loading}
     ${raceId() ? `<div class="mode hot race-banner" data-k="race"><span class="ico">${ICON.trophy}</span><span class="body"><h3>A challenge</h3><p data-k="race-text">Finding the run to race&hellip;</p><button class="btn sm" type="button" data-play="race" data-race="${raceId()}" disabled>Race the ghost</button></span></div>` : ''}
-    ${account() ? '<p class="muted" style="margin:-6px 0 14px;font-size:15px">What you carry is set in the <a href="/armoury">Armoury</a>.</p>' : ''}
     <div class="modes">
       ${navigator.onLine ? '' : offlineCard()}
-      ${appCard()}
-      <button class="mode hot" type="button" data-play="solo" disabled><span class="ico">${ICON.bio}</span><span class="body"><h3>Play solo <span class="tag g">Counts for ranks</span></h3><p>Just you against today's Port Halden: the same streets for everyone today &middot; three districts &middot; your ranked loadout</p>${carrying('ranked')}</span>${ICON.chev}</button>
-      <button class="mode" type="button" data-play="quick" disabled><span class="ico a">${ICON.users}</span><span class="body"><h3>Join a public room ${needsSignIn()}</h3><p>Multiplayer: see the rooms waiting for players and join one, or create one if none is &middot; 2 to 8 players</p><p class="live" data-k="live" hidden></p></span>${ICON.chev}</button>
-      <button class="mode" type="button" data-play="create" disabled><span class="ico p">${ICON.door}</span><span class="body"><h3>Private room ${needsSignIn()}</h3><p>Multiplayer, friends only: make a room, then share its five-letter code or an invite link</p></span>${ICON.chev}</button>
-      <div class="mode" style="cursor:default"><span class="ico b">${ICON.key}</span><span class="body"><h3>Join with a code</h3><p>A friend read out their room's code? Type it here.</p>
-        <form data-join><input name="code" maxlength="5" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code" /><button class="btn sm" type="submit" disabled data-play="join">Join</button></form></span></div>
-      <div class="mode pick" style="cursor:default"><span class="body"><h3>Your cities</h3><p>Solo practice and Story mode take you to the city you pick here. Get out of a city to open the next one.</p>${cityPicker()}</span></div>
-      <button class="mode" type="button" data-play="practice" disabled><span class="ico g">${ICON.dice}</span><span class="body"><h3>Solo practice <span class="tag m">Not ranked</span></h3><p>Just you, in <b data-k="city-name">${pickedName()}</b>: new streets every time, with everything you own and no points limit. Pays half the ZP, and is not on the board.</p>${carrying('open')}</span>${ICON.chev}</button>
-      <button class="mode" type="button" data-play="story" disabled><span class="ico g">${ICON.book}</span><span class="body"><h3>Story mode <span class="tag m">Not ranked</span></h3><p>The story of <b data-k="city-name">${pickedName()}</b>, gentler: half as much time again on the clock, mostly walkers instead of runners, and bites cost less. For a first run through, younger players, or anyone who wants the story more than the fight. Earns no ZP.</p></span>${ICON.chev}</button>
-      <button class="mode" type="button" data-play="training" disabled><span class="ico b">${ICON.book}</span><span class="body"><h3>Learn to play <span class="tag m">Not ranked</span></h3><p>A guided night, one thing at a time: walking, your torch, crouching, a fight and your first step. The clock waits until you are ready. Your first night starts with it.</p></span>${ICON.chev}</button>
+      <button class="mode hot" type="button" data-open="solo"><span class="ico">${ICON.bio}</span><span class="body"><h3>Play solo</h3><p>Today's ranked night, practice or story, in the city you choose.</p></span>${ICON.chev}</button>
+      <button class="mode" type="button" data-open="rooms"><span class="ico a">${ICON.users}</span><span class="body"><h3>Play with others</h3><p>Public and private rooms, 2 to 8 players${stakingOn ? ', or staked rooms' : ', or staked rooms for ZP'}.</p><p class="live" data-k="live" hidden></p></span>${ICON.chev}</button>
+      <button class="mode" type="button" data-play="training" disabled><span class="ico b">${ICON.book}</span><span class="body"><h3>Learn to play <span class="tag m">Not ranked</span></h3><p>A guided night, one thing at a time. The clock waits for you.</p></span>${ICON.chev}</button>
       ${navigator.onLine ? offlineCard() : ''}
-      <button class="mode" type="button" data-play="rooms" disabled data-k="staked"><span class="ico a">${ICON.coin}</span><span class="body"><h3>Staked rooms ${needsSignIn()}<span class="tag g">ZP</span>${stakingOn ? '<span class="tag">USDm &middot; USDT</span>' : ''}</h3><p>Everyone stakes the same and those who get out split the pot. Stake ZP from 50 a seat${stakingOn ? ', or real USDm and USDT on Celo from a wallet' : ''}.</p></span>${ICON.chev}</button>
+      ${appCard()}
     </div>
-    <div class="sec grid">
-      <div class="card"><div class="ph">Guests</div><h3>About three minutes free</h3><p>Play straight away. After a few minutes the game asks you to sign in to carry on: free, with Google, a passkey or a wallet.</p></div>
-      <div class="card"><div class="ph">Sound</div><h3>Turn it up</h3><p>You will hear them before you see them: footsteps, coughs, screamers, engines.</p></div>
-      <div class="card"><div class="ph">Phones</div><h3>Sideways to play</h3><p>The site works upright; the game asks you to turn your phone when it starts. On iPhone, play from the Home Screen for full screen; on Android, get the app${getAndroidApp() ? ' (at the top of this page)' : ' from this page on your phone'}.</p></div>
-    </div>
+    ${account() ? '<p class="muted" style="margin:14px 0 0;font-size:15px">What you carry is set in the <a href="/armoury">Armoury</a>.</p>' : ''}
+    <details class="tips"><summary>Good to know</summary>
+      <p><b>Guests</b> play for about three minutes, then sign in free (Google, a passkey or a wallet) to carry on.</p>
+      <p><b>Sound on:</b> you hear them before you see them.</p>
+      <p><b>Phones:</b> the game turns sideways. On iPhone, play from the Home Screen for full screen${getAndroidApp() ? '; on Android, get the app above' : ''}.</p>
+    </details>
+    ${sheet('solo', 'Play solo', `
+      <div class="ph">City</div>
+      ${cityPicker()}
+      <div class="modes tight">
+        <button class="mode hot" type="button" data-play="solo" disabled><span class="body"><h3>Today's night <span class="tag g">Ranked</span></h3><p>Port Halden, the same streets for everyone today. Your ranked loadout.</p>${carrying('ranked')}</span>${ICON.chev}</button>
+        <button class="mode" type="button" data-play="practice" disabled><span class="body"><h3>Practice in <b data-k="city-name">${pickedName()}</b> <span class="tag m">Not ranked</span></h3><p>New streets every time, everything you own. Half the ZP.</p>${carrying('open')}</span>${ICON.chev}</button>
+        <button class="mode" type="button" data-play="story" disabled><span class="body"><h3>Story of <b data-k="city-name">${pickedName()}</b> <span class="tag m">Gentle</span></h3><p>More time, mostly walkers, softer bites. No ZP.</p></span>${ICON.chev}</button>
+      </div>`)}
+    ${sheet('rooms', 'Play with others', `
+      <div class="modes tight">
+        <button class="mode" type="button" data-play="quick" disabled><span class="body"><h3>Join a public room ${needsSignIn()}</h3><p>Join one waiting for players, or start one.</p></span>${ICON.chev}</button>
+        <button class="mode" type="button" data-play="create" disabled><span class="body"><h3>Private room ${needsSignIn()}</h3><p>Friends only: share its code or an invite link.</p></span>${ICON.chev}</button>
+        <div class="mode" style="cursor:default"><span class="body"><h3>Join with a code</h3>
+          <form data-join><input name="code" maxlength="5" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code" /><button class="btn sm" type="submit" disabled data-play="join">Join</button></form></span></div>
+        <button class="mode" type="button" data-play="rooms" disabled data-k="staked"><span class="body"><h3>Staked rooms ${needsSignIn()}<span class="tag g">ZP</span>${stakingOn ? '<span class="tag">USDm &middot; USDT</span>' : ''}</h3><p>Everyone stakes the same; those who get out split the pot. From 50 ZP${stakingOn ? ', or USDm and USDT on Celo' : ''}.</p></span>${ICON.chev}</button>
+      </div>`)}
   </div>`,
   mount(root) {
     mountOffline(root);
-    // picking a city: practice and story nights go there
-    root.querySelector('[data-k=cities]')?.addEventListener('click', (e) => {
-      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-city]');
+    // the sheets: open, close (the x, a tap outside, Escape, or starting a night)
+    const open = (k: string | null) => {
+      root.querySelectorAll<HTMLElement>('[data-sheet]').forEach((x) => { x.hidden = x.dataset.sheet !== k; });
+      document.documentElement.classList.toggle('sheet-open', !!k);
+      if (k === 'solo') { redrawCities(); void syncCities().then(() => { if (root.isConnected) redrawCities(); }); } // as this device has them now, then as the account has them
+    };
+    const redrawCities = () => {
+      const box = root.querySelector<HTMLElement>('[data-k=cities]');
+      if (!box) return;
+      box.nextElementSibling?.remove();
+      box.outerHTML = cityPicker();
+      root.querySelectorAll('[data-k=city-name]').forEach((x) => { x.innerHTML = pickedName(); });
+    };
+    root.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      const o = t.closest<HTMLElement>('[data-open]');
+      if (o) { open(o.dataset.open!); return; }
+      if (t.closest('[data-close]') || t.classList.contains('sheet') || t.closest('[data-play]:not([data-play=join])')) { open(null); return; }
+      // picking a city: practice and story nights go there
+      const b = t.closest<HTMLButtonElement>('[data-city]');
       if (!b || b.disabled) return;
       pickCity(b.dataset.city!);
-      root.querySelectorAll<HTMLButtonElement>('[data-city]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+      root.querySelectorAll<HTMLButtonElement>('[data-city]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); });
       root.querySelectorAll('[data-k=city-name]').forEach((x) => { x.innerHTML = pickedName(); });
+      const line = root.querySelector<HTMLElement>('[data-k=city-line]');
+      if (line) line.innerHTML = cityLine();
     });
+    root.addEventListener('submit', () => open(null)); // a room code: the rooms open over the page
+    const esc2 = (e: KeyboardEvent) => { if (!root.isConnected) { window.removeEventListener('keydown', esc2); return; } if (e.key === 'Escape') open(null); };
+    window.addEventListener('keydown', esc2);
+    if (location.hash === '#solo' || location.hash === '#rooms') open(location.hash.slice(1));
     // a "beat my score" link: whose run it is and what it scored
     const id = raceId(), txt = root.querySelector<HTMLElement>('[data-k=race-text]');
     if (id && txt) void api<{ name: string; score: number; outcome: string; reached: number; tonight: boolean }>(`/ghost/${id}?meta=1`).then((g) => {
@@ -256,7 +296,7 @@ export const play: Page = {
       if (!g) { txt.textContent = 'That run could not be found (or the server is not reachable right now).'; root.querySelector('[data-play=race]')?.remove(); return; }
       txt.innerHTML = `<b>${esc(g.name)}</b> scored <b>${fmt(g.score)}</b> (${g.outcome === 'won' ? 'got out of the city' : `reached district ${g.reached}`}). Play the same city with their ghost running beside you, and beat it.${g.tonight ? '' : ' It is an older city, so your run will not go on the board.'}`;
     });
-    // who is about, on the public-room button: a lobby without a list of empty rooms
+    // who is about, on the rooms button: a lobby without a list of empty rooms
     const out = root.querySelector<HTMLElement>('[data-k=live]');
     if (!out) return;
     const show = async () => {
@@ -473,7 +513,7 @@ export const armouryPage: Page = {
   title: 'Armoury',
   html: () => account() ? `
   <div class="wrap page">
-    ${head('Between nights', 'Armoury', 'Earn ZP by playing, buy weapons, gear and supplies to keep, upgrade what you own, or borrow kit for a night. Then choose what you carry in.')}
+    ${head('Between nights', 'Armoury', 'Spend the ZP your nights earn on weapons, gear and upgrades, then choose what you carry in.')}
     <div data-k="armoury"><div class="loading"><i></i>Opening the armoury&hellip;</div></div>
   </div>` : `
   <div class="wrap page">

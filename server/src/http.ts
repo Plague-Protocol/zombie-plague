@@ -1,4 +1,5 @@
 import { displayName } from '../../core/names.ts';
+import { cities } from '../../core/content.ts';
 import cors from '@fastify/cors';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -150,6 +151,27 @@ export async function buildApp(d: Deps): Promise<FastifyInstance> {
     const name = body.data.name.replace(/\s+/g, ' ');
     if (!(await d.store.setName(id, name))) return reply.code(409).send({ error: 'taken' });
     return { ok: true, name };
+  });
+
+  // the cities an account has got out of: each opens the next. A checked win marks one (runs.ts); so may the game
+  // itself, for a night it does not send (Story mode), but only in order: the first city, or the one after a city done
+  app.get('/cities', async (req, reply) => {
+    const id = await who(req);
+    if (!id) return reply.code(401).send({ error: 'sign in' });
+    return { done: await d.store.citiesDone(id) };
+  });
+  app.post('/cities', async (req, reply) => {
+    const id = await who(req);
+    if (!id) return reply.code(401).send({ error: 'sign in' });
+    const body = z.object({ city: z.string().max(32) }).safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: 'bad city' });
+    const order = d.content.with(d.content.latest, () => cities().map((c) => c.id));
+    const i = order.indexOf(body.data.city);
+    if (i < 0) return reply.code(400).send({ error: 'unknown city' });
+    const done = await d.store.citiesDone(id);
+    if (i > 0 && !done.includes(order[i - 1]!)) return reply.code(409).send({ error: 'that city is not open yet', done });
+    await d.store.addCityDone(id, body.data.city);
+    return { done: await d.store.citiesDone(id) };
   });
 
   app.get('/last-self', async (req, reply) => {
