@@ -3,7 +3,7 @@
 // catalogue and rules are core/armoury.ts, the same file the server checks against.
 import {
   ALL_WEAPONS, DAILY_RATION, KIT, kitDef, LATE_DAYS, LEND_RATES, lendFee, lenderCut, loanFee, LOAN_DAYS, loadoutPoints, MAX_LOANS, RANKED_POINTS, ROUND_PAY,
-  STANDARD, UPGRADE_NAMES, upgradable, upgradePrice, weaponsOf, type KitId, type LendRate, type LoanDays, type Loadout, type UpId,
+  STANDARD, UPGRADE_NAMES, UPGRADE_POINTS, upgradable, upgradePrice, weaponsOf, type KitId, type LendRate, type LoanDays, type Loadout, type UpId,
   MAX_GRIT, perkAt, ROSTER, salePrice, SURVIVORS, svLevel, svPrice, type SurvivorId, type SaleScope,
 } from '../../../core/armoury';
 import { survivorPerks, TRAIT_MAX, TRAIT_OF, TRAIT_STEP, traitOf, type Trait } from '../../../core/survivors';
@@ -53,6 +53,13 @@ function statBars(id: string): string {
   }
   return '';
 }
+
+/** Each trait's mark; a survivor's perk level as diamonds; their best trait as a chip in its colour. */
+const TICON: Record<Trait, string> = { fight: '&#9876;', stealth: '&#9673;', survive: '&#10010;', supply: '&#9707;' };
+const lvPips = (lv: number) => `<span class="lvpips" title="Perk level ${Math.max(0, lv - 1)} of ${MAX_GRIT}">${Array.from({ length: MAX_GRIT }, (_, k) => `<i class="${k < lv - 1 ? 'on' : ''}"></i>`).join('')}</span>`;
+const best = (id: SurvivorId) => { const k = TRAIT_OF[SURVIVORS[id].perk]!; const c = CATS.find(([t]) => t === k)!; return `<span class="best${c[2]}"><span class="hex"><b>${TICON[k]}</b></span>Best at ${c[1].toLowerCase()}</span>`; };
+/** A survivor's rarity tier, by price. */
+const tierOf = (id: SurvivorId) => (ROSTER[id].price === 0 ? 1 : ROSTER[id].price <= 200 ? 2 : ROSTER[id].price <= 400 ? 3 : 4);
 
 export function mountArmoury(root: HTMLElement): void {
   let v: ArmouryView | null = null;
@@ -214,7 +221,6 @@ export function mountArmoury(root: HTMLElement): void {
   /** The survivors as cards, each in a lit case, compared on the same four bars (fight, stealth, survive, supply): a
    *  perk fills its bar to the level you have, the next level shown faint, so who does what reads at a glance. */
   function roster(ids: SurvivorId[]): string {
-    const tierOf = (id: SurvivorId) => (ROSTER[id].price === 0 ? 1 : ROSTER[id].price <= 200 ? 2 : ROSTER[id].price <= 400 ? 3 : 4);
     const bars = (id: SurvivorId, lv: number) => {
       const sv = SURVIVORS[id], mine = TRAIT_OF[sv.perk], grit = Math.max(0, lv - 1), got = survivorPerks(id, grit);
       const pct = (x: number) => `+${Math.round(x * 100)}%`;
@@ -228,9 +234,6 @@ export function mountArmoury(root: HTMLElement): void {
         return `<div class="sb${cls}${spec ? ' spec' : ''}" title="${label}: ${TRAIT_WORDS[k]}"><span>${label}</span><i class="seg">${cells}</i><em>${value}</em></div>`;
       }).join('')}</div>`;
     };
-    const TICON: Record<Trait, string> = { fight: '&#9876;', stealth: '&#9673;', survive: '&#10010;', supply: '&#9707;' };
-    const lvPips = (lv: number) => `<span class="lvpips" title="Perk level ${Math.max(0, lv - 1)} of ${MAX_GRIT}">${Array.from({ length: MAX_GRIT }, (_, k) => `<i class="${k < lv - 1 ? 'on' : ''}"></i>`).join('')}</span>`;
-    const best = (id: SurvivorId) => { const k = TRAIT_OF[SURVIVORS[id].perk]!; const c = CATS.find(([t]) => t === k)!; return `<span class="best${c[2]}"><span class="hex"><b>${TICON[k]}</b></span>Best at ${c[1].toLowerCase()}</span>`; };
     const buyBtn = (id: SurvivorId, lv: number) => {
       const next = lv + 1;
       if (next > MAX_GRIT + 1) return '<span class="maxed">&#9733; Fully upgraded</span>';
@@ -268,8 +271,9 @@ export function mountArmoury(root: HTMLElement): void {
       }).join('')}</div>`;
   }
 
-  /** The kit-out: ranked or campaign; the survivor in a lit case with their perk; what you carry as slots (rarity by points),
-   *  the points as pips (ranked has a budget), upgrades and what is in hand; save. */
+  /** The kit-out: ranked or campaign as two mode tabs; the survivor in a lit case with their best trait, perk level as
+   *  chips and the others as hex tokens; what you carry as slots (rarity by points); the points as a bar coloured by what
+   *  spends them (ranked has a budget); upgrades and what is in hand as chips; save. */
   function kitOut(): string {
     const l = draft[slot], pts = loadoutPoints(l), over = slot === 'ranked' && pts > RANKED_POINTS;
     const avail = KIT.filter((k) => has(k.id));
@@ -277,43 +281,59 @@ export function mountArmoury(root: HTMLElement): void {
     const mine = ids.filter((id) => svLevel(v!.owned, id) > 0), who = l.survivor ?? 'sam', grit = l.grit ?? 0;
     const brings = weaponsOf(l);
     const upRows = brings.flatMap((w) => upgradable(w).map((u) => [w, u, v!.owned.ups[`${w}.${u}` as UpId] ?? 0] as const)).filter(([, , n]) => n > 0);
-    const pips = slot === 'ranked'
-      ? `<span class="kpips">${Array.from({ length: Math.max(RANKED_POINTS, pts) }, (_, k) => `<em class="${k < pts ? (k >= RANKED_POINTS ? 'x' : 'on') : ''}"></em>`).join('')}</span><b>${pts}/${RANKED_POINTS}</b>`
-      : `<b>${pts} pts</b><span class="muted">no limit</span>`;
+    // the points, one cell each, coloured by what spends them: kit in its rarity, upgrades blue, the perk gold
+    const spend: Array<[string, string]> = [
+      ...l.kit.flatMap((id) => Array.from({ length: pointsOf(id) }, () => [`r${rarity(pointsOf(id))}`, KIT.find((k) => k.id === id)?.name ?? id] as [string, string])),
+      ...Object.entries(l.ups).flatMap(([key, n]) => Array.from({ length: (n ?? 0) * UPGRADE_POINTS }, () => ['u', `${WEAPON_NAMES[key.split('.')[0] as WeaponKind]} ${UPGRADE_NAMES[key.split('.')[1] as UpgradeKind]}`] as [string, string])),
+      ...Array.from({ length: grit }, () => ['g', `${SURVIVORS[who].name}'s perk`] as [string, string]),
+    ];
+    const cells = slot === 'ranked' ? Math.max(RANKED_POINTS, pts) : Math.max(pts, 1);
+    const meter = `<div class="kmeter${slot === 'ranked' ? '' : ' free'}">${Array.from({ length: cells }, (_, k) => { const sp = spend[k]; return `<i class="${sp ? sp[0] : ''}${slot === 'ranked' && k >= RANKED_POINTS ? ' x' : ''}"${sp ? ` title="${esc(sp[1])}"` : ''}></i>`; }).join('')}</div>`;
+    const left = RANKED_POINTS - pts;
+    const ptsHead = slot === 'ranked'
+      ? `<b class="kbig${over ? ' bad' : ''}">${pts}<small>/${RANKED_POINTS}</small></b><span class="kleft">${over ? `${-left} over` : left ? `${left} left` : 'All spent'}</span>`
+      : `<b class="kbig">${pts}<small> pts</small></b><span class="kleft">No limit</span>`;
     const kslot = (id: string, name: string, on: boolean, fixed: boolean, extra = '') => {
       const p = fixed ? 0 : pointsOf(id), r = rarity(fixed ? 1 : p);
       const attrs = fixed ? 'role="checkbox" aria-checked="true" aria-disabled="true" title="Always carried"' : `role="checkbox" aria-checked="${on}" data-a="kit:${id}" title="${on ? 'Packed: tap to leave it behind' : 'Tap to take it in'}"`;
       const tag = fixed ? 'span' : 'button';
-      return `<${tag}${fixed ? '' : ' type="button"'} class="kslot r${r}${on ? ' on' : ''}${fixed ? ' fixed' : ''}" ${attrs}><span class="tick" aria-hidden="true"></span><img src="${itemArt(id)}" alt="" /><b>${esc(name)}</b><small>${fixed ? 'Always' : `${p} pt${p > 1 ? 's' : ''}`}</small>${extra}</${tag}>`;
+      const pips = fixed ? '<small class="kalways">Always</small>' : `<span class="kpp">${Array.from({ length: p }, () => '<i></i>').join('')}<small>${p} pt${p > 1 ? 's' : ''}</small></span>`;
+      return `<${tag}${fixed ? '' : ' type="button"'} class="kslot r${r}${on ? ' on' : ''}${fixed ? ' fixed' : ''}" ${attrs}><span class="tick" aria-hidden="true"></span><img src="${itemArt(id)}" alt="" /><b>${esc(name)}</b>${pips}${extra}</${tag}>`;
     };
-    return `<div class="kitout">
-      <div class="kmode" role="tablist">
-        <button type="button" role="tab" data-a="slot:ranked" class="${slot === 'ranked' ? 'on' : ''}" aria-selected="${slot === 'ranked'}"><b>Ranked</b><small>Solo today &middot; rooms &middot; ${loadoutPoints(draft.ranked)}/${RANKED_POINTS} pts</small></button>
-        <button type="button" role="tab" data-a="slot:open" class="${slot === 'open' ? 'on' : ''}" aria-selected="${slot === 'open'}"><b>Campaign</b><small>Your cities &middot; no limit</small></button>
+    const chip = (a: string, on: boolean, label: string, title = '') => `<button type="button" class="kchip${on ? ' on' : ''}" data-a="${a}" aria-pressed="${on}"${title ? ` title="${esc(title)}"` : ''}>${label}</button>`;
+    const lv = svLevel(v!.owned, who);
+    return `<div class="kitout kit2">
+      <div class="kmode kmode2" role="tablist">
+        <button type="button" role="tab" data-a="slot:ranked" class="${slot === 'ranked' ? 'on' : ''}" aria-selected="${slot === 'ranked'}"><span class="hex"><b>&#9733;</b></span><span><b>Ranked</b><small>Solo today &middot; rooms</small></span><em>${loadoutPoints(draft.ranked)}/${RANKED_POINTS}</em></button>
+        <button type="button" role="tab" data-a="slot:open" class="${slot === 'open' ? 'on' : ''}" aria-selected="${slot === 'open'}"><span class="hex"><b>&#9873;</b></span><span><b>Campaign</b><small>Your cities</small></span><em>No limit</em></button>
       </div>
       <p class="slotnote">${slot === 'ranked'
         ? `<b>The nights that count on the leaderboard.</b> Everyone gets the same ${RANKED_POINTS} points to spend on what they own: owning more gives you choice, not more power.`
         : '<b>The campaign:</b> the cities you have opened, each harder than the one before. Not ranked, so bring anything you own. Campaign nights bank half the ZP.'}</p>
       <div class="kgrid">
-        <section class="kpanel kop">
+        <section class="kpanel kop r${tierOf(who)}">
           <div class="kh">Survivor</div>
           <div class="kportrait"><span class="lbl">${esc(ROSTER[who].role)}</span><img src="/survivors/${who}.webp" alt="" width="150" height="180" /><i class="cn"></i></div>
-          <h2>${SURVIVORS[who].name}</h2>
+          <div class="svname"><h2>${SURVIVORS[who].name}</h2>${lvPips(lv)}</div>
+          ${best(who)}
           <p class="kperk"><b>${esc(ROSTER[who].perk)}</b> ${perkAt(who, grit)}</p>
-          <label class="ksel">Perk level<select data-a="grit">${Array.from({ length: svLevel(v!.owned, who) }, (_, k) => `<option value="${k}"${grit === k ? ' selected' : ''}>${k ? `Level ${k}: ${perkAt(who, k)} (${k} pt${k > 1 ? 's' : ''})` : `Base: ${perkAt(who, 0)}`}</option>`).join('')}</select></label>
-          <div class="kfaces">${mine.map((id) => `<button type="button" class="kface${who === id ? ' on' : ''}" data-a="sv:${id}" title="${esc(ROSTER[id].perk)}"><img src="/survivors/${id}.webp" alt="" width="60" height="72" /><span>${SURVIVORS[id].name}</span></button>`).join('')}</div>
-          ${mine.length < ids.length ? '<p class="fine">More survivors in <a href="#survivors" data-a="tab:survivors">Survivors</a>.</p>' : ''}
+          <div class="kh">Perk level</div>
+          <div class="kchips">${Array.from({ length: lv }, (_, k) => chip(`gritset:${k}`, grit === k, k ? `Lv ${k} <small>${k} pt${k > 1 ? 's' : ''}</small>` : 'Base <small>free</small>', perkAt(who, k))).join('')}${lv < MAX_GRIT + 1 ? `<a class="kchip more" href="#survivors" data-a="tab:survivors" title="Raise the perk in Survivors">+</a>` : ''}</div>
+          <div class="kh">Play as</div>
+          <div class="kfaces kfaces2">${mine.map((id) => `<button type="button" class="kface${who === id ? ' on' : ''}" data-a="sv:${id}" title="${SURVIVORS[id].name}: ${esc(ROSTER[id].perk)}"><img src="/survivors/${id}.webp" alt="" width="60" height="72" /><span>${SURVIVORS[id].name}</span></button>`).join('')}${mine.length < ids.length ? `<a class="kface more" href="#survivors" data-a="tab:survivors" title="More survivors"><b>+${ids.length - mine.length}</b><span>More</span></a>` : ''}</div>
         </section>
         <section class="kpanel kkit">
-          <div class="kpts${over ? ' over' : ''}"><span class="kh">Loadout points</span>${pips}</div>
-          <div class="kh">Kit</div>
+          <div class="kpts kpts2${over ? ' over' : ''}"><div class="kptop"><span class="kh">Loadout points</span>${ptsHead}</div>${meter}
+            <div class="kkey"><span><i class="r3"></i>Kit</span><span><i class="u"></i>Upgrades</span><span><i class="g"></i>Perk</span></div></div>
+          <div class="kh">Kit <small>tap to pack</small></div>
           <div class="kslots">${STANDARD.map((w) => kslot(w, WEAPON_NAMES[w], true, true)).join('')}${avail.map((k) => kslot(k.id, k.name, l.kit.includes(k.id), false, v!.owned.kit.includes(k.id) ? '' : '<span class="kbor">Borrowed</span>')).join('')}</div>
           ${avail.length ? '' : '<p class="fine">You start with the pistol and baton. Buy or borrow kit in the <a href="#shop" data-a="tab:shop">Shop</a> to bring more.</p>'}
-          ${upRows.length ? `<div class="kh">Upgrades</div><div class="kups">${upRows.map(([w, u, n]) => { const on = l.ups[`${w}.${u}` as UpId] ?? 0; return `<label class="ksel"><span><b>${WEAPON_NAMES[w]}</b> ${UPGRADE_NAMES[u]} <span class="pips">${Array.from({ length: n }, (_, k) => `<em class="${k < on ? 'on' : ''}"></em>`).join('')}</span></span><select data-a="up:${w}.${u}">${Array.from({ length: n + 1 }, (_, k) => `<option value="${k}"${on === k ? ' selected' : ''}>${k ? `Level ${k} (${k} pt${k > 1 ? 's' : ''})` : 'Off'}</option>`).join('')}</select></label>`; }).join('')}</div>` : ''}
-          <label class="ksel khand"><span>In hand at the start</span><select data-a="hand">${brings.map((w) => `<option value="${w}"${(l.hand ?? 'pistol') === w ? ' selected' : ''}>${WEAPON_NAMES[w]}</option>`).join('')}</select></label>
-          <div class="ksave">
+          ${upRows.length ? `<div class="kh">Upgrades <small>a point a level</small></div><div class="kups2">${upRows.map(([w, u, n]) => { const on = l.ups[`${w}.${u}` as UpId] ?? 0; return `<div class="kuprow"><span class="kupn"><img src="${itemArt(w)}" alt="" /><b>${WEAPON_NAMES[w]}</b> ${UPGRADE_NAMES[u]}</span><span class="kchips">${Array.from({ length: n + 1 }, (_, k) => chip(`upset:${w}.${u}:${k}`, on === k, k ? `Lv ${k}` : 'Off')).join('')}</span></div>`; }).join('')}</div>` : ''}
+          <div class="kh">In hand at the start</div>
+          <div class="khand2">${brings.map((w) => `<button type="button" class="khw${(l.hand ?? 'pistol') === w ? ' on' : ''}" data-a="handset:${w}" aria-pressed="${(l.hand ?? 'pistol') === w}"><img src="${itemArt(w)}" alt="" /><span>${WEAPON_NAMES[w]}</span></button>`).join('')}</div>
+          <div class="ksave ksave2${dirty ? ' dirty' : ''}">
+            <span class="${over ? 'err' : dirty ? 'warn' : 'ok'}"><i></i>${over ? `${pts - RANKED_POINTS} over the ranked budget: leave something behind` : dirty ? 'Not saved yet' : 'Saved. Used from your next night.'}</span>
             <button class="btn" type="button" data-a="save"${!dirty || over || busy ? ' disabled' : ''}>Save loadouts</button>
-            <span class="${over ? 'err' : dirty ? 'warn' : 'muted'}">${over ? `${pts - RANKED_POINTS} over the ranked budget: leave something behind` : dirty ? 'Not saved yet' : 'Saved. Used from your next night.'}</span>
           </div>
         </section>
       </div>
@@ -413,6 +433,13 @@ export function mountArmoury(root: HTMLElement): void {
     if (!b || b.tagName === 'SELECT' || !v) return;
     const [k, arg, arg2] = b.dataset.a!.split(':') as [string, string, string | undefined];
     if (k === 'slot') { slot = arg as Slot; draw(); }
+    else if (k === 'gritset' || k === 'upset' || k === 'handset') {
+      const l = draft[slot];
+      if (k === 'handset') { if (arg === 'pistol') delete l.hand; else l.hand = arg as WeaponKind; }
+      else if (k === 'gritset') { const n = Number(arg); if (n) { l.grit = n; l.survivor = l.survivor ?? 'sam'; } else { delete l.grit; if (l.survivor === 'sam') delete l.survivor; } }
+      else { const key = arg as UpId, n = Number(arg2); if (n) l.ups[key] = n; else delete l.ups[key]; }
+      dirty = true; msg = ''; draw();
+    }
     else if (k === 'svgo') root.querySelector(`#sv-${arg}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     else if (k === 'tab') { tab = arg as Tab; msg = ''; err = ''; history.replaceState(null, '', `${location.pathname}${location.search}#${tab}`); draw(); root.scrollIntoView({ block: 'start' }); }
     else if (k === 'group') { group = arg; draw(); }
@@ -446,11 +473,6 @@ export function mountArmoury(root: HTMLElement): void {
     const s = e.target as HTMLSelectElement, a = s.dataset.a;
     if (!a) return;
     if (a.startsWith('rate:')) { lendRate[a.slice(5) as KitId] = Number(s.value) as LendRate; draw(); return; }
-    const l = draft[slot];
-    if (a === 'hand') { if (s.value === 'pistol') delete l.hand; else l.hand = s.value as WeaponKind; }
-    else if (a === 'grit') { const n = Number(s.value); if (n) { l.grit = n; l.survivor = l.survivor ?? 'sam'; } else { delete l.grit; if (l.survivor === 'sam') delete l.survivor; } }
-    else if (a.startsWith('up:')) { const key = a.slice(3) as UpId, n = Number(s.value); if (n) l.ups[key] = n; else delete l.ups[key]; }
-    dirty = true; msg = ''; draw();
   });
 
   void armoury().then((x) => {
