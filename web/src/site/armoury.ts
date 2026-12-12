@@ -7,8 +7,8 @@ import {
   MAX_GRIT, perkAt, ROSTER, salePrice, SURVIVORS, svLevel, svPrice, type SurvivorId, type SaleScope,
 } from '../../../core/armoury';
 import { survivorPerks, TRAIT_MAX, TRAIT_OF, TRAIT_STEP, traitOf, type Trait } from '../../../core/survivors';
-import { GUNS, MELEE, UPGRADE_MAX, WEAPON_NAMES } from '../../../core/config';
-import type { WeaponKind } from '../../../core/types';
+import { GUNS, MELEE, UPGRADE_EFFECT, UPGRADE_MAX, WEAPON_NAMES } from '../../../core/config';
+import type { UpgradeKind, WeaponKind } from '../../../core/types';
 import { armoury, armouryPost, esc, fmt, inMiniPay, itemArt, type ArmouryView } from './kit';
 import { ADD_CASH } from '../net/account';
 import { plain } from '../net/errors';
@@ -118,20 +118,66 @@ export function mountArmoury(root: HTMLElement): void {
   }
 
   /** The workbench: your weapons in a row of slots; the one picked on the bench with all its upgrades. */
+  /** The workbench: your weapons as slots (how far each is upgraded), the picked one lit in its case with a stat sheet
+   *  (the base, what your upgrades add, and what is still to come, faint), and each upgrade as a mod card: what the next
+   *  level changes, in numbers, its levels as pips, and the price. */
   function bench(): string {
     const mine = ALL_WEAPONS.filter((w) => (STANDARD as readonly string[]).includes(w) || v!.owned.kit.includes(w as KitId));
     if (!mine.includes(upw as WeaponKind)) upw = mine[0]!;
-    const lv = (w: string) => upgradable(w as WeaponKind).reduce((n, u) => n + (v!.owned.ups[`${w}.${u}` as UpId] ?? 0), 0);
+    const has = (w: string, u: UpgradeKind) => v!.owned.ups[`${w}.${u}` as UpId] ?? 0;
+    const lv = (w: string) => upgradable(w as WeaponKind).reduce((n, u) => n + has(w, u), 0);
     const top = (w: string) => upgradable(w as WeaponKind).reduce((n, u) => n + UPGRADE_MAX[u], 0);
-    const w = upw, r = rarity(pointsOf(w));
-    const rows = upgradable(w as WeaponKind).map((u) => {
-      const max = UPGRADE_MAX[u], n = v!.owned.ups[`${w}.${u}` as UpId] ?? 0, base = n < max ? upgradePrice(w as WeaponKind, u, n + 1) : 0, price = cost(base, 'upgrade');
-      return `<div class="uprow"><span>${UPGRADE_NAMES[u]}</span><span class="pips">${Array.from({ length: max }, (_, k) => `<em class="${k < n ? 'on' : ''}"></em>`).join('')}</span>${n < max ? `<button class="btn ghost sm" type="button" data-a="buy:${w}.${u}"${v!.cash < price || busy ? ' disabled' : ''}>${priced(base, price)}</button>` : '<span class="tag g">Max</span>'}</div>`;
+    const w = upw as WeaponKind, r = rarity(pointsOf(w)), gun = w in GUNS;
+    /** A weapon's numbers at a set of levels. */
+    const at = (lvl: Partial<Record<UpgradeKind, number>>) => {
+      const e = UPGRADE_EFFECT, n = (u: UpgradeKind) => lvl[u] ?? 0;
+      if (!gun) { const m = MELEE[w as keyof typeof MELEE]; return { damage: m.damage * (1 + e.damage * n('damage')) }; }
+      const g = GUNS[w as keyof typeof GUNS];
+      return { damage: g.damage * g.pellets * (1 + e.damage * n('damage')), mag: Math.round(g.mag * (1 + e.mag * n('mag'))), reload: g.reload * (1 - e.reload * n('reload')),
+        noise: g.noise * (1 - e.quiet * n('quiet')), range: g.range * (1 + e.scope * n('scope')) };
+    };
+    const ups = upgradable(w), own = Object.fromEntries(ups.map((u) => [u, has(w, u)])), full = Object.fromEntries(ups.map((u) => [u, UPGRADE_MAX[u]]));
+    const base = at({}), now = at(own), max = at(full);
+    // the stat sheet: one row a number; for reload and noise less is better, so the bar is how far below the worst it is
+    type Row = [label: string, key: 'damage' | 'mag' | 'reload' | 'noise' | 'range', scale: (x: number) => number, show: (x: number) => string, cls: string];
+    const sheet: Row[] = gun ? [
+      ['DMG', 'damage', (x) => x / 220, (x) => String(Math.round(x)), ''],
+      ['MAG', 'mag', (x) => x / 72, (x) => String(x), ' y'],
+      ['RELOAD', 'reload', (x) => 1 - x / 2.8, (x) => `${x.toFixed(1)}s`, ' y'],
+      ['RANGE', 'range', (x) => x / 48, (x) => `${Math.round(x)}m`, ' b'],
+      ['QUIET', 'noise', (x) => 1 - x / 55, (x) => (x <= 5 ? 'silent' : `${Math.round(x)} loud`), ' r'],
+    ] : [['DMG', 'damage', (x) => x / 160, (x) => String(Math.round(x)), '']];
+    const pct = (x: number) => `${Math.round(Math.max(0, Math.min(1, x)) * 100)}%`;
+    const stats = sheet.map(([label, k, f, show, cls]) => {
+      const b = (base as Record<string, number>)[k]!, n = (now as Record<string, number>)[k]!, m = (max as Record<string, number>)[k]!;
+      const lo = Math.min(f(b), f(n)), hi = Math.max(f(b), f(n)), far = Math.max(f(m), hi);
+      const better = n !== b;
+      return `<div class="wstat${cls}"><span>${label}</span><i><s style="width:${pct(far)}"></s><b style="width:${pct(hi)}"></b><u style="width:${pct(lo)}"></u></i><em>${better ? `<small>${show(b)}</small> ` : ''}${show(n)}</em></div>`;
     }).join('');
+    const WHAT: Record<UpgradeKind, [string, string, Row[1]]> = {
+      damage: ['Damage', `+${UPGRADE_EFFECT.damage * 100}% a level`, 'damage'], mag: ['Magazine', `+${UPGRADE_EFFECT.mag * 100}% rounds a level`, 'mag'],
+      reload: ['Reload', `${UPGRADE_EFFECT.reload * 100}% quicker a level`, 'reload'], quiet: ['Suppressor', `${UPGRADE_EFFECT.quiet * 100}% quieter`, 'noise'],
+      scope: ['Scope', `+${UPGRADE_EFFECT.scope * 100}% reach, half the spread`, 'range'],
+    };
+    const ICON: Record<UpgradeKind, string> = { damage: '&#10022;', mag: '&#9776;', reload: '&#8635;', quiet: '&#8767;', scope: '&#8853;' };
+    const mods = ups.map((u) => {
+      const mx = UPGRADE_MAX[u], n = has(w, u), done = n >= mx, basePrice = done ? 0 : upgradePrice(w, u, n + 1), price = cost(basePrice, 'upgrade');
+      const [name, what, key] = WHAT[u], row = sheet.find((x) => x[1] === key)!;
+      const nowV = (at(own) as Record<string, number>)[key]!, nextV = (at({ ...own, [u]: n + 1 }) as Record<string, number>)[key]!;
+      return `<div class="wmod${done ? ' done' : ''}${n ? ' some' : ''}"><span class="mi">${ICON[u]}</span><div class="mt"><b>${name}</b><small>${what}</small></div>
+        <span class="mp">${Array.from({ length: mx }, (_, k) => `<em class="${k < n ? 'on' : k === n && !done ? 'nx' : ''}"></em>`).join('')}</span>
+        <div class="mv">${done ? `<b>${row[3](nowV)}</b>` : `<small>${row[3](nowV)}</small><span>&rarr;</span><b>${row[3](nextV)}</b>`}</div>
+        ${done ? '<span class="mmax">Maxed</span>' : `<button class="btn sm mbuy" type="button" data-a="buy:${w}.${u}"${v!.cash < price || busy ? ' disabled' : ''}>Lv ${n + 1} &middot; ${priced(basePrice, price)} ZP</button>`}</div>`;
+    }).join('');
+    const done = lv(w), all = top(w);
     return `<div class="benchwrap">
-      <div class="slots" role="tablist">${mine.map((x) => `<button type="button" role="tab" class="slot r${rarity(pointsOf(x))}${x === w ? ' on' : ''}" data-a="upw:${x}" aria-selected="${x === w}"><img src="${itemArt(x)}" alt="" /><b>${WEAPON_NAMES[x as WeaponKind]}</b><small>${lv(x)}/${top(x)}</small></button>`).join('')}</div>
-      <div class="benchpanel r${r}">${showcase(w, 'big')}<div class="bbody"><span class="rar">${RARITY[r]} &middot; ${esc(classOf(w))}</span><h2>${WEAPON_NAMES[w as WeaponKind]}</h2>${rows}
-        <p class="fine">Upgrades are yours for good. Each level you bring into a night costs a loadout point.</p></div></div>
+      <div class="slots wslots" role="tablist">${mine.map((x) => `<button type="button" role="tab" class="slot r${rarity(pointsOf(x))}${x === w ? ' on' : ''}" data-a="upw:${x}" aria-selected="${x === w}"><img src="${itemArt(x)}" alt="" /><b>${WEAPON_NAMES[x as WeaponKind]}</b><span class="wprog"><i style="width:${Math.round((lv(x) / top(x)) * 100)}%"></i></span><small>${lv(x)}/${top(x)}</small></button>`).join('')}</div>
+      <div class="benchpanel wb r${r}">
+        <div class="wbl"><div class="whead"><span class="rar">${RARITY[r]} &middot; ${esc(classOf(w))}</span><h2>${WEAPON_NAMES[w]}</h2></div>${showcase(w, 'big')}<div class="wsheet">${stats}</div><p class="wkey"><b></b> base <b class="up"></b> your upgrades <b class="go"></b> still to come</p></div>
+        <div class="bbody"><div class="whead"><span class="rar">${RARITY[r]} &middot; ${esc(classOf(w))}</span><h2>${WEAPON_NAMES[w]}</h2></div>
+          <div class="wtotal"><span>Upgraded</span><i><b style="width:${Math.round((done / all) * 100)}%"></b></i><em>${done}/${all}</em></div>
+          <div class="wmods">${mods}</div>
+          <p class="fine">Upgrades are yours for good. Each level you bring into a ranked night costs a loadout point.${gun ? '' : ' Blades and bats take damage only.'}</p></div></div>
       <p class="fine">More weapons in the <a href="#shop" data-a="tab:shop">Shop</a>.</p></div>`;
   }
 
