@@ -14,6 +14,14 @@ interface Overview {
   suspicious: Array<{ address: string; name: string | null; failed: number; ok: number; reason?: string | null }>;
 }
 
+interface Check { accountId: string; address: string; name: string | null; status: string; labels: string[]; sessionId: string | null; updatedAt: string }
+interface PlayerRow { id: string; address: string; name: string | null; createdAt: string }
+interface PlayerRecord {
+  id: string; address: string; name: string | null; createdAt: string; cash: number; kit: string[]; okRuns: number; failed7d: number; cities: string[];
+  loans: Array<{ item: string; dueAt: string }>; verification: { status: string; labels: string[] } | null;
+  runs: Array<{ night: number; chapter: number; outcome: string; lossReason: string | null; secondsLeft: number; kills: number; replayOk: boolean; reason: string | null; at: string }>;
+  ledger: Array<{ delta: number; reason: string; ref: string; at: string }>;
+}
 interface PlayerMoney { address: string; in: string; out: string; owed: string; how: string }
 interface RoomMoney {
   id: string; host: string; stake: string; maxPlayers: number; state: string; createdAt: number; expiresAt: number; startedAt: number | null; endedAt: number | null;
@@ -32,70 +40,118 @@ interface FundsView {
 }
 
 const CSS = `
-#admin { position: fixed; inset: 0; z-index: 50; overflow-y: auto; background: #050806; color: #d4c9b2; font: 15px/1.45 system-ui, sans-serif; padding: 16px; }
-#admin h1 { margin: 0 0 4px; font: 400 34px 'Eater', system-ui, sans-serif; color: #e8e0cc; }
-#admin .ad-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 18px; }
-#admin .ad-pill { display: inline-block; max-width: 100%; font: 17px 'VT323', monospace; letter-spacing: .08em; padding: 3px 12px; border-radius: 999px;
-  border: 1px solid rgba(107,142,35,.35); background: rgba(10,16,10,.8); color: #a0bb94; }
-#admin .ad-pill i { display: inline-block; vertical-align: 1px; margin-right: 8px; width: 8px; height: 8px; border-radius: 50%; background: #84cc16; box-shadow: 0 0 8px #84cc16; }
+#admin { --g: #84cc16; position: fixed; inset: 0; z-index: 50; overflow-y: auto; background: radial-gradient(ellipse at 50% 0%, #0e1a0c, #040604 70%); color: #d4c9b2; font: 15px/1.45 system-ui, sans-serif; padding: 16px; }
+#admin.inpage { position: static; inset: auto; z-index: auto; overflow: visible; background: transparent; padding: 0; }
+#admin .ad-kick { font: 15px/1 'VT323', monospace; letter-spacing: .3em; text-transform: uppercase; color: #e0483a; display: flex; align-items: center; gap: 8px; }
+#admin .ad-kick::before { content: ''; width: 7px; height: 7px; background: #e0483a; box-shadow: 0 0 8px #e0483a; transform: rotate(45deg); }
+#admin h1 { margin: 4px 0 0; font: 400 38px/1 'Eater', system-ui, sans-serif; color: #efe6d2; text-shadow: 0 0 18px rgba(230,51,41,.35); }
+#admin.inpage .ad-ttl { display: none; }
+#admin .ad-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+#admin.inpage .ad-head { justify-content: flex-end; margin-top: -4px; }
+#admin .ad-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#admin .ad-pill { display: inline-flex; align-items: center; max-width: 100%; font: 17px/1 'VT323', monospace; letter-spacing: .08em; padding: 5px 11px 4px;
+  border: 1px solid rgba(132,204,22,.3); background: rgba(8,12,8,.85); color: #a0bb94; clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); }
+#admin .ad-pill i { display: inline-block; margin-right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--g); box-shadow: 0 0 8px var(--g); animation: ad-pulse 2s ease-in-out infinite; }
+@keyframes ad-pulse { 50% { opacity: .35; } }
 #admin .ad-pill.mem i { background: #f2b630; box-shadow: 0 0 8px #f2b630; }
-#admin .ad-pill b { color: #e8e0cc; font-weight: 400; }
-#admin .ad-bar .grow { flex: 1; }
-#admin .ad-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 14px; }
-#admin .ad-kpi { border: 1px solid rgba(107,142,35,.22); border-radius: 12px; padding: 12px 14px; background: linear-gradient(180deg, #0d150d, #080d08); }
-#admin .ad-kpi .k { font: 15px 'VT323', monospace; letter-spacing: .2em; text-transform: uppercase; color: #6b8e23; }
-#admin .ad-kpi b { display: block; font: 400 34px/1.1 'VT323', monospace; color: #e8e0cc; }
-#admin .ad-kpi small { color: #7d9a72; font-size: 13px; }
-#admin .ad-kpi.warn b { color: #f2b630; } #admin .ad-kpi.bad b { color: #ff6b5e; }
-#admin .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
-#admin .card { border: 1px solid rgba(107,142,35,.22); border-radius: 14px; padding: 16px 18px; background: linear-gradient(180deg, #0d150d, #080d08); min-width: 0; }
-#admin .card h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font: 16px 'VT323', monospace; letter-spacing: .22em; text-transform: uppercase; color: #84cc16; }
-#admin .card h3 .n { margin-left: auto; font-size: 15px; letter-spacing: .1em; color: #7d9a72; }
-#admin .kv { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid rgba(107,142,35,.1); }
+#admin .ad-pill b { color: #efe6d2; font-weight: 400; margin-left: 4px; }
+/* stat tiles: the number large, an edge of colour under it */
+#admin .ad-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 14px; }
+#admin .ad-kpi { --kc: var(--g); position: relative; padding: 11px 14px 10px; background: linear-gradient(180deg, color-mix(in srgb, var(--kc) 10%, #0b110a), #070a07);
+  border: 1px solid color-mix(in srgb, var(--kc) 28%, transparent); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--kc) 70%, transparent); min-width: 0; }
+#admin .ad-kpi::before { content: ''; position: absolute; top: -1px; left: -1px; width: 8px; height: 8px; border-top: 2px solid var(--kc); border-left: 2px solid var(--kc); }
+#admin .ad-kpi .k { font: 15px/1 'VT323', monospace; letter-spacing: .18em; text-transform: uppercase; color: color-mix(in srgb, var(--kc) 70%, #d4c9b2); }
+#admin .ad-kpi b { display: block; margin-top: 4px; font: 400 38px/1 'VT323', monospace; color: #f4f1e8; text-shadow: 0 0 14px color-mix(in srgb, var(--kc) 35%, transparent); }
+#admin .ad-kpi small { display: block; margin-top: 2px; color: #7d9a72; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#admin .ad-kpi.warn { --kc: #f2b630; } #admin .ad-kpi.bad { --kc: #ff5a4a; } #admin .ad-kpi.good { --kc: #9be15d; } #admin .ad-kpi.gold { --kc: #f2b630; }
+#admin .ad-kpi.warn b, #admin .ad-kpi.bad b, #admin .ad-kpi.gold b { color: color-mix(in srgb, var(--kc) 75%, #fff); }
+#admin .ad-kpi.i-r { --kc: #4f9dff; } #admin .ad-kpi.i-o { --kc: #b26bff; }
+#admin .ad-kpis.mini { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); margin: 0 0 12px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+#admin .ad-kpis.mini b { font-size: 30px; }
+/* tabs, as the armoury's */
+#admin .ad-tabs { display: flex; gap: 4px; margin: 0 0 14px; padding: 4px; overflow-x: auto; background: rgba(6,9,6,.85); border: 1px solid rgba(132,204,22,.2); scrollbar-width: none; }
+#admin .ad-tabs button { flex: 1 0 auto; position: relative; font: 19px/1 'VT323', monospace; letter-spacing: .16em; text-transform: uppercase; padding: 9px 14px 8px; border: 0; border-radius: 0;
+  background: none; color: #8fa785; clip-path: none; box-shadow: none; }
+#admin .ad-tabs button:hover { color: #efe6d2; filter: none; }
+#admin .ad-tabs button.on { background: linear-gradient(180deg, rgba(132,204,22,.22), rgba(132,204,22,.06)); color: #efe6d2; box-shadow: inset 0 -2px 0 var(--g); }
+#admin .ad-count { display: inline-block; margin-left: 7px; min-width: 18px; padding: 1px 5px 0; font-size: 15px; letter-spacing: 0; color: #160d02; background: #f2b630; box-shadow: 0 0 8px rgba(242,182,48,.55); }
+/* panels with corner marks and a lit top edge */
+#admin .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; align-items: start; }
+#admin .card { position: relative; border-radius: 0; padding: 15px 17px; min-width: 0; background: linear-gradient(180deg, #0c140b, #070a07 70%); border: 1px solid rgba(132,204,22,.2);
+  box-shadow: inset 0 2px 0 rgba(132,204,22,.55), 0 10px 26px rgba(0,0,0,.35); }
+#admin .card::before, #admin .card::after { content: ''; position: absolute; width: 10px; height: 10px; border: 2px solid var(--g); pointer-events: none; }
+#admin .card::before { top: -2px; left: -2px; border-right: 0; border-bottom: 0; } #admin .card::after { bottom: -2px; right: -2px; border-left: 0; border-top: 0; }
+#admin .card h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font: 19px/1 'VT323', monospace; letter-spacing: .2em; text-transform: uppercase; color: #c6e69a; }
+#admin .card h3::before { content: ''; width: 6px; height: 6px; background: var(--g); box-shadow: 0 0 6px var(--g); transform: rotate(45deg); }
+#admin .card h3 .n { margin-left: auto; font-size: 15px; letter-spacing: .1em; color: #7d9a72; padding: 2px 7px 1px; border: 1px solid rgba(132,204,22,.25); }
+#admin .kv { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed rgba(132,204,22,.12); }
 #admin .kv:last-of-type { border-bottom: 0; }
 #admin .kv span { color: #8fa785; }
-#admin .kv b { font-weight: 600; color: #e8e0cc; text-align: right; word-break: break-all; font-variant-numeric: tabular-nums; }
+#admin .kv b { font-weight: 600; color: #efe6d2; text-align: right; word-break: break-all; font-variant-numeric: tabular-nums; }
 #admin .warn { color: #f2b630 !important; } #admin .bad { color: #ff6b5e !important; } #admin .good { color: #9be15d !important; }
-#admin .ad-tbl { overflow-x: auto; margin: 0 -6px; }
-#admin table { width: 100%; border-collapse: collapse; font-size: 14px; }
-#admin td, #admin th { text-align: left; padding: 8px 6px; border-bottom: 1px solid rgba(107,142,35,.1); vertical-align: middle; }
-#admin td { word-break: break-word; font-variant-numeric: tabular-nums; }
-#admin th { font: 15px 'VT323', monospace; letter-spacing: .16em; text-transform: uppercase; color: #6b8e23; font-weight: 400; }
-#admin tr:last-child td { border-bottom: 0; }
-#admin tr:hover td { background: rgba(132,204,22,.04); }
-#admin code { font: 13px ui-monospace, Menlo, monospace; color: #a0bb94; }
-#admin .ad-badge { display: inline-block; font: 14px 'VT323', monospace; letter-spacing: .12em; text-transform: uppercase; padding: 0 7px; border-radius: 4px; border: 1px solid currentColor; }
-#admin .ad-none { color: #7d9a72; padding: 4px 0; }
+#admin .ad-tbl { overflow-x: auto; margin: 0 -4px; }
+#admin table { width: 100%; border-collapse: separate; border-spacing: 0 3px; font-size: 14px; }
+#admin td, #admin th { text-align: left; padding: 7px 8px; vertical-align: middle; }
+#admin td { word-break: break-word; font-variant-numeric: tabular-nums; background: rgba(0,0,0,.35); border-top: 1px solid rgba(255,255,255,.04); border-bottom: 1px solid rgba(255,255,255,.04); }
+#admin td:first-child { box-shadow: inset 2px 0 0 rgba(132,204,22,.35); }
+#admin th { font: 15px/1 'VT323', monospace; letter-spacing: .16em; text-transform: uppercase; color: #6b8e23; font-weight: 400; padding-bottom: 4px; }
+#admin tr:hover td { background: rgba(132,204,22,.06); }
+#admin td button + button { margin-left: 5px; }
+#admin code { font: 13px ui-monospace, Menlo, monospace; color: #a0bb94; word-break: break-all; }
+#admin .ad-badge { display: inline-block; font: 15px/1 'VT323', monospace; letter-spacing: .12em; text-transform: uppercase; padding: 3px 8px 2px; border: 1px solid currentColor; background: color-mix(in srgb, currentColor 10%, transparent); }
+#admin .ad-none { color: #7d9a72; padding: 6px 0; }
 #admin .ad-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-#admin button { font: 700 17px 'VT323', monospace; letter-spacing: .14em; text-transform: uppercase; padding: 4px 14px; border-radius: 6px; border: 2px solid #6b8e23;
-  background: #6b8e23; color: #060b06; cursor: pointer; }
+#admin button { font: 400 18px/1 'VT323', monospace; letter-spacing: .14em; text-transform: uppercase; padding: 7px 16px 6px; border-radius: 0; border: 2px solid #9ad14a;
+  background: linear-gradient(180deg, #9ad14a, #5f8a1c); color: #060b06; cursor: pointer; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
 #admin button:not(:disabled):hover { filter: brightness(1.12); }
-#admin button.ghost { background: transparent; color: #a8c46a; border-color: rgba(107,142,35,.5); }
-#admin button.danger { background: transparent; border-color: rgba(224,72,58,.6); color: #ff7a6b; }
-#admin button.danger:hover { background: rgba(224,72,58,.12); }
-#admin td button { padding: 2px 10px; font-size: 15px; }
+#admin button.ghost { background: rgba(132,204,22,.07); color: #c6e69a; border-color: rgba(132,204,22,.5); }
+#admin button.danger { background: rgba(224,72,58,.08); border-color: rgba(255,90,74,.65); color: #ff8a7b; }
+#admin button.danger:hover { background: rgba(224,72,58,.18); }
+#admin td button { padding: 4px 11px 3px; font-size: 15px; }
 #admin button:disabled { opacity: .4; cursor: default; }
 #admin .wide { grid-column: 1 / -1; }
-#admin .msg { color: #f2b630; font: 17px 'VT323', monospace; letter-spacing: .06em; }
+#admin .msg { color: #f2b630; font: 18px 'VT323', monospace; letter-spacing: .06em; margin: -6px 0 10px; }
 #admin .msg:empty { display: none; }
 #admin .ad-note { margin: 10px 0 0; color: #7d9a72; font-size: 13px; }
+#admin .ad-sub { margin: 14px 0 6px; font: 15px/1 'VT323', monospace; letter-spacing: .2em; text-transform: uppercase; color: #a3c47a; display: flex; align-items: center; gap: 8px; }
+#admin .ad-sub::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(132,204,22,.3), transparent); }
 #admin .ad-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-#admin .ad-form input, #admin .ad-form select { font: 14px system-ui, sans-serif; background: #0b0f0b; color: #d4c9b2; border: 1px solid rgba(107,142,35,.4); border-radius: 6px; padding: 6px 9px; min-width: 0; }
-#admin .ad-form input[name=title] { flex: 1 1 320px; } #admin .ad-form input[name=body] { flex: 1 1 260px; } #admin .ad-form input[name=to] { flex: 1 1 260px; }
+#admin .ad-form input, #admin .ad-form select, #admin input.ad-find { font: 14px system-ui, sans-serif; background: #070b07; color: #efe6d2; border: 1px solid rgba(132,204,22,.35); border-radius: 0; padding: 7px 10px; min-width: 0; }
+#admin .ad-form input:focus, #admin .ad-form select:focus, #admin input.ad-find:focus { outline: none; border-color: var(--g); box-shadow: 0 0 0 1px var(--g), 0 0 12px rgba(132,204,22,.25); }
+#admin .ad-form input[name=title] { flex: 1 1 320px; } #admin .ad-form input[name=body] { flex: 1 1 260px; } #admin .ad-form input[name=to], #admin .ad-form input[name=note] { flex: 1 1 200px; }
 #admin .ad-form label { color: #8fa785; font-size: 13px; display: flex; gap: 6px; align-items: center; }
-#admin .ad-form input[type=number] { width: 90px; }
-#admin .ad-gate { max-width: 560px; border: 1px solid rgba(107,142,35,.25); border-radius: 14px; padding: 22px; background: linear-gradient(180deg, #0d150d, #080d08); }
+#admin .ad-form input[type=number] { width: 96px; }
+#admin input.ad-find { flex: 1; width: min(320px, 100%); font-family: ui-monospace, Menlo, monospace; }
+#admin .ad-gate { position: relative; max-width: 560px; padding: 22px; background: linear-gradient(180deg, #0c140b, #070a07); border: 1px solid rgba(132,204,22,.25); box-shadow: inset 0 2px 0 #e0483a; }
+#admin .ad-gate h2 { margin: 6px 0 8px; font: 400 30px/1 'Eater', system-ui, sans-serif; color: #efe6d2; }
 #admin .ad-gate p { margin: 0 0 14px; color: #a0bb94; }
-#admin.inpage > h1 { display: none; }
 #admin .ad-sec { margin: 26px 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-#admin .ad-sec h2 { margin: 0; font: 400 26px 'VT323', monospace; letter-spacing: .14em; text-transform: uppercase; color: #e8e0cc; }
-#admin .ad-sec .grow { flex: 1; }
-#admin input.ad-find { font: 14px ui-monospace, Menlo, monospace; background: #0b0f0b; color: #d4c9b2; border: 1px solid rgba(107,142,35,.4); border-radius: 6px; padding: 5px 9px; min-width: 0; width: min(320px, 100%); }
-#admin tr.ad-more td { background: rgba(132,204,22,.03); }
+#admin .ad-sec h2 { margin: 0; font: 400 28px/1 'VT323', monospace; letter-spacing: .14em; text-transform: uppercase; color: #efe6d2; text-shadow: 0 0 14px rgba(132,204,22,.3); }
+#admin .ad-sec .grow, #admin .grow { flex: 1; }
+#admin tr.ad-more td { background: rgba(132,204,22,.04); }
 #admin tr.ad-open { cursor: pointer; }
 #admin .ad-issue { color: #f2b630; font-size: 13px; margin-top: 3px; }
+#admin .ad-ref { color: #8fa785; font-size: 12.5px; }
 #admin a { color: #a8c46a; }
-#admin.inpage { position: static; inset: auto; z-index: auto; overflow: visible; background: transparent; padding: 0; }
+/* players: a list of slots, the record beside it */
+#admin .ad-plist { display: grid; gap: 4px; max-height: 520px; overflow-y: auto; }
+#admin button.ad-prow { display: grid; grid-template-columns: 30px 1fr auto; grid-template-rows: auto auto; column-gap: 10px; align-items: center; text-align: left; width: 100%;
+  padding: 7px 9px; clip-path: none; background: rgba(0,0,0,.35); border: 1px solid rgba(132,204,22,.15); color: #d4c9b2; font: 14px/1.2 system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
+#admin button.ad-prow i { grid-row: 1 / 3; width: 30px; height: 30px; display: grid; place-items: center; font: 20px/1 'VT323', monospace; font-style: normal; color: #060b06; background: linear-gradient(180deg, #b6e070, #6b9a2a); }
+#admin button.ad-prow b { color: #efe6d2; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#admin button.ad-prow code { grid-column: 2; font-size: 12px; }
+#admin button.ad-prow small { grid-row: 1 / 3; grid-column: 3; color: #6d8264; font-size: 12px; }
+#admin button.ad-prow.on { border-color: #f2b630; background: linear-gradient(90deg, rgba(242,182,48,.14), rgba(0,0,0,.35)); box-shadow: 0 0 12px rgba(242,182,48,.15); }
+#admin button.ad-prow.on i { background: linear-gradient(180deg, #ffd36a, #c98f12); }
+#admin .grid:has(.ad-rec) { grid-template-columns: minmax(260px, 340px) 1fr; }
+#admin .ad-who { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; flex-wrap: wrap; }
+#admin .ad-who h2 { margin: 0; font: 400 32px/1 'VT323', monospace; letter-spacing: .06em; color: #efe6d2; }
+#admin .ad-who .ad-sub { margin: 4px 0 0; } #admin .ad-who .ad-sub::after { display: none; }
+#admin .ad-who > div:nth-child(2) { flex: 1; min-width: 0; }
+#admin .ad-av { width: 58px; height: 58px; display: grid; place-items: center; font: 40px/1 'VT323', monospace; color: #160d02; background: linear-gradient(180deg, #ffd36a, #c98f12);
+  box-shadow: 0 0 18px rgba(242,182,48,.35); clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+@media (max-width: 760px) { #admin .grid:has(.ad-rec) { grid-template-columns: 1fr; } #admin .ad-plist { max-height: 260px; } }
+@media (max-width: 560px) { #admin .grid { grid-template-columns: 1fr; } #admin .ad-kpi b { font-size: 30px; } #admin .ad-tabs button { padding: 8px 10px 7px; font-size: 17px; } }
 `;
 
 const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -126,9 +182,11 @@ export function openAdmin(parent?: HTMLElement): void {
   let decimals: Record<string, number> = {};
   void import('./stake').then((m) => { decimals = Object.fromEntries(m.stakeConfigs().map((c) => [c.symbol, c.decimals])); });
 
-  async function call<T>(method: 'GET' | 'POST', path: string): Promise<T | number> {
+  async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T | number> {
     const me = account();
-    const r = await fetch(`${apiBase()}${path}`, { method, headers: me ? { authorization: `Bearer ${me.token}` } : {} });
+    const headers: Record<string, string> = me ? { authorization: `Bearer ${me.token}` } : {};
+    if (body !== undefined) headers['content-type'] = 'application/json';
+    const r = await fetch(`${apiBase()}${path}`, { method, headers, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
     return r.ok ? ((await r.json()) as T) : r.status;
   }
 
@@ -141,13 +199,20 @@ export function openAdmin(parent?: HTMLElement): void {
   const wrap = (t: HTMLElement) => { const d = el('div', '', 'ad-tbl'); d.append(t); return d; };
   const act = async (label: string, f: () => Promise<unknown>) => { msg = `${label}…`; await draw(false); try { await f(); msg = `${label}: done.`; } catch (e) { msg = `${label}: ${e instanceof Error ? e.message : 'failed'}`; } await draw(); };
 
+  type Tab = 'overview' | 'players' | 'identity' | 'promos' | 'money';
+  let tab: Tab = (() => { const t = sessionStorage.getItem('zp.admin.tab'); return t === 'players' || t === 'identity' || t === 'promos' || t === 'money' ? t : 'overview'; })();
+  /** The identity checks (loaded with the page, for the tab's count) and the player open in the Players tab. */
+  let checks: Check[] | null = null;
+  let findQ = '', picked: string | null = null;
+
   async function draw(fetchIt = true): Promise<void> {
     const data = fetchIt ? await call<Overview>('GET', '/admin/overview').catch(() => 0) : last;
-    root.replaceChildren(el('h1', 'Admin'));
+    if (fetchIt && typeof data !== 'number' && data) { const v = await call<Check[]>('GET', '/admin/verifications').catch(() => 0); checks = typeof v === 'number' ? null : v; }
+    root.replaceChildren();
     if (typeof data === 'number' || !data) {
       const why = data === 403 ? (account() ? 'This wallet is not an admin. Sign in with one listed in ADMIN_ADDRESSES, or holding a contract admin role.' : 'Sign in with an admin wallet to see the server, players, rooms and contracts.') : 'The server is not answering. It may be restarting; try again in a moment.';
       const g = el('div', '', 'ad-gate');
-      g.append(el('p', why));
+      g.append(el('div', 'Restricted', 'ad-kick'), el('h2', 'Command console'), el('p', why));
       if (!account() && (window as unknown as { ethereum?: unknown }).ethereum) {
         const b = el('button', 'Sign in with wallet'); b.onclick = () => void signIn(apiBase()).then(() => draw(), (e: Error) => { msg = e.message; void draw(false); }); g.append(b);
       } else if (typeof data !== 'number' || data !== 403) { const b = el('button', 'Try again', 'ghost'); b.onclick = () => void draw(); g.append(b); }
@@ -157,29 +222,46 @@ export function openAdmin(parent?: HTMLElement): void {
     }
     last = data;
     const o = data;
+    // the console's head: what it is, the server's pulse, who is at it
+    const head = el('div', '', 'ad-head');
+    const ttl = el('div', '', 'ad-ttl'); ttl.append(el('div', 'Operator console', 'ad-kick'), el('h1', 'Command'));
     const bar = el('div', '', 'ad-bar');
     const up = el('span', '', `ad-pill${o.server.db === 'memory' ? ' mem' : ''}`);
-    up.append(el('i'), document.createTextNode('Server up '), el('b', ago(o.server.uptimeS)), document.createTextNode(` · ${o.server.db === 'memory' ? 'memory store (nothing is kept)' : 'database'} · content v${o.server.content}`));
+    up.append(el('i'), document.createTextNode('Up '), el('b', ago(o.server.uptimeS)), document.createTextNode(` · ${o.server.db === 'memory' ? 'memory store' : 'database'} · content v${o.server.content}`));
     const who = el('span', '', 'ad-pill'); who.title = o.you; who.append(document.createTextNode('Admin '), el('b', `${o.you.slice(0, 6)}…${o.you.slice(-4)}`));
     const refresh = el('button', 'Refresh', 'ghost'); refresh.onclick = () => void draw();
     const back = el('button', 'Close', 'ghost'); back.onclick = () => root.remove();
-    bar.append(up, who, el('span', '', 'ad-grow'), el('span', msg, 'msg'), refresh, ...(parent ? [] : [back]));
-    root.append(bar);
+    bar.append(up, who, refresh, ...(parent ? [] : [back]));
+    head.append(ttl, bar);
+    root.append(head, el('div', msg, 'msg'));
 
     const kpis = el('div', '', 'ad-kpis');
-    const kpi = (k: string, v: string, small: string, cls = '') => { const d = el('div', '', `ad-kpi${cls ? ` ${cls}` : ''}`); d.append(el('div', k, 'k'), el('b', v), el('small', small)); return d; };
+    const held = (checks ?? []).filter((c) => c.status === 'pending').length;
     kpis.append(
-      kpi('Accounts', String(o.players.accounts), `+${o.players.accounts24h} in 24 h`),
-      kpi('Runs', String(o.players.runs24h), `${o.players.runs} all time`),
-      kpi('Failed replays', String(o.players.failed24h), 'in 24 h', o.players.failed24h ? 'warn' : ''),
-      kpi('Room rounds', String(o.players.rounds24h), 'in 24 h'),
-      kpi('Rooms live', String(o.rooms.length), o.rooms.length ? `${o.rooms.reduce((a, r) => a + r.connected, 0)} players in them` : 'none open'),
+      kpi('Accounts', String(o.players.accounts), `+${o.players.accounts24h} in 24 h`, '', 'p'),
+      kpi('Runs', String(o.players.runs24h), `${o.players.runs.toLocaleString()} all time`, '', 'r'),
+      kpi('Failed replays', String(o.players.failed24h), 'in 24 h', o.players.failed24h ? 'warn' : '', 'f'),
+      kpi('Room rounds', String(o.players.rounds24h), 'in 24 h', '', 'o'),
+      kpi('Rooms live', String(o.rooms.length), o.rooms.length ? `${o.rooms.reduce((a, r) => a + r.connected, 0)} players in them` : 'none open', o.rooms.length ? 'good' : '', 'l'),
     );
     root.append(kpis);
+
+    const tabs = el('nav', '', 'ad-tabs');
+    const TABS: Array<[Tab, string, number?]> = [['overview', 'Overview'], ['players', 'Players'], ['identity', 'Identity', held], ['promos', 'Promotions'], ['money', 'Money', o.settlements.filter((s) => s.status !== 'done').length]];
+    for (const [k, label, n] of TABS) {
+      const b = el('button', label, tab === k ? 'on' : '');
+      if (n) b.append(el('span', String(n), 'ad-count'));
+      b.onclick = () => { tab = k; sessionStorage.setItem('zp.admin.tab', k); msg = ''; void draw(false); };
+      tabs.append(b);
+    }
+    root.append(tabs);
     const grid = el('div', '', 'grid');
     root.append(grid);
 
-    grid.append(await promoCard(), grantCard());
+    if (tab === 'players') { await playersTab(grid); return; }
+    if (tab === 'identity') { identityTab(grid); return; }
+    if (tab === 'promos') { grid.append(await promoCard()); return; }
+    if (tab === 'money') { moneyTab(grid, o); return; }
 
     const srv = card('Server');
     srv.append(kv('Uptime', ago(o.server.uptimeS)), kv('Memory', `${o.server.rssMb} MB`, o.server.rssMb > 400 ? 'warn' : ''), kv('Store', o.server.db, o.server.db === 'memory' ? 'warn' : 'good'), kv('Content', `v${o.server.content}`),
@@ -188,30 +270,7 @@ export function openAdmin(parent?: HTMLElement): void {
       kv('Node', o.server.node));
     grid.append(srv);
 
-    for (const s of o.stacks) {
-      const c = card(`Stake contract · ${s.symbol}`);
-      if (s.error) { c.append(kv('Error', s.error, 'bad')); grid.append(c); continue; }
-      const dec = decimals[s.symbol] ?? 18;
-      const gas = Number(BigInt(s.gas ?? '0') / 10n ** 14n) / 1e4;
-      c.append(kv('Contract', s.rooms ?? '?'), kv('State', s.paused ? 'PAUSED' : 'open', s.paused ? 'bad' : 'good'), kv('Rooms created', s.roomCount ?? '?'),
-        kv('Held in escrow', `${units(s.held, dec)} ${s.symbol}`), kv('Fees collected', `${units(s.fees, dec)} ${s.symbol}`),
-        kv('Settle key gas', `${gas} CELO`, gas < 0.5 ? 'bad' : gas < 2 ? 'warn' : 'good'));
-      const cfg = { chainId: Number((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_CHAIN_ID ?? 42220) };
-      const p = el('button', s.paused ? 'Unpause' : 'Pause new rooms', s.paused ? '' : 'danger');
-      p.onclick = () => { if (s.paused || confirm(`Pause ${s.symbol} rooms? Nobody can create or join until unpaused. Rooms already started still settle.`)) void act(s.paused ? 'Unpause' : 'Pause', async () => (await import('./stake')).adminTx(cfg, s.rooms!, s.paused ? 'unpause' : 'pause')); };
-      const w = el('button', 'Withdraw fees to this wallet', 'ghost');
-      w.onclick = () => { if (confirm(`Send all ${units(s.fees, dec)} ${s.symbol} of fees to ${o.you}?`)) void act('Withdraw fees', async () => (await import('./stake')).adminTx(cfg, s.feeManager!, 'withdrawAll', o.you)); };
-      const row = el('div', '', 'ad-actions'); row.append(p, w);
-      c.append(row);
-      grid.append(c);
-    }
-    if (!o.stacks.length) { const c = card('Stake contracts'); c.append(el('div', 'Staked rooms are off on this server.', 'ad-none'), el('p', 'Set STAKED=true with the contract addresses to turn them on.', 'ad-note')); grid.append(c); }
-
-    const fundsBox = el('div', '', 'wide');
-    fundsBox.append(el('div', 'Reading the money in staked rooms…', 'ad-none'));
-    void drawFunds(fundsBox, false, o.stacks);
-
-    const rooms = card('Live rooms', true, o.rooms.length);
+    const rooms = card('Live rooms', false, o.rooms.length);
     if (!o.rooms.length) rooms.append(el('div', 'No rooms open right now.', 'ad-none'));
     else {
       const t = el('table'); t.innerHTML = '<tr><th>Room</th><th>State</th><th>Seats</th><th>Time</th><th></th></tr>';
@@ -226,14 +285,58 @@ export function openAdmin(parent?: HTMLElement): void {
     }
     grid.append(rooms);
 
-    const st = card('Settlements', true, o.settlements.length ? `latest ${o.settlements.length}` : undefined);
+    const sus = card('Failed replays · 7 days', true, o.suspicious.length);
+    if (!o.suspicious.length) sus.append(el('div', 'None. Every run sent in replayed to what it claimed.', 'ad-none'));
+    else {
+      const t = el('table'); t.innerHTML = '<tr><th>Account</th><th>Failed</th><th>Replayed</th><th></th></tr>';
+      for (const x of o.suspicious) {
+        const tr = el('tr'); const who = el('td');
+        if (x.name) who.append(el('b', x.name), document.createTextNode(' '));
+        who.append(el('code', x.address));
+        if (x.reason) who.append(el('div', `Last: ${x.reason}`, 'ad-note')); // why the last one failed
+        const open = el('td'); const b = el('button', 'Open', 'ghost'); b.onclick = () => openPlayer(x.address); open.append(b);
+        tr.append(who, el('td', String(x.failed), 'warn'), el('td', String(x.ok)), open); t.append(tr);
+      }
+      sus.append(wrap(t));
+    }
+    sus.append(el('p', 'A failed replay is a run whose log does not end the way the player said: a modified client, or a bug. Several from one account is worth a look. Each keeps its player out of staked rooms for 7 days. Failures from before 20 Nov 2026 are not counted (a server on older rules than the site failed honest nights), and a night played under other rules is now refused as an update, not a failure.', 'ad-note'));
+    grid.append(sus);
+  }
+  const kpi = (k: string, v: string, small: string, cls = '', icon = '') => {
+    const d = el('div', '', `ad-kpi${cls ? ` ${cls}` : ''}${icon ? ` i-${icon}` : ''}`); d.append(el('div', k, 'k'), el('b', v), el('small', small)); return d;
+  };
+  /** Go to the Players tab with one player open (from a row elsewhere). */
+  const openPlayer = (q: string) => { tab = 'players'; sessionStorage.setItem('zp.admin.tab', 'players'); findQ = q; picked = null; void draw(false); };
+
+  /** The money: the stake contracts (pause, fees), the settlements, and the funds below them. */
+  function moneyTab(grid: HTMLElement, o: Overview): void {
+    for (const s of o.stacks) {
+      const c = card(`Stake contract · ${s.symbol}`);
+      if (s.error) { c.append(kv('Error', s.error, 'bad')); grid.append(c); continue; }
+      const dec = decimals[s.symbol] ?? 18;
+      const gas = Number(BigInt(s.gas ?? '0') / 10n ** 14n) / 1e4;
+      c.append(kv('Contract', s.rooms ?? '?'), kv('State', s.paused ? 'PAUSED' : 'open', s.paused ? 'bad' : 'good'), kv('Rooms created', s.roomCount ?? '?'),
+        kv('Held in escrow', `${units(s.held, dec)} ${s.symbol}`), kv('Fees collected', `${units(s.fees, dec)} ${s.symbol}`),
+        kv('Settle key gas', `${gas} CELO`, gas < 0.5 ? 'bad' : gas < 2 ? 'warn' : 'good'));
+      const cfg = { chainId };
+      const p = el('button', s.paused ? 'Unpause' : 'Pause new rooms', s.paused ? '' : 'danger');
+      p.onclick = () => { if (s.paused || confirm(`Pause ${s.symbol} rooms? Nobody can create or join until unpaused. Rooms already started still settle.`)) void act(s.paused ? 'Unpause' : 'Pause', async () => (await import('./stake')).adminTx(cfg, s.rooms!, s.paused ? 'unpause' : 'pause')); };
+      const w = el('button', 'Withdraw fees to this wallet', 'ghost');
+      w.onclick = () => { if (confirm(`Send all ${units(s.fees, dec)} ${s.symbol} of fees to ${o.you}?`)) void act('Withdraw fees', async () => (await import('./stake')).adminTx(cfg, s.feeManager!, 'withdrawAll', o.you)); };
+      const row = el('div', '', 'ad-actions'); row.append(p, w);
+      c.append(row);
+      grid.append(c);
+    }
+    if (!o.stacks.length) { const c = card('Stake contracts'); c.append(el('div', 'Staked rooms are off on this server.', 'ad-none'), el('p', 'Set STAKED=true with the contract addresses to turn them on.', 'ad-note')); grid.append(c); }
+
+    const st = card('Settlements', !o.stacks.length ? false : true, o.settlements.length ? `latest ${o.settlements.length}` : undefined);
     if (!o.settlements.length) st.append(el('div', 'No staked room has settled yet.', 'ad-none'));
     else {
       const t = el('table'); t.innerHTML = '<tr><th>Room</th><th>Status</th><th>Winners</th><th>Transaction / error</th><th></th></tr>';
       for (const s of o.settlements) {
         const tr = el('tr');
         const stat = el('td'); stat.append(el('span', s.status, `ad-badge ${s.status === 'done' ? 'good' : s.status === 'failed' ? 'bad' : 'warn'}`));
-        const txd = el('td'); txd.append(s.tx ? el('code', s.tx) : el('span', s.error ?? '', s.error ? 'bad' : ''));
+        const txd = el('td'); txd.append(s.tx ? txLink(s.tx) : el('span', s.error ?? '', s.error ? 'bad' : ''));
         tr.append(el('td', s.roomId), stat, el('td', String(s.winners.length)), txd);
         const td = el('td');
         if (s.status !== 'done') { const b = el('button', 'Retry'); b.onclick = () => void act(`Retry ${s.roomId}`, () => call('POST', `/admin/settlements/${encodeURIComponent(s.roomId)}/retry`)); td.append(b); }
@@ -242,23 +345,115 @@ export function openAdmin(parent?: HTMLElement): void {
       st.append(wrap(t));
     }
     grid.append(st);
+    const fundsBox = el('div', '', 'wide');
+    fundsBox.append(el('div', 'Reading the money in staked rooms…', 'ad-none'));
+    grid.append(fundsBox);
+    void drawFunds(fundsBox, false, o.stacks);
+  }
 
-    const sus = card('Failed replays · 7 days', true, o.suspicious.length);
-    if (!o.suspicious.length) sus.append(el('div', 'None. Every run sent in replayed to what it claimed.', 'ad-none'));
+  /** Players: find one (part of a name, the start of an address; empty: the newest), open their record, grant or take back ZP. */
+  async function playersTab(grid: HTMLElement): Promise<void> {
+    const side = card('Find a player');
+    const f = document.createElement('form'); f.className = 'ad-form';
+    const q = el('input', '', 'ad-find') as HTMLInputElement; q.placeholder = 'Name or 0x address'; q.value = findQ; q.name = 'q';
+    const go = el('button', 'Search'); f.append(q, go);
+    f.onsubmit = (e) => { e.preventDefault(); findQ = q.value.trim(); picked = null; void draw(false); };
+    side.append(f);
+    const list = await call<PlayerRow[]>('GET', `/admin/players?q=${encodeURIComponent(findQ)}`).catch(() => 0);
+    const ul = el('div', '', 'ad-plist');
+    if (typeof list === 'number') ul.append(el('div', 'The player list did not load. This server may be older than the page: redeploy it.', 'ad-none'));
+    else if (!list.length) ul.append(el('div', findQ ? 'Nobody matches.' : 'No accounts yet.', 'ad-none'));
     else {
-      const t = el('table'); t.innerHTML = '<tr><th>Account</th><th>Failed</th><th>Replayed</th></tr>';
-      for (const x of o.suspicious) {
+      if (!picked && list.length === 1) picked = list[0]!.id;
+      for (const p of list) {
+        const b = el('button', '', `ad-prow${picked === p.id ? ' on' : ''}`);
+        b.append(el('i', (p.name ?? p.address.slice(2, 3)).slice(0, 1).toUpperCase()), el('b', p.name ?? 'No name'), el('code', `${p.address.slice(0, 8)}…${p.address.slice(-4)}`), el('small', new Date(p.createdAt).toISOString().slice(0, 10)));
+        b.onclick = () => { picked = p.id; void draw(false); };
+        ul.append(b);
+      }
+    }
+    side.append(el('div', findQ ? `Matching "${findQ}"` : 'Newest accounts', 'ad-sub'), ul);
+    grid.append(side);
+    const main = card('Player record', false);
+    main.classList.add('ad-rec');
+    grid.append(main);
+    if (!picked) { main.append(el('div', 'Pick a player on the left to see their bank, runs, cities, identity check and money moves.', 'ad-none')); grid.append(grantCard()); return; }
+    const r = await call<PlayerRecord>('GET', `/admin/players/${encodeURIComponent(picked)}`).catch(() => 0);
+    if (typeof r === 'number') { main.append(el('div', 'That record did not load.', 'ad-none')); return; }
+    const top = el('div', '', 'ad-who');
+    const av = el('div', (r.name ?? r.address.slice(2, 3)).slice(0, 1).toUpperCase(), 'ad-av');
+    const nm = el('div'); nm.append(el('h2', r.name ?? 'No name'), el('code', r.address), el('div', `Joined ${new Date(r.createdAt).toISOString().slice(0, 10)}`, 'ad-sub'));
+    const v = r.verification;
+    top.append(av, nm, el('span', v ? `ID ${v.status}` : 'ID not checked', `ad-badge ${v?.status === 'verified' ? 'good' : v?.status === 'rejected' ? 'bad' : v ? 'warn' : ''}`));
+    main.append(top);
+    const tiles = el('div', '', 'ad-kpis mini');
+    tiles.append(kpi('ZP', r.cash.toLocaleString(), 'in the bank', 'gold'), kpi('Checked', String(r.okRuns), 'runs replayed fine'),
+      kpi('Failed', String(r.failed7d), 'in 7 days', r.failed7d ? 'bad' : ''), kpi('Cities', String(r.cities.length), r.cities.join(', ') || 'none yet'), kpi('Kit', String(r.kit.length), r.loans.length ? `${r.loans.length} on loan` : 'owned'));
+    main.append(tiles);
+    // grant or take back, for this player
+    const g = document.createElement('form'); g.className = 'ad-form';
+    g.innerHTML = '<input name="amount" type="number" min="1" max="100000" placeholder="ZP" required /><input name="note" maxlength="60" placeholder="Why (tester, bounty, mistake…)" required /><button type="submit" value="give">Grant</button><button type="submit" value="take" class="danger">Take back</button>';
+    g.onsubmit = (e) => {
+      e.preventDefault();
+      const take = ((e as SubmitEvent).submitter as HTMLButtonElement | null)?.value === 'take';
+      const val = (n: string) => (g.elements.namedItem(n) as HTMLInputElement).value.trim();
+      const n = Number(val('amount')) * (take ? -1 : 1);
+      if (take && !confirm(`Take ${-n} ZP back from ${r.name ?? r.address}?`)) return;
+      void act(`${take ? 'Take back' : 'Grant'} ${Math.abs(n)} ZP`, () => grant(r.address, n, val('note')));
+    };
+    main.append(el('div', 'Grant or take back ZP', 'ad-sub'), g);
+    const runs = el('table'); runs.innerHTML = '<tr><th>When</th><th>Night</th><th>Ch.</th><th>Result</th><th>Kills</th><th>Replay</th></tr>';
+    for (const x of r.runs) {
+      const tr = el('tr'); const rep = el('td'); rep.append(el('span', x.replayOk ? 'ok' : 'failed', `ad-badge ${x.replayOk ? 'good' : 'bad'}`)); if (!x.replayOk && x.reason) rep.append(el('div', x.reason, 'ad-note'));
+      tr.append(el('td', x.at.slice(0, 16).replace('T', ' ')), el('td', String(x.night)), el('td', String(x.chapter + 1)), el('td', x.outcome === 'won' ? `out · ${x.secondsLeft}s left` : x.lossReason ?? 'lost', x.outcome === 'won' ? 'good' : ''), el('td', String(x.kills)), rep);
+      runs.append(tr);
+    }
+    main.append(el('div', 'Recent runs', 'ad-sub'), r.runs.length ? wrap(runs) : el('div', 'No runs yet.', 'ad-none'));
+    const led = el('table'); led.innerHTML = '<tr><th>When</th><th>ZP</th><th>Why</th><th>Ref</th></tr>';
+    for (const x of r.ledger) { const tr = el('tr'); tr.append(el('td', x.at.slice(0, 16).replace('T', ' ')), el('td', `${x.delta > 0 ? '+' : ''}${x.delta.toLocaleString()}`, x.delta > 0 ? 'good' : 'bad'), el('td', x.reason), el('td', x.ref, 'ad-ref')); led.append(tr); }
+    main.append(el('div', 'Money moves', 'ad-sub'), r.ledger.length ? wrap(led) : el('div', 'No money moves yet.', 'ad-none'));
+  }
+  const grant = async (to: string, amount: number, note: string) => {
+    const r = await fetch(`${apiBase()}/admin/grant`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${account()?.token ?? ''}` }, body: JSON.stringify({ to, amount, note }) });
+    const j = (await r.json().catch(() => ({}))) as { error?: string };
+    if (!r.ok) throw new Error(j.error ?? `refused (${r.status})`);
+  };
+
+  /** Identity checks (Didit): where each stands; a held one (a possible duplicate face) waits for an admin's call. */
+  function identityTab(grid: HTMLElement): void {
+    const c = card('Identity checks', true, checks?.length);
+    if (!checks) { c.append(el('div', 'The checks did not load. This server may be older than the page, or checks are off.', 'ad-none')); grid.append(c); return; }
+    const by = (s: string) => checks!.filter((x) => x.status === s).length;
+    const tiles = el('div', '', 'ad-kpis mini');
+    tiles.append(kpi('Held for you', String(by('pending')), 'waiting on a call', by('pending') ? 'warn' : ''), kpi('Verified', String(by('verified')), 'can cash out', 'good'),
+      kpi('Turned down', String(by('rejected')), 'for good', by('rejected') ? 'bad' : ''), kpi('In progress', String(by('started') + by('retry')), 'started or retrying'));
+    c.append(tiles);
+    if (!checks.length) c.append(el('div', 'Nobody has started a check yet. They start at a first cash-out.', 'ad-none'));
+    else {
+      const t = el('table'); t.innerHTML = '<tr><th>Player</th><th>Status</th><th>Why</th><th>Updated</th><th></th></tr>';
+      const order = (s: string) => (s === 'pending' ? 0 : 1);
+      for (const x of [...checks].sort((a, b) => order(a.status) - order(b.status))) {
         const tr = el('tr'); const who = el('td');
         if (x.name) who.append(el('b', x.name), document.createTextNode(' '));
-        who.append(el('code', x.address));
-        if (x.reason) who.append(el('div', `Last: ${x.reason}`, 'ad-note')); // why the last one failed
-        tr.append(who, el('td', String(x.failed), 'warn'), el('td', String(x.ok))); t.append(tr);
+        who.append(el('code', `${x.address.slice(0, 8)}…${x.address.slice(-4)}`));
+        const st = el('td'); st.append(el('span', x.status, `ad-badge ${x.status === 'verified' ? 'good' : x.status === 'rejected' ? 'bad' : x.status === 'pending' ? 'warn' : ''}`));
+        const td = el('td');
+        const decide = (status: 'verified' | 'rejected' | 'retry', label: string, cls: string, ask?: string) => {
+          const b = el('button', label, cls);
+          b.onclick = () => { if (!ask || confirm(ask)) void act(`${label} ${x.name ?? x.address.slice(0, 8)}`, async () => { const r = await call('POST', `/admin/verifications/${encodeURIComponent(x.accountId)}`, { status }); if (typeof r === 'number') throw new Error(`refused (${r})`); }); };
+          return b;
+        };
+        if (x.status !== 'verified') td.append(decide('verified', 'Pass', '', `Pass ${x.name ?? x.address}'s identity check? They can then cash out.`));
+        if (x.status !== 'rejected') td.append(decide('rejected', 'Reject', 'danger', `Turn ${x.name ?? x.address} down for good? They cannot cash out.`));
+        if (x.status !== 'retry') td.append(decide('retry', 'Let retry', 'ghost'));
+        const open = el('button', 'Open', 'ghost'); open.onclick = () => openPlayer(x.address); td.append(open);
+        tr.append(who, st, el('td', x.labels.join(', '), 'ad-ref'), el('td', x.updatedAt.slice(0, 16).replace('T', ' ')), td);
+        t.append(tr);
       }
-      sus.append(wrap(t));
+      c.append(wrap(t));
     }
-    sus.append(el('p', 'A failed replay is a run whose log does not end the way the player said: a modified client, or a bug. Several from one account is worth a look. Each keeps its player out of staked rooms for 7 days. Failures from before 20 Nov 2026 are not counted (a server on older rules than the site failed honest nights), and a night played under other rules is now refused as an update, not a failure.', 'ad-note'));
-    grid.append(sus);
-    root.append(fundsBox);
+    c.append(el('p', 'Didit keeps the documents and the face; this server keeps only where each check stands and Didit\'s reasons. Approved with a duplicate face counts as turned down until you pass it. Your call is written as the newest word on it, so a late webhook does not undo it.', 'ad-note'));
+    grid.append(c);
   }
 
   /** Promotions: the banner across the site. Make one (a deal may pay extra ZP on top-ups), see them all, end one. */

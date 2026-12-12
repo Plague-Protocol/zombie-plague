@@ -200,16 +200,43 @@ export function registerAdmin(app: FastifyInstance, d: AdminDeps): void {
   });
 
   // Give ZP to a player (testers, a bounty paid, a prize): by wallet address or name, written in the ledger once per `ref`.
+  // A negative amount takes ZP back (a grant made by mistake), never below nothing.
   app.post('/admin/grant', async (req, reply) => {
     const who = await admin(req);
     if (!who) return reply.code(403).send({ error: 'not_admin' });
-    const b = z.object({ to: z.string().trim().min(2).max(64), amount: z.number().int().min(1).max(100_000), note: z.string().trim().min(2).max(60) }).safeParse(req.body);
-    if (!b.success) return reply.code(400).send({ error: 'to, amount (1 to 100,000) and a note' });
+    const b = z.object({ to: z.string().trim().min(2).max(64), amount: z.number().int().min(-100_000).max(100_000).refine((n) => n !== 0), note: z.string().trim().min(2).max(60) }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'to, amount (1 to 100,000, or negative to take back) and a note' });
     const acc = await d.store.accountByHandle(b.data.to);
     if (!acc) return reply.code(404).send({ error: 'no account with that address or name' });
     const ref = `${b.data.note} · by ${who.slice(0, 8)} · ${new Date().toISOString()}`;
-    const r = await d.store.ledger(acc.id, b.data.amount, 'grant', ref.slice(0, 200));
+    const r = await d.store.ledger(acc.id, b.data.amount, b.data.amount > 0 ? 'grant' : 'revoke', ref.slice(0, 200));
+    if (!r.ok) return reply.code(409).send({ error: `they have ${r.cash.toLocaleString()} ZP: cannot take back more than that` });
     return { to: acc.name ?? acc.address, amount: b.data.amount, balance: r.cash };
+  });
+
+  // Players: find one by part of a name or the start of an address (empty: the newest), and everything about one of
+  // them that support needs: their bank, kit, runs and replays, cities, identity check and money moves.
+  app.get('/admin/players', async (req, reply) => {
+    if (!(await admin(req))) return reply.code(403).send({ error: 'not_admin' });
+    const q = z.string().max(64).catch('').parse((req.query as { q?: string }).q ?? '');
+    return (await d.store.findAccounts(q, 30)).map((a) => ({ id: a.id, address: a.address, name: a.name, createdAt: a.createdAt.toISOString() }));
+  });
+  app.get('/admin/players/:id', async (req, reply) => {
+    if (!(await admin(req))) return reply.code(403).send({ error: 'not_admin' });
+    const acc = await d.store.accountById(String((req.params as { id: string }).id));
+    if (!acc) return reply.code(404).send({ error: 'no account' });
+    const [bank, stats, runs, cities, check, ledger, loans] = await Promise.all([
+      d.store.bank(acc.id), d.store.runStats(acc.id), d.store.recentRuns(acc.id, 15), d.store.citiesDone(acc.id),
+      d.store.verification(acc.id), d.store.ledgerOf(acc.id, 25), d.store.loansActive(acc.id)]);
+    const failed = await stats.failedSince(7);
+    return {
+      id: acc.id, address: acc.address, name: acc.name, createdAt: acc.createdAt.toISOString(),
+      cash: bank.cash, kit: bank.owned.kit, okRuns: stats.okRuns, failed7d: failed.count, cities,
+      loans: loans.map((l) => ({ item: l.item, dueAt: l.dueAt.toISOString() })),
+      verification: check ? { status: check.status, labels: check.labels } : null,
+      runs: runs.map((r) => ({ night: r.night, chapter: r.chapter, outcome: r.outcome, lossReason: r.lossReason, secondsLeft: r.secondsLeft, kills: r.kills, replayOk: r.replayOk, reason: r.reason ?? null, at: r.createdAt.toISOString() })),
+      ledger: ledger.map((x) => ({ ...x, at: x.at.toISOString() })),
+    };
   });
 
   // A room that is stuck (nobody left in it, a round that will not end): close it. Everyone in it is told.

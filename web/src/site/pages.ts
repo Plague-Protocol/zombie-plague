@@ -583,7 +583,7 @@ export const armouryPage: Page = {
 
 export const admin: Page = {
   title: 'Admin',
-  html: () => `<div class="wrap page">${head('Operations', 'Admin', `Server, players, live rooms, stake contracts and settlements.${account() ? '' : ' Sign in with an admin wallet.'}`)}<div data-k="admin"></div></div>`,
+  html: () => `<div class="wrap page">${head('Operator console', 'Command', `Server, players, identity checks, promotions and the money.${account() ? '' : ' Sign in with an admin wallet.'}`, ICON.key)}<div data-k="admin"></div></div>`,
   mount(root, ctx) { ctx.admin(root.querySelector('[data-k=admin]')!); },
 };
 

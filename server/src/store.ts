@@ -141,6 +141,10 @@ export interface Store {
   updatePromo(id: string, patch: Partial<Omit<Promo, 'id' | 'kind' | 'ended' | 'createdAt'>>): Promise<Promo | null>;
   /** An account by its wallet address or its name (either case). */
   accountByHandle(handle: string): Promise<Account | null>;
+  /** Accounts whose name contains `q` or whose address starts with it (either case), newest first; empty `q`: the newest. */
+  findAccounts(q: string, limit: number): Promise<Account[]>;
+  /** An account's money moves, newest first (the admin page). */
+  ledgerOf(accountId: string, limit: number): Promise<Array<{ delta: number; reason: string; ref: string; at: Date }>>;
   /** Money events of one stake token's contracts, oldest first. */
   fundEvents(stack: string): Promise<FundEvent[]>;
   /** Idempotent on (stack, tx, logIndex). */
@@ -333,6 +337,14 @@ export class MemoryStore implements Store {
   async accountByHandle(handle: string) {
     const h = handle.trim().toLowerCase();
     return [...this.accounts.values()].find((a) => a.address === h || (a.name ?? '').toLowerCase() === h) ?? null;
+  }
+  async findAccounts(q: string, limit: number) {
+    const h = q.trim().toLowerCase();
+    return [...this.accounts.values()].filter((a) => !h || a.address.startsWith(h) || (a.name ?? '').toLowerCase().includes(h))
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, limit).map((a) => ({ ...a }));
+  }
+  async ledgerOf(accountId: string, limit: number) {
+    return this.ledgerRows.filter((x) => x.accountId === accountId).slice(-limit).reverse().map(({ delta, reason, ref, at }) => ({ delta, reason, ref, at }));
   }
   async hasLedger(accountId: string, reason: string) { return this.ledgerRows.some((x) => x.accountId === accountId && x.reason === reason); }
   async openZpStakes() {
@@ -740,6 +752,17 @@ export class PgStore implements Store {
     const h = handle.trim().toLowerCase();
     const r = await this.pool.query('SELECT id, address, name, created_at FROM account WHERE address = $1 OR lower(name) = $1 LIMIT 1', [h]);
     return r.rows[0] ? this.acc(r.rows[0]) : null;
+  }
+  async findAccounts(q: string, limit: number) {
+    const h = q.trim().toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`);
+    const r = h
+      ? await this.pool.query("SELECT id, address, name, created_at FROM account WHERE address LIKE $1 || '%' OR lower(name) LIKE '%' || $1 || '%' ORDER BY created_at DESC LIMIT $2", [h, limit])
+      : await this.pool.query('SELECT id, address, name, created_at FROM account ORDER BY created_at DESC LIMIT $1', [limit]);
+    return r.rows.map((x) => this.acc(x));
+  }
+  async ledgerOf(accountId: string, limit: number) {
+    const r = await this.pool.query('SELECT delta, reason, ref, created_at FROM ledger WHERE account_id = $1 ORDER BY id DESC LIMIT $2', [accountId, limit]);
+    return r.rows.map((x) => ({ delta: Number(x.delta), reason: x.reason as string, ref: x.ref as string, at: x.created_at as Date }));
   }
   async hasLedger(accountId: string, reason: string) { return (await this.pool.query('SELECT 1 FROM ledger WHERE account_id = $1 AND reason = $2 LIMIT 1', [accountId, reason])).rows.length > 0; }
   async openZpStakes() {
