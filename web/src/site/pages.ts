@@ -16,7 +16,16 @@ export interface Ctx {
 export interface Page { title: string; html(): string; mount?(root: HTMLElement, ctx: Ctx): void }
 
 const loading = '<div class="loading" data-loading><i></i>Loading the city&hellip;</div>';
-const head = (kicker: string, title: string, sub = '') => `<div class="kicker">${kicker}</div><h1 class="ph1">${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}`;
+const head = (kicker: string, title: string, sub = '', icon = '') => `<div class="phead">${icon ? `<span class="pico">${icon}</span>` : ''}<div><div class="kicker">${kicker}</div><h1 class="ph1">${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div></div>`;
+
+/** The campaign at a glance: each city a pip (done, next, locked), and the one to play next. */
+function campaignCard(): string {
+  const done = citiesDone(), next = CITY_CARDS.find((c) => cityOpen(c.id) && !done.includes(c.id)) ?? CITY_CARDS.find((c) => c.id === pickedCity())!;
+  const skulls = (n: number) => Array.from({ length: 3 }, (_, k) => `<i class="${k <= n ? 'on' : ''}">&#9760;</i>`).join('');
+  return `<a class="dcard camp" href="/play#solo"><span class="dk">Campaign &middot; ${done.length}/${CITY_CARDS.length} cities</span>
+    <div class="pips3">${CITY_CARDS.map((c, i) => `<span class="${done.includes(c.id) ? 'won' : cityOpen(c.id) ? 'open' : 'lock'}${c.id === next.id ? ' cur' : ''}"><b>${done.includes(c.id) ? '&#10003;' : cityOpen(c.id) ? i + 1 : '&#128274;'}</b><small>${esc(c.name)}</small></span>`).join('<i class="link"></i>')}</div>
+    <div class="dnext"><span><small>${done.includes(next.id) ? 'Play again' : 'Up next'}</small><b>${esc(next.name)}</b></span><span class="threat">${skulls(next.threat)}</span><span class="dgo">Continue ${ICON.chev}</span></div></a>`;
+}
 
 /** What a loadout takes into a night (this device's copy, the one the game starts with), as pictures and names. */
 function carrying(slot: 'ranked' | 'open'): string {
@@ -70,12 +79,24 @@ export const home: Page = {
   </div></section>
   <div class="ticker" aria-hidden="true"><div>THE CLOCK IS YOUR INFECTION  |  FIND THE DOSES  |  CHECK WHO IS COUGHING  |  KILL THE LIGHT  |  MIND THE RED X  |  REACH THE HELICOPTER  |  THE CLOCK IS YOUR INFECTION  |  FIND THE DOSES  |  CHECK WHO IS COUGHING  |  KILL THE LIGHT  |  MIND THE RED X  |  REACH THE HELICOPTER  |  </div></div>
   <div class="wrap page">
-    ${me ? `<div class="status" data-k="status"><span class="k">Your night</span><span class="muted">Loading your standing&hellip;</span></div>` : ''}
-    <div class="tiles" style="margin-top:${me ? 18 : 0}px">
-      <a class="tile" href="/play"><span class="ico">${ICON.play}</span><h3>Play</h3><p>Campaign &middot; Today's ranked night &middot; Rooms with friends</p><span class="go">${ICON.chev}</span></a>
-      <a class="tile" href="/ranks"><span class="ico a">${ICON.trophy}</span><h3>Ranks</h3><p>Today &middot; This week &middot; Streaks &middot; Rooms</p><span class="go">${ICON.chev}</span></a>
-      <a class="tile" href="/profile"><span class="ico b">${ICON.user}</span><h3>Profile</h3><p>${me ? 'Your name, your standing, your last nights' : 'Sign in to keep a record'}</p><span class="go">${ICON.chev}</span></a>
-      <a class="tile" href="/how-to-play"><span class="ico g">${ICON.book}</span><h3>How to play</h3><p>The night &middot; The controls &middot; Scoring &middot; Questions</p><span class="go">${ICON.chev}</span></a>
+    <div class="deck">
+      ${me ? `<div class="hcard" data-k="hcard">
+        <div class="hc-art"></div>
+        <div class="hc-body"><span class="dk">Survivor</span><h2>${esc(shown(me))}</h2><span class="rar r5" data-k="htitle">Unranked</span>
+          <div class="hc-rank"><span><small>Today</small><b data-k="hrank">&mdash;</b></span><span><small>Score</small><b data-k="hscore">&mdash;</b></span></div>
+          <div class="hc-xp"><i data-k="hxp" style="width:0%"></i></div><small class="hc-xpk" data-k="hxpk">ZP earned today</small>
+          <div class="hc-stats"><span><small>Bank</small><b data-k="hzp">&mdash;</b></span><span><small>Streak</small><b data-k="hstreak">&mdash;</b></span><span><small>Kit</small><b data-k="hkit">&mdash;</b></span></div>
+        </div></div>` : `<div class="hcard guest"><div class="hc-art"></div><div class="hc-body"><span class="dk">Survivor</span><h2>Guest</h2><p>Sign in, free, to keep your nights, climb the board and bank ZP for the armoury.</p><button class="btn sm" type="button" data-signin>Sign in</button></div></div>`}
+      <div class="dright">
+        ${campaignCard()}
+        <a class="dcard ranked" href="/play#solo"><span class="dk">Today's ranked night &middot; Port Halden</span><b>Same streets for everyone</b><span class="dsub" data-k="hstand">Best run of the day goes on the board.</span><span class="dgo">Play ${ICON.chev}</span></a>
+        <div class="minis">
+          <a class="mini" href="/play#rooms"><span class="ico a">${ICON.users}</span><b>Rooms</b></a>
+          <a class="mini" href="/armoury"><span class="ico">${ICON.shieldGun}</span><b>Armoury</b></a>
+          <a class="mini" href="/ranks"><span class="ico a">${ICON.trophy}</span><b>Ranks</b></a>
+          <a class="mini" href="/how-to-play"><span class="ico g">${ICON.book}</span><b>Manual</b></a>
+        </div>
+      </div>
     </div>
     <div class="sec">
       <div class="kicker">How a night goes</div>
@@ -112,6 +133,18 @@ export const home: Page = {
   </div>`;
   },
   mount(root) {
+    // the survivor card: who you play, what you have banked
+    if (account()) void import('./kit').then((k) => k.armoury()).then((a) => {
+      const card = root.querySelector<HTMLElement>('[data-k=hcard]');
+      if (!card || !a) return;
+      card.style.setProperty('--sv', `url(/survivors/${a.loadouts.ranked.survivor ?? 'sam'}.webp)`);
+      const set = (k: string, v: string) => { const e = root.querySelector(`[data-k=${k}]`); if (e) e.innerHTML = v; };
+      set('hzp', `${fmt(a.cash)}<small> ZP</small>`);
+      set('hkit', `${a.owned.kit.length + 2}<small> items</small>`);
+      set('hxpk', `${fmt(a.earnedToday)} of ${fmt(a.dailyCap)} ZP earned today`);
+      const bar = root.querySelector<HTMLElement>('[data-k=hxp]');
+      if (bar) bar.style.width = `${Math.min(100, (a.earnedToday / Math.max(1, a.dailyCap)) * 100)}%`;
+    });
     // each count opens its board on the Ranks page (solo: Today; multiplayer: Rooms)
     root.querySelectorAll<HTMLAnchorElement>('a.stat[data-board]').forEach((a) => a.addEventListener('click', () => {
       try { sessionStorage.setItem('zp.board', a.dataset.board!); } catch { /* the Ranks page opens on Today */ }
@@ -140,17 +173,10 @@ export const home: Page = {
         list.innerHTML = a.top.map((r, i) => row(i + 1, r.name, r.score)).join('');
       } else list.innerHTML = '<li class="msg">Nobody has a score yet. Be the first.</li>';
       if (!b) return;
-      const st = root.querySelector('[data-k=status]');
-      if (st) {
-        void board('streak').then((s) => {
-          const n = b.me, k = s?.me;
-          st.innerHTML = `<span class="k">Your night</span>`
-            + (n ? `<span><b>#${n.rank}</b> <span class="muted">of ${fmt(b.of)}</span></span><span><b>${fmt(n.value)}</b> <span class="muted">pts</span></span><span class="tag">${esc(n.title)}</span>`
-              : '<span class="muted">No run in today\'s city yet.</span>')
-            + `<span><b>${k ? k.value : 0}</b> <span class="muted">${k?.value === 1 ? 'night' : 'nights'} streak</span></span>`
-            + (n?.toNext ? `<span class="muted">${fmt(n.toNext.gap)} pts to pass ${esc(n.toNext.name)}</span>` : '');
-        });
-      }
+      const set = (k: string, v: string) => { const e = root.querySelector(`[data-k=${k}]`); if (e) e.innerHTML = v; };
+      const n = b.me;
+      if (n) { set('hrank', `#${n.rank}<small> of ${fmt(b.of)}</small>`); set('hscore', fmt(n.value)); set('htitle', esc(n.title)); set('hstand', `You are <b>#${n.rank}</b> today${n.toNext ? ` &middot; ${fmt(n.toNext.gap)} pts to pass ${esc(n.toNext.name)}` : ''}`); }
+      void board('streak').then((st) => { const k = st?.me?.value ?? 0; set('hstreak', `${k}<small> ${k === 1 ? 'night' : 'nights'}</small>`); });
     });
   },
 };
@@ -220,7 +246,7 @@ export const play: Page = {
   title: 'Play',
   html: () => `
   <div class="wrap page">
-    ${head('Choose your night', 'Play', 'On a phone, the game turns sideways when it starts.')}
+    ${head('Choose your night', 'Play', 'On a phone, the game turns sideways when it starts.', ICON.play)}
     ${loading}
     ${raceId() ? `<div class="mode hot race-banner" data-k="race"><span class="ico">${ICON.trophy}</span><span class="body"><h3>A challenge</h3><p data-k="race-text">Finding the run to race&hellip;</p><button class="btn sm" type="button" data-play="race" data-race="${raceId()}" disabled>Race the ghost</button></span></div>` : ''}
     <div class="modes">
@@ -321,7 +347,7 @@ export const ranks: Page = {
   title: 'Ranks',
   html: () => `
   <div class="wrap page">
-    ${head('Rankings', 'Leaderboards', 'Every run is replayed on the server before it counts, so the scores here are the ones that really happened. Titles go by where you stand among everyone on the board.')}
+    ${head('Rankings', 'Leaderboards', 'Every run is replayed on the server before it counts.', ICON.trophy)}
     <div class="seg" role="tablist">${(Object.keys(BOARD_NAMES) as Kind[]).map((k, i) => `<button type="button" role="tab" data-kind="${k}"${i ? '' : ' class="on"'}>${BOARD_NAMES[k]}</button>`).join('')}</div>
     <div data-k="board"><div class="loading"><i></i>Loading the board&hellip;</div></div>
   </div>`,
@@ -347,13 +373,14 @@ export const ranks: Page = {
 function drawBoard(b: Board): string {
   const v = (n: number) => `${fmt(n)} ${unitOf(b, n)}`;
   const me = b.me
-    ? `<div class="mine">You: <b>#${b.me.rank}</b> of ${fmt(b.of)} &middot; <b>${esc(b.me.title)}</b> &middot; ${v(b.me.value)}${b.me.toNext ? ` &middot; ${fmt(b.me.toNext.gap)} to pass ${esc(b.me.toNext.name)}` : ''}</div>`
+    ? `<div class="mine"><span class="mk">You</span><b class="mr">#${b.me.rank}</b><span class="mo">of ${fmt(b.of)}</span><span class="ttl">${esc(b.me.title)}</span><b class="mv">${v(b.me.value)}</b>${b.me.toNext ? `<span class="mn">${fmt(b.me.toNext.gap)} to pass <b>${esc(b.me.toNext.name)}</b></span>` : ''}</div>`
     : account() ? '' : '<div class="mine">Sign in and play to see where you stand. <button class="linkish" type="button" data-signin>Sign in</button></div>';
   if (!b.rows.length) return `${me}<div class="empty"><span class="ico">${ICON.trophy}</span><p><b>The board is empty</b>${EMPTY[b.kind]}</p></div>${rules(b)}`;
   const top = b.rows.slice(0, 3), order = top.length === 3 ? [top[1]!, top[0]!, top[2]!] : top;
-  const pod = `<div class="podium">${order.map((r) => `<div class="pod${r === top[0] ? ' p1' : ''}"><div class="medal">#${r.rank}</div><span class="n">${seenDot(r.on)}${esc(r.name)}</span><span class="tag r">${esc(r.title)}</span><div class="v">${v(r.value)}</div></div>`).join('')}</div>`;
+  const pod = `<div class="podium">${order.map((r) => `<div class="pod m${r.rank}${r === top[0] ? ' p1' : ''}"><div class="medal">${ICON.trophy}<b>${r.rank}</b></div><span class="n">${seenDot(r.on)}${esc(r.name)}</span><span class="ttl">${esc(r.title)}</span><div class="v">${v(r.value)}</div></div>`).join('')}</div>`;
+  const best = Math.max(1, ...b.rows.map((r) => r.value));
   const myName = account() ? shown(account()!) : null;
-  const rows = `<ol class="rows">${b.rows.map((r) => `<li${r.name === myName ? ' class="me"' : ''}><span class="rk">#${r.rank}</span><span class="n"><b>${seenDot(r.on)}${esc(r.name)} <span class="tag r">${esc(r.title)}</span></b><span class="d">${esc(detail(b.kind, r.detail))}${b.kind === 'night' && typeof r.detail.run === 'string' && /^[0-9a-f-]{36}$/.test(r.detail.run) ? ` &middot; <a class="race" href="/play?race=${r.detail.run}">Race their ghost</a>` : ''}</span></span><span class="v">${v(r.value)}</span></li>`).join('')}</ol>`;
+  const rows = `<ol class="rows">${b.rows.map((r) => `<li class="${r.rank <= 3 ? `m${r.rank}` : ''}${r.name === myName ? ' me' : ''}"><span class="rk">${r.rank <= 3 ? `<span class="mdl">${ICON.trophy}</span>` : `#${r.rank}`}</span><span class="n"><b>${seenDot(r.on)}${esc(r.name)} <span class="tag r">${esc(r.title)}</span></b><span class="d">${esc(detail(b.kind, r.detail))}${b.kind === 'night' && typeof r.detail.run === 'string' && /^[0-9a-f-]{36}$/.test(r.detail.run) ? ` &middot; <a class="race" href="/play?race=${r.detail.run}">Race their ghost</a>` : ''}</span></span><span class="v">${v(r.value)}<i class="vbar"><b style="width:${Math.max(3, Math.round((Math.max(0, r.value) / best) * 100))}%"></b></i></span></li>`).join('')}</ol>`;
   const legend = b.rows.some((r) => r.on) ? `<p class="seen-key">${seenDot('online')}Online now <span>${seenDot('today')}Active today</span></p>` : '';
   return `${me}${pod}${rows}${legend}${rules(b)}`;
 }
@@ -376,7 +403,7 @@ export const profile: Page = {
   </div>`;
     return `
   <div class="wrap page">
-    ${head('Your record', 'Profile')}
+    ${head('Survivor file', 'Profile', '', ICON.user)}
     <div class="prof">
       <div>
         <div class="pcard">
@@ -385,6 +412,7 @@ export const profile: Page = {
           <div class="muted" data-k="since" style="font-size:13px;margin-top:4px">&nbsp;</div>
           <form data-k="name"${me.name ? ' hidden' : ''}><input name="name" maxlength="20" placeholder="Pick a name others see" value="${esc(me.name ?? '')}" aria-label="Name" autocomplete="off" /><button class="btn sm" type="submit">Save</button>${me.name ? '<button class="btn ghost sm" type="button" data-k="cancel">Cancel</button>' : ''}</form>
           <div class="err" data-k="nameerr" style="font-size:14px;min-height:1.2em;margin-top:4px"></div>
+          <div class="pstats"><span><small>Checked runs</small><b data-k="pruns">&mdash;</b></span><span><small>Best lately</small><b data-k="pbest">&mdash;</b></span><span><small>Kills lately</small><b data-k="pkills">&mdash;</b></span></div>
         </div>
         <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
           <button class="btn sm" type="button" data-play="solo" disabled>Play now</button>
@@ -433,6 +461,7 @@ export const profile: Page = {
         const box = root.querySelector(`[data-box=${k}]`);
         if (!box || !b) return;
         box.querySelector('b')!.textContent = b.me ? `#${b.me.rank}` : '—';
+        if (b.me && b.me.rank <= 3) box.classList.add(`m${b.me.rank}`);
         box.querySelector('small')!.textContent = b.me ? `${b.me.title} · ${fmt(b.me.value)} ${unitOf(b, b.me.value)}` : k === 'rooms' ? 'Three rounds to be listed' : 'Not on it yet';
       });
     }
@@ -446,6 +475,10 @@ export const profile: Page = {
       const list = root.querySelector('[data-k=runs]');
       if (!list) return;
       if (!m) { list.innerHTML = '<li><span class="body muted">Could not load your nights. Your sign-in may have expired: sign out and in again.</span></li>'; return; }
+      const put = (k: string, v: string) => { const e = root.querySelector(`[data-k=${k}]`); if (e) e.textContent = v; };
+      put('pruns', fmt(m.okRuns));
+      put('pbest', m.runs.length ? fmt(Math.max(...m.runs.map((r) => r.score))) : '—');
+      put('pkills', fmt(m.runs.reduce((n, r) => n + r.kills, 0)));
       root.querySelector('[data-k=since]')!.textContent = `Joined ${new Date(m.account.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })} · ${m.okRuns} checked ${m.okRuns === 1 ? 'run' : 'runs'}`;
       list.innerHTML = m.runs.length ? m.runs.map((r) => {
         const won = r.outcome === 'won';
@@ -510,7 +543,7 @@ export const armouryPage: Page = {
   title: 'Armoury',
   html: () => account() ? `
   <div class="wrap page">
-    ${head('Between nights', 'Armoury', 'Spend the ZP your nights earn on weapons, gear and upgrades, then choose what you carry in.')}
+    ${head('Between nights', 'Armoury', 'Spend what your nights earn, then choose what you carry in.', ICON.shieldGun)}
     <div data-k="armoury"><div class="loading"><i></i>Opening the armoury&hellip;</div></div>
   </div>` : `
   <div class="wrap page">
