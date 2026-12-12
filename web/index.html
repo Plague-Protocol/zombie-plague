@@ -331,51 +331,78 @@
   #btn-crouch b { font-size: 12px; }
   #btn-crouch.on { background: rgba(120,150,230,.35); border-color: #a8c0ff; }
   @media (hover: hover) and (pointer: fine) { .pad { opacity: .75; } }
-  /* the weapon store: a full page */
-  #store { z-index: 9; background: radial-gradient(ellipse at top, #2a1714 0%, #0d0b0b 70%); justify-content: flex-start;
-    padding: calc(env(safe-area-inset-top, 0px) + 14px) 0 0; overflow: hidden; }
-  #store header { width: min(94vw, 560px); display: flex; justify-content: space-between; align-items: flex-end; }
-  #store header small { display: block; font-size: 10px; letter-spacing: .3em; color: #ff6b5b; text-align: left; }
-  #store h1 { margin: 2px 0 0; font-size: 22px; letter-spacing: .12em; color: #fff; text-align: left; }
-  #store .cash { color: #9ee6a8; font-weight: 700; font-size: 22px; }
-  #store-tabs { width: min(94vw, 560px); display: flex; gap: 6px; margin: 12px 0 4px; }
-  #store-tabs button { flex: 1; padding: 9px 4px; border: 1px solid #4a3330; background: rgba(255,255,255,.04); color: #bbb;
-    border-radius: 6px; font-size: 13px; font-weight: 600; }
-  #store-tabs button.on { background: #ff4b3b; border-color: #ff4b3b; color: #fff; }
-  #store-list { width: min(94vw, 560px); flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; text-align: left; padding-bottom: 8px; touch-action: pan-y; }
-  #store-list h2 { font-size: 11px; letter-spacing: .25em; text-transform: uppercase; color: #ff8a7a; margin: 14px 2px 6px; }
-  #store .card { display: flex; gap: 10px; align-items: center; padding: 10px; margin-bottom: 8px; border-radius: 8px;
-    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.07); }
-  #store .card.held { border-color: #9ee6a8; }
-  #store .card .art { width: 96px; flex: none; background: radial-gradient(ellipse at 50% 40%, #4a3a36, #1c1514 75%); border-radius: 6px; padding: 4px; }
-  #store .card .art img { width: 100%; display: block; }
-  #store .card .info { flex: 1; min-width: 0; }
-  #store .card .info b { font-size: 15px; }
-  #store small { display: block; opacity: .65; font-size: 11px; margin: 2px 0 4px; }
-  #store .wstat { display: flex; align-items: center; gap: 6px; font-size: 10px; color: #aaa; margin-top: 3px; }
-  #store .wstat span { width: 66px; flex: none; }
-  #store .wstat i { flex: 1; height: 5px; background: rgba(255,255,255,.1); border-radius: 3px; overflow: hidden; }
-  #store .wstat b { display: block; height: 100%; background: linear-gradient(90deg, #ff6b4b, #ffc06b); }
-  #store .wstat em { width: 54px; flex: none; font-style: normal; text-align: right; color: #ddd; }
-  #store .tags { display: flex; gap: 4px; flex-wrap: wrap; margin: 2px 0 2px; }
-  #store .tags span { font-size: 10px; padding: 1px 6px; border-radius: 9px; background: rgba(255,255,255,.08); color: #ccc; }
-  #store .tags span.q { background: rgba(158,230,168,.15); color: #9ee6a8; }
+  /* the weapon store: a game's shop screen. Tabs down the side, the stock as a grid of slots (rarity by colour), the
+     picked one in a lit case beside it with its numbers and the button. Fits a phone on its side without the page scrolling. */
+  #store { z-index: 9; justify-content: flex-start; overflow: hidden; gap: 0; color: #e8e0cc;
+    background: radial-gradient(ellipse 70% 50% at 50% 0%, rgba(204,20,20,.16), transparent 70%), linear-gradient(180deg, #0c110b, #050805);
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) max(12px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 10px) max(12px, env(safe-area-inset-left, 0px)); }
+  #store .r1 { --rc: #a3ad9c; --rcd: rgba(163,173,156,.14); } #store .r2 { --rc: #84cc16; --rcd: rgba(132,204,22,.16); }
+  #store .r3 { --rc: #4f9dff; --rcd: rgba(79,157,255,.18); } #store .r4 { --rc: #b26bff; --rcd: rgba(178,107,255,.2); } #store .r5 { --rc: #f2b630; --rcd: rgba(242,182,48,.2); }
+  #store header { width: 100%; max-width: 1100px; display: flex; align-items: center; gap: 14px; padding-bottom: 10px; border-bottom: 1px solid rgba(107,142,35,.2); }
+  #store .sname { flex: 1; min-width: 0; text-align: left; }
+  #store header small { display: block; font: 13px 'VT323', monospace; letter-spacing: .3em; text-transform: uppercase; color: #ff6b5e; }
+  #store h1 { margin: 0; font: 400 26px/1 'VT323', monospace; letter-spacing: .12em; color: #f3ecd8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #store-hand { font: 15px 'VT323', monospace; letter-spacing: .1em; text-transform: uppercase; color: #ffc06b; }
+  #store .cash { display: flex; align-items: baseline; gap: 6px; padding: 4px 12px; border-radius: 8px; border: 1px solid rgba(242,182,48,.45); background: rgba(242,182,48,.07);
+    font: 400 26px/1 'VT323', monospace; color: #f2b630; }
+  #store .cash small { font-size: 13px; letter-spacing: .2em; color: #b58a26; }
+  #store .close { padding: 8px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.04); color: #ddd; font: 18px 'VT323', monospace; letter-spacing: .12em; text-transform: uppercase; }
+  #store .sbody { flex: 1; min-height: 0; width: 100%; max-width: 1100px; display: grid; grid-template-columns: 118px 1fr minmax(270px, 36%); gap: 12px; padding-top: 10px; }
+  #store-tabs { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+  #store-tabs button { padding: 10px 8px; border-radius: 8px; border: 1px solid rgba(107,142,35,.25); background: #0a100a; color: #8fa785; text-align: left;
+    font: 19px 'VT323', monospace; letter-spacing: .12em; text-transform: uppercase; }
+  #store-tabs button.on { background: linear-gradient(90deg, #cc1414, #8a0d0d); border-color: #ff4b3b; color: #fff; box-shadow: 0 0 16px -4px rgba(255,75,59,.7); }
+  #store-grid { min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; align-content: start; padding: 2px; }
+  #store .slot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px 6px; border-radius: 10px; color: inherit; font: inherit;
+    border: 1px solid color-mix(in srgb, var(--rc) 35%, transparent); background: radial-gradient(ellipse 80% 70% at 50% 35%, var(--rcd), transparent 75%), linear-gradient(180deg, #161e14, #0a0f0a); }
+  #store .slot .pic { display: grid; place-items: center; width: 100%; height: 52px; }
+  #store .slot img { max-width: 92%; max-height: 50px; filter: brightness(1.45) drop-shadow(0 0 1px rgba(255,255,255,.5)) drop-shadow(0 6px 6px rgba(0,0,0,.7)); }
+  #store .glyph { font-style: normal; font-size: 30px; color: var(--rc); text-shadow: 0 0 12px var(--rc); }
+  #store .slot b { font: 15px/1.1 'VT323', monospace; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  #store .slot em { font: 15px 'VT323', monospace; font-style: normal; letter-spacing: .08em; color: #f2b630; }
+  #store .slot.own em { color: #9ee6a8; }
+  #store .slot.held em { color: #ffc06b; }
+  #store .slot.held::after { content: ''; position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: #ffc06b; box-shadow: 0 0 8px #ffc06b; }
+  #store .slot.on { border-color: var(--rc); box-shadow: 0 0 0 1px var(--rc) inset, 0 0 18px -6px var(--rc); }
+  #store-detail { min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+  #store .dpanel { display: flex; flex-direction: column; gap: 8px; min-height: 100%; box-sizing: border-box; padding: 12px; border-radius: 14px; text-align: left;
+    border: 1px solid color-mix(in srgb, var(--rc) 45%, transparent); background: radial-gradient(ellipse 80% 40% at 50% 0%, var(--rcd), transparent 70%), linear-gradient(180deg, #10170e, #070b07); }
+  #store .dcase { position: relative; display: grid; place-items: center; height: 120px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--rc) 30%, transparent);
+    background: radial-gradient(ellipse 55% 60% at 50% 58%, rgba(255,238,205,.2), transparent 70%), radial-gradient(ellipse 80% 90% at 50% 100%, var(--rcd), transparent 70%),
+      linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 18px 18px, linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 18px 18px, linear-gradient(180deg, #1c2419, #0c110b); }
+  #store .dcase img { max-width: 86%; max-height: 104px; filter: brightness(1.3) drop-shadow(0 0 1px rgba(255,255,255,.45)) drop-shadow(0 10px 12px rgba(0,0,0,.7)); }
+  #store .dcase .glyph { font-size: 54px; }
+  #store .rar { position: absolute; top: 6px; left: 8px; font: 13px 'VT323', monospace; letter-spacing: .2em; text-transform: uppercase; color: var(--rc);
+    background: rgba(0,0,0,.4); border: 1px solid color-mix(in srgb, var(--rc) 45%, transparent); border-radius: 999px; padding: 0 8px; }
+  #store .dinfo h3 { margin: 0; font: 400 26px/1 'VT323', monospace; letter-spacing: .06em; text-transform: uppercase; color: #f3ecd8; }
+  #store .dinfo p { margin: 4px 0 0; font-size: 13px; color: #a0bb94; }
+  #store .tags { display: flex; gap: 4px; flex-wrap: wrap; margin: 6px 0 0; }
+  #store .tags span { font: 13px 'VT323', monospace; letter-spacing: .1em; text-transform: uppercase; padding: 1px 8px; border-radius: 999px; background: rgba(255,255,255,.07); color: #ccc; }
+  #store .tags span.q { background: rgba(158,230,168,.14); color: #9ee6a8; }
   #store .tags span.l { background: rgba(255,107,91,.15); color: #ff8a7a; }
-  #store .row img { width: 64px; flex: none; }
-  #store .act { flex: none; }
-  #store .row { display: flex; align-items: center; gap: 10px; padding: 10px 6px; border-bottom: 1px solid rgba(255,255,255,.08); }
-  #store .row > span:first-child { flex: 1; }
-  #store .pips em { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-left: 4px; border: 1px solid #9ee6a8; }
-  #store .pips em.on { background: #9ee6a8; }
-  #store button.buy, #store button.equip { min-width: 78px; padding: 9px 10px; border-radius: 6px; border: 1px solid #9ee6a8;
-    background: rgba(158,230,168,.08); color: #9ee6a8; font-weight: 700; font-size: 14px; }
-  #store button.equip { border-color: #ffc06b; color: #ffc06b; background: rgba(255,192,107,.08); }
-  #store button:disabled { border-color: #444; color: #666; background: none; }
-  #store .note { opacity: .6; font-size: 12px; margin: 12px 4px; }
-  #store footer { width: min(94vw, 560px); display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    padding: 10px 0 calc(env(safe-area-inset-bottom, 0px) + 12px); border-top: 1px solid rgba(255,255,255,.1); }
-  #store-hand { font-size: 13px; opacity: .8; }
-  #store .close { padding: 11px 22px; border: 1px solid #aaa; background: none; color: #ddd; border-radius: 6px; font-size: 14px; }
+  #store .wstat { display: grid; grid-template-columns: 74px 1fr 46px; gap: 8px; align-items: center; margin-top: 5px; font: 14px 'VT323', monospace; letter-spacing: .08em; text-transform: uppercase; color: #8fa785; }
+  #store .wstat i { height: 6px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; }
+  #store .wstat b { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #e0483a, #f2c35a); }
+  #store .wstat em { font-style: normal; text-align: right; color: #e8e0cc; }
+  #store .dact { margin-top: auto; display: grid; gap: 6px; }
+  #store .uprow { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+  #store .uprow b { display: block; font: 17px 'VT323', monospace; letter-spacing: .06em; text-transform: uppercase; }
+  #store .uprow small { display: block; font-size: 11px; color: #8fa785; }
+  #store .pips em { display: inline-block; width: 16px; height: 7px; border-radius: 2px; margin-left: 3px; border: 1px solid var(--rc, #9ee6a8); }
+  #store .pips em.on { background: var(--rc, #9ee6a8); box-shadow: 0 0 6px var(--rc, #9ee6a8); }
+  #store button.buy, #store button.equip { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--rc, #9ee6a8); background: var(--rc, #9ee6a8); color: #070a06;
+    font: 20px 'VT323', monospace; letter-spacing: .14em; text-transform: uppercase; box-shadow: 0 0 16px -6px var(--rc, #9ee6a8); }
+  #store .uprow button.buy { padding: 6px 10px; font-size: 17px; min-width: 64px; }
+  #store button.equip { background: transparent; border-color: #ffc06b; color: #ffc06b; box-shadow: none; }
+  #store button:disabled { border-color: #333; background: none; color: #666; box-shadow: none; }
+  #store .note { grid-column: 1 / -1; opacity: .7; font-size: 13px; margin: 12px 4px; text-align: left; }
+  #store .t-upgrades .dcase { height: 70px; } #store .t-upgrades .dcase img { max-height: 58px; }
+  @media (max-width: 640px) {
+    #store .sbody { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr) auto; }
+    #store-tabs { flex-direction: row; overflow-x: auto; }
+    #store-tabs button { flex: 1; text-align: center; padding: 8px 4px; font-size: 15px; letter-spacing: .04em; }
+    #store-hand { display: none; }
+  }
   /* puzzle pages: a torn map, a keypad, cut wires (the page itself is built by src/ui/puzzle.ts) */
   #puzzle { z-index: 9; background: radial-gradient(ellipse at top, #1c2430 0%, #0a0c10 75%); gap: 8px; justify-content: center;
     padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px calc(env(safe-area-inset-bottom, 0px) + 10px); }
@@ -491,11 +518,24 @@
     #subs .text { font-size: 14px; }
     body.cinema #subs { bottom: calc(12vh + env(safe-area-inset-bottom, 0px)); width: min(70vw, 640px); }
     #card h2 { font-size: 34px; }
-    #store header h1 { font-size: 18px; }
-    #store-tabs { margin: 6px 0 2px; }
-    #store-tabs button { padding: 6px 4px; }
-    #store footer { padding: 6px 0 calc(env(safe-area-inset-bottom, 0px) + 6px); }
-    #store .close { padding: 7px 18px; }
+    #store { padding-top: calc(env(safe-area-inset-top, 0px) + 6px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); }
+    #store header { padding-bottom: 6px; gap: 10px; }
+    #store h1 { font-size: 20px; } #store header small { font-size: 11px; }
+    #store .cash { font-size: 21px; padding: 2px 10px; }
+    #store .close { padding: 5px 12px; font-size: 16px; }
+    #store .sbody { grid-template-columns: 96px 1fr minmax(240px, 38%); gap: 8px; padding-top: 6px; }
+    #store-tabs { gap: 4px; }
+    #store-tabs button { padding: 7px 8px; font-size: 16px; letter-spacing: .06em; }
+    #store-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+    #store .slot { padding: 5px 4px 4px; }
+    #store .slot .pic { height: 38px; } #store .slot img { max-height: 36px; }
+    #store .slot b { font-size: 13px; } #store .slot em { font-size: 13px; }
+    #store .dpanel { padding: 8px; gap: 6px; }
+    #store .dcase { height: 78px; } #store .dcase img { max-height: 68px; }
+    #store .t-upgrades .dcase { height: 44px; } #store .t-upgrades .dcase img { max-height: 38px; } #store .t-upgrades .rar { display: none; }
+    #store .dinfo h3 { font-size: 21px; } #store .dinfo p { font-size: 12px; }
+    #store .wstat { margin-top: 3px; font-size: 12px; grid-template-columns: 62px 1fr 40px; }
+    #store button.buy, #store button.equip { padding: 7px 10px; font-size: 17px; }
   }
   #debug { position: fixed; bottom: 4px; left: 6px; font: 11px monospace; color: #9f9; white-space: pre; pointer-events: none; z-index: 9; }
   #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .55s; z-index: 4; }
@@ -556,10 +596,8 @@
 <div id="btn-crouch" class="pad"><b id="crouch-state">&#9660;</b>CROUCH</div>
 <div id="btn-swap" class="pad"><b id="ammo">12/24</b><span id="weapon-name">Pistol</span></div>
 <div id="store" class="screen">
-  <header><div><small>Weapon store</small><h1 id="store-name">HALDEN ARMS</h1></div><div class="cash" id="store-cash"></div></header>
-  <nav id="store-tabs"></nav>
-  <div id="store-list"></div>
-  <footer><span id="store-hand"></span><button class="close" id="store-close">Leave store</button></footer>
+  <header><div class="sname"><small>Weapon store</small><h1 id="store-name">HALDEN ARMS</h1></div><span id="store-hand"></span><div class="cash" id="store-cash"></div><button class="close" id="store-close" aria-label="Leave store">Leave &#10005;</button></header>
+  <div class="sbody"><nav id="store-tabs"></nav><div id="store-grid"></div><div id="store-detail"></div></div>
 </div>
 <div id="map-screen" class="screen"><canvas id="fullmap"></canvas>
   <div id="map-tools"><button id="map-close" aria-label="Close map">&#10005;</button><button id="map-in" aria-label="Zoom in">+</button><button id="map-out" aria-label="Zoom out">&minus;</button></div>
