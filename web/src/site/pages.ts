@@ -233,8 +233,8 @@ const stakingOn = !!(import.meta as unknown as { env: Record<string, string | un
 /** The tag on rooms that need an account: gone once you are signed in. */
 const needsSignIn = () => (account() ? '' : '<span class="tag m">Sign in</span>');
 /** A sheet that opens over the page (a short list of choices instead of a long page). */
-const sheet = (k: string, title: string, body: string) => `<div class="sheet" data-sheet="${k}" hidden><div class="sheet-box" role="dialog" aria-modal="true" aria-label="${title}">
-  <header><h2>${title}</h2><button class="x" type="button" data-close aria-label="Close">&times;</button></header>${body}</div></div>`;
+const sheet = (k: string, title: string, body: string) => `<div class="sheet" data-sheet="${k}" hidden><div class="sheet-box game" role="dialog" aria-modal="true" aria-label="${title}">
+  <header><div><span class="sk">Choose your night</span><h2>${title}</h2></div><button class="x" type="button" data-close aria-label="Close">&times;</button></header>${body}</div></div>`;
 export const play: Page = {
   title: 'Play',
   html: () => `
@@ -242,20 +242,23 @@ export const play: Page = {
     ${head('Choose your night', 'Play', 'On a phone, the game turns sideways when it starts.', ICON.play)}
     ${loading}
     ${raceId() ? `<div class="mode hot race-banner" data-k="race"><span class="ico">${ICON.trophy}</span><span class="body"><h3>A challenge</h3><p data-k="race-text">Finding the run to race&hellip;</p><button class="btn sm" type="button" data-play="race" data-race="${raceId()}" disabled>Race the ghost</button></span></div>` : ''}
-    <div class="modes">
+    <div class="mselect">
       ${navigator.onLine ? '' : offlineCard()}
-      <button class="mode hot art" type="button" data-open="solo" style="--bg:url(/intro/bg-game.webp)"><span class="ico">${ICON.bio}</span><span class="body"><h3>Play solo</h3><p>Your campaign, city by city, each harder. Or today's ranked night.</p></span>${ICON.chev}</button>
-      <button class="mode art" type="button" data-open="rooms" style="--bg:url(/intro/bg-patient-zero.webp)"><span class="ico a">${ICON.users}</span><span class="body"><h3>Play with others</h3><p>Public and private rooms, 2 to 8 players${stakingOn ? ', or staked rooms' : ', or staked rooms for ZP'}.</p><p class="live" data-k="live" hidden></p></span>${ICON.chev}</button>
+      <button class="mode hot art big" type="button" data-open="solo" style="--bg:url(/intro/bg-game.webp)"><span class="mk">Mode 01</span><span class="ico">${ICON.bio}</span><span class="body"><h3>Play solo</h3><p>Your campaign, city by city, each harder. Or today's ranked night.</p><span class="mtags"><span class="tag g">Ranked daily</span><span class="tag">Campaign</span></span></span><span class="enter">Enter ${ICON.chev}</span></button>
+      <button class="mode art big a" type="button" data-open="rooms" style="--bg:url(/intro/bg-patient-zero.webp)"><span class="mk">Mode 02</span><span class="ico a">${ICON.users}</span><span class="body"><h3>Play with others</h3><p>Public and private rooms, 2 to 8 players${stakingOn ? ', or staked rooms' : ', or staked rooms for ZP'}.</p><span class="mtags"><span class="tag">2&ndash;8 players</span><span class="tag y">Staked rooms</span></span><p class="live" data-k="live" hidden></p></span><span class="enter">Enter ${ICON.chev}</span></button>
+    </div>
+    <div class="mselect small">
       <button class="mode" type="button" data-play="training" disabled><span class="ico b">${ICON.book}</span><span class="body"><h3>Learn to play <span class="tag m">Not ranked</span></h3><p>A guided night, one thing at a time. The clock waits for you.</p></span>${ICON.chev}</button>
       ${navigator.onLine ? offlineCard() : ''}
       ${appCard()}
     </div>
-    ${account() ? '<p class="muted" style="margin:14px 0 0;font-size:15px">What you carry is set in the <a href="/armoury">Armoury</a>.</p>' : ''}
-    <details class="tips"><summary>Good to know</summary>
-      <p><b>Guests</b> play for about three minutes, then sign in free (Google, a passkey or a wallet) to carry on.</p>
-      <p><b>Sound on:</b> you hear them before you see them.</p>
-      <p><b>Phones:</b> the game turns sideways. On iPhone, play from the Home Screen for full screen${getAndroidApp() ? '; on Android, get the app above' : ''}.</p>
-    </details>
+    ${account() ? '<p class="carryline">What you carry is set in the <a href="/armoury">Armoury</a>.</p>' : ''}
+    <div class="kicker" style="margin-top:22px">Good to know</div>
+    <div class="tips2">
+      <div><span>&#9881;</span><p><b>Guests</b> play for about three minutes, then sign in free (Google, a passkey or a wallet) to carry on.</p></div>
+      <div><span>&#9835;</span><p><b>Sound on:</b> you hear them before you see them.</p></div>
+      <div><span>&#9783;</span><p><b>Phones:</b> the game turns sideways. On iPhone, play from the Home Screen for full screen${getAndroidApp() ? '; on Android, get the app above' : ''}.</p></div>
+    </div>
     ${sheet('solo', 'Play solo', `
       <div class="ph">Campaign</div>
       ${cityPicker()}
@@ -263,15 +266,15 @@ export const play: Page = {
       <button class="linkish gentle" type="button" data-play="story" disabled>Too hard? Play it gentle: more time, softer bites, no ZP</button>
       <div class="ph" style="margin-top:18px">Ranked</div>
       <div class="modes tight">
-        <button class="mode hot" type="button" data-play="solo" disabled><span class="body"><h3>Today's night <span class="tag g">Ranked</span></h3><p>Port Halden, the same streets for everyone today.</p>${carrying('ranked')}</span>${ICON.chev}</button>
+        <button class="mode hot" type="button" data-play="solo" disabled><span class="ico">${ICON.trophy}</span><span class="body"><h3>Today's night <span class="tag g">Ranked</span></h3><p>Port Halden, the same streets for everyone today.</p>${carrying('ranked')}</span>${ICON.chev}</button>
       </div>`)}
     ${sheet('rooms', 'Play with others', `
       <div class="modes tight">
-        <button class="mode" type="button" data-play="quick" disabled><span class="body"><h3>Join a public room ${needsSignIn()}</h3><p>Join one waiting for players, or start one.</p></span>${ICON.chev}</button>
-        <button class="mode" type="button" data-play="create" disabled><span class="body"><h3>Private room ${needsSignIn()}</h3><p>Friends only: share its code or an invite link.</p></span>${ICON.chev}</button>
-        <div class="mode" style="cursor:default"><span class="body"><h3>Join with a code</h3>
+        <button class="mode" type="button" data-play="quick" disabled><span class="ico">${ICON.users}</span><span class="body"><h3>Join a public room ${needsSignIn()}</h3><p>Join one waiting for players, or start one.</p></span>${ICON.chev}</button>
+        <button class="mode" type="button" data-play="create" disabled><span class="ico b">${ICON.key}</span><span class="body"><h3>Private room ${needsSignIn()}</h3><p>Friends only: share its code or an invite link.</p></span>${ICON.chev}</button>
+        <div class="mode" style="cursor:default"><span class="ico g">${ICON.door}</span><span class="body"><h3>Join with a code</h3>
           <form data-join><input name="code" maxlength="5" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code" /><button class="btn sm" type="submit" disabled data-play="join">Join</button></form></span></div>
-        <button class="mode" type="button" data-play="rooms" disabled data-k="staked"><span class="body"><h3>Staked rooms ${needsSignIn()}<span class="tag g">ZP</span>${stakingOn ? '<span class="tag">USDm &middot; USDT</span>' : ''}</h3><p>Everyone stakes the same; those who get out split the pot. From 50 ZP${stakingOn ? ', or USDm and USDT on Celo' : ''}.</p></span>${ICON.chev}</button>
+        <button class="mode" type="button" data-play="rooms" disabled data-k="staked"><span class="ico a">${ICON.coin}</span><span class="body"><h3>Staked rooms ${needsSignIn()}<span class="tag g">ZP</span>${stakingOn ? '<span class="tag">USDm &middot; USDT</span>' : ''}</h3><p>Everyone stakes the same; those who get out split the pot. From 50 ZP${stakingOn ? ', or USDm and USDT on Celo' : ''}.</p></span>${ICON.chev}</button>
       </div>`)}
   </div>`,
   mount(root) {
@@ -500,6 +503,7 @@ export const profile: Page = {
 // ---------------------------------------------------------------- how to play
 
 const MANUAL = [['mission', 'Mission'], ['threats', 'Threats'], ['controls', 'Controls'], ['scoring', 'Scoring'], ['faq', 'FAQ']] as const;
+const MANUAL_ICON: Record<string, string> = { mission: '&#9678;', threats: '&#9763;', controls: '&#10021;', scoring: '&#9733;', faq: '?' };
 /** The threats, as intel cards: an icon, what it is, what to do about it. */
 const INTEL: Array<[string, string, string, string]> = [
   ['&#9763;', 'The clock', 'It is your infection', 'Every bite jumps it forward. Antiviral doses hold it back. When it runs out, you are one of them.'],
@@ -514,16 +518,16 @@ export const how: Page = {
   html: () => `
   <div class="wrap page manual">
     ${head('Field manual', 'How to play', 'Bitten. The clock is your infection. Get out before you turn.', ICON.book)}
-    <div class="seg mtabs" role="tablist">${MANUAL.map(([k, n], i) => `<button type="button" role="tab" data-m="${k}"${i ? '' : ' class="on"'}>${n}</button>`).join('')}</div>
+    <div class="btabs mtabs2" role="tablist">${MANUAL.map(([k, n], i) => `<button type="button" role="tab" data-m="${k}"${i ? '' : ' class="on"'}><span class="bi">${MANUAL_ICON[k]}</span>${n}</button>`).join('')}</div>
 
     <section data-mp="mission">
       <div class="objs">
-        <div class="obj"><span class="on">01</span><b>Do the jobs</b><p>The yellow arrow and the ring on your map show the next one.</p></div>
-        <div class="obj"><span class="on">02</span><b>Find the way out</b><p>It opens once the jobs are done: a subway, a gate, a boat, a helicopter.</p></div>
-        <div class="obj"><span class="on">03</span><b>Beat the clock</b><p>Bites take time off. Doses put it back. Zero and you turn.</p></div>
+        <div class="obj obj2"><span class="hex"><b>1</b></span><span class="ok">Objective</span><b>Do the jobs</b><p>The yellow arrow and the ring on your map show the next one.</p></div>
+        <div class="obj obj2"><span class="hex"><b>2</b></span><span class="ok">Objective</span><b>Find the way out</b><p>It opens once the jobs are done: a subway, a gate, a boat, a helicopter.</p></div>
+        <div class="obj obj2 last"><span class="hex"><b>3</b></span><span class="ok">Objective</span><b>Beat the clock</b><p>Bites take time off. Doses put it back. Zero and you turn.</p></div>
       </div>
       <div class="dk" style="margin:22px 0 10px">The campaign &middot; each city harder</div>
-      <div class="mcities">${CITY_CARDS.map((c, i) => `<div class="mcity"><span class="mn">${i + 1}</span><span><b>${esc(c.name)}</b><small>${c.chapters} chapters</small></span><span class="threat">${Array.from({ length: 3 }, (_, k) => `<i class="${k <= c.threat ? 'on' : ''}">&#9760;</i>`).join('')}</span><p>${esc(c.blurb)}</p></div>`).join('')}</div>
+      <div class="mcities">${CITY_CARDS.map((c, i) => `<div class="mcity t${Math.min(2, c.threat)}"><span class="mn">${i + 1}</span><span><b>${esc(c.name)}</b><small>${c.chapters} chapters</small></span><span class="threat">${Array.from({ length: 3 }, (_, k) => `<i class="${k <= c.threat ? 'on' : ''}">&#9760;</i>`).join('')}</span><p>${esc(c.blurb)}</p></div>`).join('')}</div>
       <div class="mnote"><b>Today's ranked night</b> is in Port Halden, with the same streets for everyone, so the board is fair. Campaign nights are new streets every time.</div>
     </section>
 
@@ -543,12 +547,12 @@ export const how: Page = {
 
     <section data-mp="scoring" hidden>
       <div class="split">
-        <div class="card"><div class="ph">What counts</div><ul class="steps" data-k="rules"><li class="muted">Loading the rules&hellip;</li></ul></div>
+        <div class="card"><div class="ph">What counts</div><ol class="steps rules2" data-k="rules"><li class="muted">Loading the rules&hellip;</li></ol></div>
         <div class="card"><div class="ph">Multiplayer</div><h3>Rooms</h3><p>2 to 8 players on the same streets, one exit with seats for half of you. Public rooms put you with whoever is waiting; private rooms are joined by code. Three rounds signed in put you on the rooms board.</p></div>
       </div>
     </section>
 
-    <section data-mp="faq" class="faq" hidden>
+    <section data-mp="faq" class="faq faq2" hidden>
       <details><summary>Do I need a wallet?</summary><p>No. Sign in with Google or a passkey, and a wallet is made for you. MiniPay and other wallet browsers sign in with the wallet they already have.</p></details>
       <details><summary>Is it free?</summary><p>Yes. Guests get about three minutes before a free sign-in (in MiniPay you just play). Scrap (found during a night) and ZP (banked between nights) are game currencies: not money, never withdrawn. Staked rooms are the only optional part that uses real money.</p></details>
       <details><summary>Why turn my phone?</summary><p>The streets need the width, and the controls need both thumbs. The site works upright; only the game turns.</p></details>
