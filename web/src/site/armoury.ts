@@ -17,6 +17,10 @@ type Slot = 'ranked' | 'open';
 type Tab = 'shop' | 'upgrades' | 'loadout' | 'survivors' | 'bank';
 const TABS: Array<[Tab, string]> = [['shop', 'Shop'], ['upgrades', 'Upgrade'], ['loadout', 'Loadout'], ['survivors', 'Survivors'], ['bank', 'Bank']];
 const GROUPS: Array<[string, string]> = [['weapon', 'Weapons'], ['gear', 'Gear'], ['supply', 'Supplies']];
+const SHELF_ICON: Record<string, string> = { weapon: '&#9876;', gear: '&#9960;', supply: '&#9707;' };
+/** Loadout points as pips (out of the most any one thing costs). */
+const ptsPips = (n: number) => `<span class="ppips" title="${n} loadout point${n > 1 ? 's' : ''}">${Array.from({ length: 6 }, (_, k) => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}<small>${n} PT${n > 1 ? 'S' : ''}</small></span>`;
+const coin = '<i class="coin">Z</i>';
 const clone = (l: Loadout): Loadout => ({ ...l, kit: [...l.kit], ups: { ...l.ups } });
 
 /** How rare a thing is, by the loadout points it costs: the colour its case, tag and button take. */
@@ -93,8 +97,8 @@ export function mountArmoury(root: HTMLElement): void {
     <div class="seg atabs" role="tablist">${TABS.map(([t, name]) => `<button type="button" role="tab" data-a="tab:${t}" class="${tab === t ? 'on' : ''}" aria-selected="${tab === t}">${name}</button>`).join('')}</div>
     ${msg || err ? `<p class="${err ? 'err' : 'muted'}" style="margin:0 0 14px">${esc(err || msg)}${err && short && inMiniPay() ? ` <a href="${ADD_CASH}" target="_blank" rel="noopener">Add cash</a>` : ''}</p>` : ''}
     ${tab === 'shop' ? `
-    <div class="shopbar"><div class="seg shelf">${GROUPS.map(([g, title]) => `<button type="button" data-a="group:${g}" class="${group === g ? 'on' : ''}">${title}</button>`).join('')}</div>
-      <div class="termbar"><span class="k">Borrow for</span><div class="seg">${LOAN_DAYS.map((d) => `<button type="button" data-a="term:${d}" class="${term === d ? 'on' : ''}">${d} day${d > 1 ? 's' : ''}</button>`).join('')}</div></div></div>
+    <div class="shopbar2"><div class="shelf2" role="tablist">${GROUPS.map(([g, title]) => { const all = KIT.filter((k) => k.group === g), have = all.filter((k) => v!.owned.kit.includes(k.id)).length; return `<button type="button" role="tab" data-a="group:${g}" class="${group === g ? 'on' : ''}" aria-selected="${group === g}"><span class="si">${SHELF_ICON[g]}</span><b>${title}</b><small>${have}/${all.length}</small></button>`; }).join('')}</div>
+      <div class="term2"><span class="k">Borrow for</span>${LOAN_DAYS.map((d) => `<button type="button" data-a="term:${d}" class="${term === d ? 'on' : ''}"><b>${d}</b>day${d > 1 ? 's' : ''}</button>`).join('')}</div></div>
     ${group === 'weapon' ? featured() : ''}
     <div class="grid shopgrid">${KIT.filter((k) => k.group === group).sort((a, b) => a.points - b.points || a.price - b.price).map((k) => shopCard(k.id)).join('')}</div>
     <p class="sub" style="margin-top:14px;font-size:14px">Buy to keep, or borrow for a few days (from the armoury, or another player for less). What you own you can lend out and bank ${Math.round(lenderCut(100))}% of the fee.</p>` : ''}
@@ -113,8 +117,9 @@ export function mountArmoury(root: HTMLElement): void {
     const pick = KIT.filter((k) => k.group === 'weapon' && !v!.owned.kit.includes(k.id)).sort((a, b) => b.points - a.points || b.price - a.price)[0];
     if (!pick) return '';
     const r = rarity(pick.points), price = cost(pick.price, 'weapon');
-    return `<div class="feat r${r}">${showcase(pick.id, 'big')}<div class="fbody"><span class="rar">${price < pick.price ? 'On sale' : 'Top of the rack'} &middot; ${RARITY[r]}</span><h2>${esc(pick.name)}</h2><p>${esc(pick.blurb)}</p>${statBars(pick.id)}</div>
-      <div class="fbuy"><b>${priced(pick.price, price)} <small>ZP</small></b><button class="btn sm" type="button" data-a="buy:${pick.id}"${v!.cash < price || busy ? ' disabled' : ''}>Buy</button></div></div>`;
+    const short = v!.cash < price ? price - v!.cash : 0;
+    return `<div class="feat feat2 r${r}"><span class="ribbon">${price < pick.price ? 'On sale' : 'Top of the rack'}</span>${showcase(pick.id, 'big')}<div class="fbody"><span class="rar">${RARITY[r]} &middot; ${esc(classOf(pick.id))}</span><h2>${esc(pick.name)}</h2><p>${esc(pick.blurb)}</p>${statBars(pick.id)}</div>
+      <div class="fbuy"><b class="ptag">${coin}${priced(pick.price, price)}</b>${ptsPips(pick.points)}<button class="btn sm" type="button" data-a="buy:${pick.id}"${short || busy ? ' disabled' : ''}>Buy</button>${short ? `<small class="need">${fmt(short)} ZP short</small>` : ''}</div></div>`;
   }
 
   /** The workbench: your weapons in a row of slots; the one picked on the bench with all its upgrades. */
@@ -185,12 +190,11 @@ export function mountArmoury(root: HTMLElement): void {
   function shopCard(id: KitId): string {
     const k = kitDef(id), own = v!.owned.kit.includes(id), loan = v!.loans.find((x) => x.item === id), mineListed = listed(id), price = cost(k.price, k.group);
     const offer = v!.offers[id], full = v!.loans.length >= MAX_LOANS, broke = v!.cash < 0;
-    const tag = own ? (mineListed ? `<span class="tag">${mineListed.status === 'lent' ? 'Lent out' : 'Up for loan'}</span>` : '<span class="tag g">Owned</span>') : loan ? '<span class="tag">Borrowed</span>' : '';
     let actions: string;
     if (own && mineListed) actions = mineListed.status === 'open' ? `<button class="btn ghost sm" type="button" data-a="unlist:${mineListed.id}"${busy ? ' disabled' : ''}>Take back</button>` : `<span class="muted" style="font-size:14px">With ${esc(mineListed.borrower ?? 'someone')}, ${due(mineListed.dueAt!)}</span>`;
     else if (own) {
       const r = lendRate[id] ?? 100;
-      actions = `<label class="lendrow">Lend at<select data-a="rate:${id}">${LEND_RATES.map((x) => `<option value="${x}"${x === r ? ' selected' : ''}>${x === 100 ? 'armoury price' : `${x}% of it`}</option>`).join('')}</select></label>
+      actions = `<div class="lrates"><span>Lend at</span>${LEND_RATES.map((x) => `<button type="button" data-a="lrate:${id}:${x}" class="${x === r ? 'on' : ''}">${x === 100 ? 'Full' : `${x}%`}</button>`).join('')}</div>
         <button class="btn ghost sm" type="button" data-a="lend:${id}"${busy ? ' disabled' : ''}>Lend out</button>
         <small class="muted lendnote">You bank ${fmt(lenderCut(lendFee(id, 1, r)))} / ${fmt(lenderCut(lendFee(id, 3, r)))} / ${fmt(lenderCut(lendFee(id, 7, r)))} when it goes for 1 / 3 / 7 days</small>`;
     } else if (loan) actions = `<button class="btn sm" type="button" data-a="buy:${id}"${v!.cash < price || busy ? ' disabled' : ''}>Buy ${priced(k.price, price)}</button><span class="muted" style="font-size:14px">Borrowed, ${due(loan.dueAt)}</span>`;
@@ -200,10 +204,11 @@ export function mountArmoury(root: HTMLElement): void {
         <button class="btn ghost sm" type="button" data-a="borrow:${id}"${broke || full || busy ? ' disabled' : ''} title="From the armoury, ${term} day${term > 1 ? 's' : ''}">Borrow ${fmt(loanFee(id, term))}</button>
         ${offer ? `<button class="btn ghost sm offer" type="button" data-a="borrowp:${id}:${offer.listing}"${broke || full || busy || v!.cash < off ? ' disabled' : ''} title="From ${esc(offer.lender)}, ${term} day${term > 1 ? 's' : ''}">From ${esc(offer.lender)} &middot; ${fmt(off)}</button>` : ''}`;
     }
-    const r = rarity(k.points);
-    return `<div class="card shop r${r}${own ? ' own' : ''}"><span class="rar">${RARITY[r]}</span>${showcase(id)}<h3>${esc(k.name)} ${tag}</h3><p>${esc(k.blurb)}</p>
-      ${statBars(id)}<div class="pr"><b>${priced(k.price, price)} <small>ZP</small></b><span>${k.points} PT${k.points > 1 ? 'S' : ''}</span></div>
-      <div class="buy">${actions}</div></div>`;
+    const r = rarity(k.points), short = !own && v!.cash < price ? price - v!.cash : 0;
+    const ribbon = own ? (mineListed ? (mineListed.status === 'lent' ? '<span class="ribbon b">Lent out</span>' : '<span class="ribbon b">For loan</span>') : '<span class="ribbon g">Owned</span>') : loan ? '<span class="ribbon y">Borrowed</span>' : '';
+    return `<div class="card shop shop2 r${r}${own ? ' own' : ''}">${ribbon}<span class="rar">${RARITY[r]}</span>${showcase(id)}<h3>${esc(k.name)}</h3><p>${esc(k.blurb)}</p>
+      ${statBars(id)}<div class="pr pr2"><b class="ptag">${coin}${priced(k.price, price)}</b>${ptsPips(k.points)}</div>
+      <div class="buy">${actions}</div>${short && !loan ? `<small class="need">${fmt(short)} ZP short</small>` : ''}</div>`;
   }
 
   /** The survivors as cards, each in a lit case, compared on the same four bars (fight, stealth, survive, supply): a
@@ -403,6 +408,7 @@ export function mountArmoury(root: HTMLElement): void {
     else if (k === 'topup-retry') { const tx = pendingTx(); if (tx) { busy = true; draw(); void count(tx).then(() => { busy = false; draw(); }); } }
     else if (k === 'buy') void act('buy', { item: arg }, 'Bought.');
     else if (k === 'term') { term = Number(arg) as LoanDays; draw(); }
+    else if (k === 'lrate') { lendRate[arg as KitId] = Number(arg2) as LendRate; draw(); }
     else if (k === 'borrow') void act('borrow', { item: arg, days: term }, `Borrowed for ${term} day${term > 1 ? 's' : ''}. Add it to a loadout to take it into your next night.`);
     else if (k === 'borrowp') void act('borrow', { item: arg, days: term, listing: arg2 }, `Borrowed for ${term} day${term > 1 ? 's' : ''}. Add it to a loadout to take it into your next night.`);
     else if (k === 'return') void act('return', { loan: arg }, 'Returned. That loan place is free again.');

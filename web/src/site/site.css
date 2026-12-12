@@ -1024,3 +1024,63 @@ kbd { min-width: 1.6em; padding: 3px 8px; border-radius: 6px; border-bottom-widt
 }
 .wbl .whead { display: none; }
 @media (max-width: 760px) { .wbl .whead { display: block; margin-bottom: 8px; } .bbody .whead { display: none; } .wmod { padding: 10px; } }
+
+/* armoury: the shop as a game store */
+.shopbar2 { display: flex; gap: 12px 18px; flex-wrap: wrap; align-items: stretch; justify-content: space-between; margin-bottom: 16px; }
+.shelf2 { display: flex; gap: 6px; }
+.shelf2 button { position: relative; display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 10px; align-items: center; padding: 8px 22px 8px 14px; cursor: pointer;
+  background: linear-gradient(180deg, #111a0f, #0a0f08); border: 1px solid #22321c; color: #8fa785; clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+.shelf2 button .si { grid-row: 1 / span 2; font-size: 22px; line-height: 1; color: #6b8e23; }
+.shelf2 button b { font: 400 20px/1 'VT323', monospace; letter-spacing: .14em; text-transform: uppercase; color: #cfe0b8; }
+.shelf2 button small { font: 13px/1 'VT323', monospace; letter-spacing: .16em; color: #6f8566; }
+.shelf2 button.on { background: linear-gradient(180deg, #2a3b14, #16210c); border-color: #84cc16; box-shadow: inset 0 -3px 0 #84cc16, inset 0 0 18px rgba(132,204,22,.18); }
+.shelf2 button.on .si, .shelf2 button.on small { color: #b6e04a; } .shelf2 button.on b { color: #f3ecd8; }
+.term2 { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 14px; background: #0a0f08; border: 1px solid #22321c; }
+.term2 .k { font: 14px 'VT323', monospace; letter-spacing: .2em; text-transform: uppercase; color: #6b8e23; margin-right: 6px; }
+.term2 button { display: flex; align-items: baseline; gap: 3px; padding: 6px 12px; cursor: pointer; background: none; border: 1px solid transparent; color: #8fa785; font: 14px 'VT323', monospace; letter-spacing: .1em; text-transform: uppercase;
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+.term2 button b { font: 400 22px/1 'VT323', monospace; color: #cfe0b8; }
+.term2 button.on { background: #f2b630; color: #1a1204; } .term2 button.on b { color: #1a1204; }
+.ribbon { position: absolute; z-index: 2; top: 12px; right: -1px; padding: 4px 12px 3px 16px; font: 14px/1 'VT323', monospace; letter-spacing: .2em; text-transform: uppercase; color: #0a0f08; background: #84cc16;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 8px 50%); box-shadow: 0 0 14px rgba(132,204,22,.4); }
+.ribbon.b { background: #4f9dff; } .ribbon.y { background: #f2b630; }
+.feat2 { position: relative; overflow: hidden; }
+.feat2 .ribbon { top: 16px; background: #f2b630; font-size: 15px; }
+.feat2::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.06) 50%, transparent 60%); background-size: 250% 100%; animation: featsweep 6s ease-in-out infinite; }
+@keyframes featsweep { 0%, 60% { background-position: 120% 0; } 100% { background-position: -120% 0; } }
+@media (prefers-reduced-motion: reduce) { .feat2::after { animation: none; } }
+.feat2 .fbuy { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.feat2 .fbuy .btn { min-width: 150px; background: var(--rc); border-color: var(--rc); color: #070a06; box-shadow: 0 0 22px -6px var(--rc); }
+.ptag { display: inline-flex; align-items: center; gap: 8px; font: 400 30px/1 'VT323', monospace; color: #f2b630; letter-spacing: .04em; }
+.ptag .was { font-size: 20px; color: #7d6a3c; }
+.coin { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font: 700 14px/1 'VT323', monospace; font-style: normal; color: #3a2a05;
+  background: radial-gradient(circle at 35% 30%, #ffe08a, #f2b630 55%, #a87412); box-shadow: 0 0 10px rgba(242,182,48,.45), inset 0 -2px 0 rgba(0,0,0,.25); }
+.ppips { display: inline-flex; align-items: center; gap: 3px; }
+.ppips i { width: 8px; height: 12px; border: 1px solid color-mix(in srgb, var(--rc) 55%, transparent); transform: skewX(-16deg); }
+.ppips i.on { background: var(--rc); box-shadow: 0 0 6px var(--rc); }
+.ppips small { margin-left: 6px; font: 14px 'VT323', monospace; letter-spacing: .16em; color: var(--rc); }
+.pr2 { align-items: center; }
+.card.shop2 .buy { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.card.shop2 .buy .btn, .feat2 .fbuy .btn { clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); border-radius: 0; padding-left: 20px; padding-right: 20px; }
+.card.shop2 .buy .btn:not(.ghost) { flex: 1 1 auto; }
+.need { display: block; margin-top: 6px; font: 14px 'VT323', monospace; letter-spacing: .14em; text-transform: uppercase; color: #e0483a; }
+.feat2 .need { margin: 0; }
+.lrates { display: flex; align-items: center; gap: 4px; width: 100%; font: 14px 'VT323', monospace; letter-spacing: .14em; text-transform: uppercase; color: #8fa785; }
+.lrates span { margin-right: 4px; }
+.lrates button { flex: 1; padding: 5px 0; cursor: pointer; background: rgba(255,255,255,.03); border: 1px solid #22321c; color: #a0bb94; font: 16px 'VT323', monospace; letter-spacing: .1em; }
+.lrates button.on { border-color: var(--rc); color: #f3ecd8; background: color-mix(in srgb, var(--rc) 18%, transparent); }
+.card.shop2 .lendnote { width: 100%; }
+@media (max-width: 760px) {
+  .shopbar2 { flex-direction: column; }
+  .shelf2 button { flex: 1; padding: 8px 16px 8px 10px; } .shelf2 button b { font-size: 17px; }
+  .term2 { justify-content: space-between; } .term2 button { flex: 1; justify-content: center; }
+  .feat2 .fbuy { align-items: stretch; } .feat2 .fbuy .btn { width: 100%; }
+  .shopgrid .card.shop2 .pr2 { grid-column: 1 / -1; }
+  .shopgrid .card.shop2 .buy, .shopgrid .card.shop2 .need { grid-column: 1 / -1; }
+}
+.card.shop2 .buy .btn.ghost { flex: 1 1 100%; border-color: transparent; background: color-mix(in srgb, var(--rc) 10%, rgba(255,255,255,.04)); color: color-mix(in srgb, var(--rc) 70%, #e8e0cc); }
+.card.shop2 .buy .btn.ghost:not(:disabled):hover { background: color-mix(in srgb, var(--rc) 22%, rgba(255,255,255,.04)); }
+.card.shop2 .buy .btn.offer { color: #f2c35a; background: rgba(242,182,48,.1); }
+@media (max-width: 760px) {
+  .card.shop2 > .ribbon { left: -1px; right: auto; top: 10px; padding: 4px 14px 3px 10px; font-size: 12px; clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 50%, 100% 100%, 0 100%); }
+}
