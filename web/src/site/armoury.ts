@@ -343,7 +343,13 @@ export function mountArmoury(root: HTMLElement): void {
   /** The vault: the balance and today's earning, how ZP is earned, loans and what is lent out as slots, and the deposit packs. */
   function vault(): string {
     const frac = Math.min(1, v!.earnedToday / Math.max(1, v!.dailyCap));
-    const loanSlot = (x: ArmouryView['loans'][number]) => `<li class="vslot r${rarity(pointsOf(x.item))}${x.overdue ? ' late' : ''}"><span class="vimg"><img src="${itemArt(x.item)}" alt="" /></span><span class="body"><b>${esc(kitDef(x.item as KitId).name)}</b><small>${x.lender ? `from ${esc(x.lender)}` : 'from the armoury'} &middot; ${due(x.dueAt)}</small>${x.overdue ? `<small class="err">Overdue: ${fmt(x.lateFee)} ZP a day until it is back</small>` : ''}</span><button class="btn ghost sm" type="button" data-a="return:${x.id}"${busy ? ' disabled' : ''}>Return</button></li>`;
+    /** Time left on a loan as a timer chip: days, then hours; red once it is late, gold in its last day. */
+    const timer = (iso: string, late = false) => {
+      const left = new Date(iso).getTime() - new Date(v!.now).getTime(), h = Math.max(0, Math.round(left / 36e5));
+      const txt = late || left <= 0 ? 'Overdue' : h >= 24 ? `${Math.round(h / 24)}d left` : `${Math.max(1, h)}h left`;
+      return `<span class="vtimer${late || left <= 0 ? ' late' : h < 24 ? ' soon' : ''}"><i aria-hidden="true">&#9201;</i>${txt}</span>`;
+    };
+    const loanSlot = (x: ArmouryView['loans'][number]) => `<li class="vslot vslot2 r${rarity(pointsOf(x.item))}${x.overdue ? ' late' : ''}"><span class="vimg"><img src="${itemArt(x.item)}" alt="" /></span><span class="body"><b>${esc(kitDef(x.item as KitId).name)}</b><small>${x.lender ? `from ${esc(x.lender)}` : 'from the armoury'} &middot; ${due(x.dueAt)}</small>${x.overdue ? `<small class="err">Overdue: ${fmt(x.lateFee)} ZP a day until it is back</small>` : ''}</span>${timer(x.dueAt, x.overdue)}<button class="btn ghost sm" type="button" data-a="return:${x.id}"${busy ? ' disabled' : ''}>Return</button></li>`;
     const free = Math.max(0, MAX_LOANS - v!.loans.length);
     return `<div class="vault">
       <div class="vhero${v!.cash < 0 ? ' debt' : ''}">
@@ -351,12 +357,12 @@ export function mountArmoury(root: HTMLElement): void {
         <div class="vbal"><span class="kh">Bank</span><b>${fmt(v!.cash)}<small>ZP</small></b>${v!.cash < 0 ? '<span class="tag r">You owe from a loan: your next nights pay it back</span>' : ''}</div>
         <div class="vday"><span class="kh">Earned today</span><div class="vdbar"><i style="width:${Math.round(frac * 100)}%"></i></div><small><b>${fmt(v!.earnedToday)}</b> of ${fmt(v!.dailyCap)}${frac >= 1 ? ' &middot; capped until tomorrow' : ''}</small></div>
       </div>
-      <div class="vearn">
-        <div><i class="ve1" aria-hidden="true"></i><b>Share of score</b><small>Each night that passes its replay check (campaign nights half)</small></div>
-        <div><i class="ve2" aria-hidden="true"></i><b>+${fmt(DAILY_RATION)}</b><small>Your first night of the day</small></div>
-        <div><i class="ve3" aria-hidden="true"></i><b>+${fmt(ROUND_PAY.played)} &middot; +${fmt(ROUND_PAY.escaped)}</b><small>A room round, and more if you get out</small></div>
+      <div class="vearn vearn2">
+        <div class="g"><span class="hex"><b>&#9733;</b></span><span><em>Every night</em><b>Share of score</b><small>Each night that passes its replay check (campaign nights half)</small></span></div>
+        <div class="y"><span class="hex"><b>&#9788;</b></span><span><em>Daily</em><b>+${fmt(DAILY_RATION)} <i class="coin">Z</i></b><small>Your first night of the day</small></span></div>
+        <div class="b"><span class="hex"><b>&#10070;</b></span><span><em>Rooms</em><b>+${fmt(ROUND_PAY.played)} &middot; +${fmt(ROUND_PAY.escaped)} <i class="coin">Z</i></b><small>A room round, and more if you get out</small></span></div>
       </div>
-      <div class="vgrid">
+      <div class="vgrid vgrid2">
         <section class="kpanel">
           <div class="vhead"><span class="kh">Borrowed kit</span><span class="kpips">${Array.from({ length: MAX_LOANS }, (_, k) => `<em class="${k < v!.loans.length ? 'on' : ''}"></em>`).join('')}</span><small>${v!.loans.length} of ${MAX_LOANS}</small></div>
           <ul class="vslots">${v!.loans.map(loanSlot).join('')}${Array.from({ length: free }, () => '<li class="vslot empty"><span>Free loan place</span><a href="#shop" data-a="tab:shop">Borrow from the shop</a></li>').join('')}</ul>
@@ -364,7 +370,7 @@ export function mountArmoury(root: HTMLElement): void {
         </section>
         <section class="kpanel">
           <div class="vhead"><span class="kh">Lent out</span><small>${v!.listings.length || 'none'}</small></div>
-          ${v!.listings.length ? `<ul class="vslots">${v!.listings.map((x) => `<li class="vslot r${rarity(pointsOf(x.item))}"><span class="vimg"><img src="${itemArt(x.item)}" alt="" /></span><span class="body"><b>${esc(kitDef(x.item as KitId).name)}</b><small>${x.status === 'lent' ? `with ${esc(x.borrower ?? 'someone')} &middot; ${due(x.dueAt!)}` : `on the rack at ${x.rate === 100 ? 'the armoury’s price' : `${x.rate}% of the armoury’s price`}`}</small></span>${x.status === 'open' ? `<button class="btn ghost sm" type="button" data-a="unlist:${x.id}"${busy ? ' disabled' : ''}>Take back</button>` : '<span class="tag">Out</span>'}</li>`).join('')}</ul>`
+          ${v!.listings.length ? `<ul class="vslots">${v!.listings.map((x) => `<li class="vslot vslot2 r${rarity(pointsOf(x.item))}"><span class="vimg"><img src="${itemArt(x.item)}" alt="" /></span><span class="body"><b>${esc(kitDef(x.item as KitId).name)}</b><small>${x.status === 'lent' ? `with ${esc(x.borrower ?? 'someone')} &middot; ${due(x.dueAt!)}` : `on the rack at ${x.rate === 100 ? 'the armoury’s price' : `${x.rate}% of the armoury’s price`}`}</small></span>${x.status === 'open' ? `<span class="vstat open">On the rack</span><button class="btn ghost sm" type="button" data-a="unlist:${x.id}"${busy ? ' disabled' : ''}>Take back</button>` : `<span class="vstat out">Out</span>${timer(x.dueAt!)}`}</li>`).join('')}</ul>`
             : '<ul class="vslots"><li class="vslot empty"><span>Nothing on the rack</span><a href="#shop" data-a="tab:shop">Lend kit you own</a></li></ul>'}
           <p class="fine">Lend what you own from the Shop and bank ${Math.round(lenderCut(100))}% of every fee. It comes off your loadouts while it is out.</p>
         </section>
@@ -380,7 +386,7 @@ export function mountArmoury(root: HTMLElement): void {
   let short = false;
   function topupCard(): string {
     const t = v!.topup;
-    if (!t) return '<section class="kpanel vdep soon"><div class="vhead"><span class="kh">Deposit</span><span class="tag">Coming soon</span></div><p>Buy ZP with a stablecoin (USDT, USDC or USDm), for players who would rather not wait. Earning by playing stays the main way in.</p></section>';
+    if (!t) return '<section class="kpanel vdep soon"><span class="vlock" aria-hidden="true"><i></i></span><div><div class="vhead"><span class="kh">Deposit</span><span class="tag">Coming soon</span></div><p>Buy ZP with a stablecoin (USDT, USDC or USDm), for players who would rather not wait. Earning by playing stays the main way in.</p></div></section>';
     const wallet = !!(window as unknown as { ethereum?: unknown }).ethereum;
     const owed = pendingTx();
     const names = (t.tokens ?? [t]).map((x) => x.symbol), dollars = names.length > 1;
@@ -389,7 +395,7 @@ export function mountArmoury(root: HTMLElement): void {
     return `<section class="kpanel vdep"><div class="vhead"><span class="kh">Deposit</span><small>${esc(names.join(' · '))} on Celo</small></div>
       ${t.firstBonus || t.deal ? `<p>${t.firstBonus ? '<span class="tag g">First deposit: double ZP</span> ' : ''}${t.deal ? `<span class="tag g">⚡ ${esc(t.deal.title)}: +${t.deal.bonus}% ZP until ${new Date(t.deal.endsAt).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : ''}</p>` : ''}
       ${owed ? `<p class="err">A payment is waiting to be counted.</p><div class="buy"><button class="btn sm" type="button" data-a="topup-retry"${busy ? ' disabled' : ''}>Count my payment</button></div>` : ''}
-      <div class="vpacks">${TOPUPS.map((n, i) => `<button type="button" class="vpack r${i + 2}" data-a="topup:${n}"${!wallet || busy || owed ? ' disabled' : ''}><span class="vcoin sm" aria-hidden="true">ZP</span><b>${fmt(zpFor(n))}</b><small>ZP</small><span class="vprice">${label(n)}</span></button>`).join('')}</div>
+      <div class="vpacks vpacks2">${TOPUPS.map((n, i) => `<button type="button" class="vpack r${i + 2}" data-a="topup:${n}"${!wallet || busy || owed ? ' disabled' : ''}>${i === TOPUPS.length - 1 ? '<span class="ribbon y">Biggest</span>' : ''}<span class="vstack" aria-hidden="true">${Array.from({ length: i + 1 }, () => '<i class="coin">Z</i>').join('')}</span><b>${fmt(zpFor(n))}</b><small>ZP</small><span class="vprice">${label(n)}</span></button>`).join('')}</div>
       <p class="fine">${fmt(t.rate)} ZP for each ${dollars ? `dollar, paid in ${esc(names.join(', ').replace(/, ([^,]*)$/, ' or $1'))} (whichever your wallet holds)` : esc(t.symbol)}, sent from the wallet you signed in with, plus a network fee of under $0.01. The server checks the payment on the chain before it adds the ZP. ZP is for the armoury and ZP rooms: it cannot be withdrawn.</p>
       ${wallet ? '' : '<p class="muted" style="font-size:14px">Paying needs a wallet in the browser: open the game in MiniPay or a wallet app.</p>'}</section>`;
   }
