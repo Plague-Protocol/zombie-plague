@@ -228,17 +228,43 @@ export function mountArmoury(root: HTMLElement): void {
         return `<div class="sb${cls}${spec ? ' spec' : ''}" title="${label}: ${TRAIT_WORDS[k]}"><span>${label}</span><i class="seg">${cells}</i><em>${value}</em></div>`;
       }).join('')}</div>`;
     };
-    return `<p class="sub" style="margin:0 0 14px">Who you play. Everyone has a bit of everything (the same eight points, spread their own way) and one perk that grows their best trait over three levels; a level brought into a ranked night costs a loadout point. <span class=\"svkey\"><b>Fight</b> reloads, melee &middot; <b>Stealth</b> gunfire noise, how near they must be to see you &middot; <b>Survive</b> clock lost to a bite, speed &middot; <b>Supply</b> searching, scrap at the start</span></p>
+    const TICON: Record<Trait, string> = { fight: '&#9876;', stealth: '&#9673;', survive: '&#10010;', supply: '&#9707;' };
+    const lvPips = (lv: number) => `<span class="lvpips" title="Perk level ${Math.max(0, lv - 1)} of ${MAX_GRIT}">${Array.from({ length: MAX_GRIT }, (_, k) => `<i class="${k < lv - 1 ? 'on' : ''}"></i>`).join('')}</span>`;
+    const best = (id: SurvivorId) => { const k = TRAIT_OF[SURVIVORS[id].perk]!; const c = CATS.find(([t]) => t === k)!; return `<span class="best${c[2]}"><span class="hex"><b>${TICON[k]}</b></span>Best at ${c[1].toLowerCase()}</span>`; };
+    const buyBtn = (id: SurvivorId, lv: number) => {
+      const next = lv + 1;
+      if (next > MAX_GRIT + 1) return '<span class="maxed">&#9733; Fully upgraded</span>';
+      const base = svPrice(id, next), price = cost(base, 'survivor'), short = price - v!.cash;
+      return `<button class="btn${lv ? ' ghost' : ''} sm" type="button" data-a="buy:sv.${id}"${short > 0 || busy ? ' disabled' : ''}>${lv ? `Perk ${lv}` : 'Unlock'} <span class="bp">${coin}${priced(base, price)}</span></button>${short > 0 ? `<small class="need">${fmt(short)} ZP short</small>` : ''}`;
+    };
+    const mineN = ids.filter((id) => svLevel(v!.owned, id) > 0).length;
+    const ranked = draft.ranked.survivor ?? 'sam', open = draft.open.survivor ?? 'sam', star = ranked;
+    const slv = svLevel(v!.owned, star);
+    const bar = `<div class="svbar2">
+        <div class="svteam"><span class="kh">Roster <b>${mineN}/${ids.length}</b></span><div class="svfaces">${ids.map((id) => { const own = svLevel(v!.owned, id) > 0; return `<button type="button" data-a="svgo:${id}" class="svface${own ? ' own' : ''}${id === ranked ? ' on' : ''}" title="${SURVIVORS[id].name}${own ? '' : ' (locked)'}"><img src="/survivors/${id}.webp" alt="" width="40" height="48" />${own ? '' : '<i class="lk">&#128274;</i>'}</button>`; }).join('')}</div></div>
+        <div class="svlegend">${CATS.map(([k, label, cls]) => `<span class="tchip${cls}" title="${TRAIT_WORDS[k]}"><span class="hex"><b>${TICON[k]}</b></span><b>${label}</b><small>${TRAIT_WORDS[k]}</small></span>`).join('')}</div>
+      </div>`;
+    const hero = `<div class="svhero r${tierOf(star)}"><span class="ribbon y">Your ranked pick</span>
+        <div class="case big svcase"><span class="lbl">${esc(ROSTER[star].role)}</span><img src="/survivors/${star}.webp" alt="" width="150" height="180" /><i class="cn"></i></div>
+        <div class="svhbody"><span class="rar">${RARITY[tierOf(star)]} &middot; ${esc(ROSTER[star].role)}</span><h2>${SURVIVORS[star].name}</h2>
+          <div class="svhmeta">${best(star)}${lvPips(slv)}<small>${slv > 1 ? `Perk level ${slv - 1} of ${MAX_GRIT}` : 'Base perk'}</small></div>
+          <p class="svperk"><b>${esc(ROSTER[star].perk)}</b> ${perkAt(star, Math.max(0, slv - 1))}</p>
+          ${bars(star, slv)}<p class="svblurb">${esc(ROSTER[star].blurb)}</p></div>
+        <div class="svhbuy">${buyBtn(star, slv)}<a class="btn ghost sm" href="#loadout" data-a="tab:loadout">Change survivor</a>${open !== ranked ? `<small class="muted">Campaign: ${SURVIVORS[open].name}</small>` : ''}</div>
+      </div>`;
+    return `<p class="sub svintro">Who you play. Everyone has the same eight points, spread their own way, and one perk that grows their best trait over ${MAX_GRIT} levels. A level brought into a ranked night costs a loadout point.</p>
+      ${bar}${hero}
       <div class="grid shopgrid roster2">${ids.map((id) => {
-        const lv = svLevel(v!.owned, id), next = lv + 1, base = next <= MAX_GRIT + 1 ? svPrice(id, next) : 0, price = cost(base, 'survivor'), r = tierOf(id);
-        const inUse = (draft.ranked.survivor ?? 'sam') === id || (draft.open.survivor ?? 'sam') === id;
-        return `<div class="card shop sv2 r${r}${lv ? ' own' : ''}"><span class="rar">${lv ? (lv > 1 ? `Perk ${lv - 1} of ${MAX_GRIT}` : 'Yours') : RARITY[r]}</span>
-          <div class="case big svcase"><span class="lbl">${esc(ROSTER[id].role)}</span><img src="/survivors/${id}.webp" alt="" loading="lazy" width="150" height="180" /><i class="cn"></i>${inUse ? '<span class="inuse">In a loadout</span>' : ''}</div>
-          <h3>${SURVIVORS[id].name}</h3>
+        const lv = svLevel(v!.owned, id), next = lv + 1, r = tierOf(id);
+        const ribbon = id === ranked ? '<span class="ribbon y">Ranked</span>' : id === open ? '<span class="ribbon y">Campaign</span>' : lv ? '<span class="ribbon">Yours</span>' : '';
+        return `<div class="card shop shop2 sv2 r${r}${lv ? ' own' : ' locked'}" id="sv-${id}">${ribbon}<span class="rar">${RARITY[r]}</span>
+          <div class="case big svcase"><span class="lbl">${esc(ROSTER[id].role)}</span><img src="/survivors/${id}.webp" alt="" loading="lazy" width="150" height="180" /><i class="cn"></i>${lv ? '' : '<span class="svlock" aria-hidden="true">&#128274;</span>'}</div>
+          <div class="svname"><h3>${SURVIVORS[id].name}</h3>${lv ? lvPips(lv) : ''}</div>
+          ${best(id)}
           <p class="svperk"><b>${esc(ROSTER[id].perk)}</b> ${lv ? perkAt(id, lv - 1) : perkAt(id, 0)}${next <= MAX_GRIT + 1 && lv ? ` <span class="nx">&rarr; ${perkAt(id, lv)}</span>` : ''}</p>
           ${bars(id, lv)}
           <p class="svblurb">${esc(ROSTER[id].blurb)}</p>
-          <div class="buy">${next > MAX_GRIT + 1 ? '<span class="tag g">Fully upgraded</span>' : `<button class="btn${lv ? ' ghost' : ''} sm" type="button" data-a="buy:sv.${id}"${v!.cash < price || busy ? ' disabled' : ''}>${lv ? `Perk ${lv}` : 'Unlock'} &middot; ${priced(base, price)} ZP</button>`}</div></div>`;
+          <div class="buy">${buyBtn(id, lv)}</div></div>`;
       }).join('')}</div>`;
   }
 
@@ -387,6 +413,7 @@ export function mountArmoury(root: HTMLElement): void {
     if (!b || b.tagName === 'SELECT' || !v) return;
     const [k, arg, arg2] = b.dataset.a!.split(':') as [string, string, string | undefined];
     if (k === 'slot') { slot = arg as Slot; draw(); }
+    else if (k === 'svgo') root.querySelector(`#sv-${arg}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     else if (k === 'tab') { tab = arg as Tab; msg = ''; err = ''; history.replaceState(null, '', `${location.pathname}${location.search}#${tab}`); draw(); root.scrollIntoView({ block: 'start' }); }
     else if (k === 'group') { group = arg; draw(); }
     else if (k === 'upw') { upw = arg; draw(); }
