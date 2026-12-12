@@ -141,7 +141,7 @@ export class FullMap {
     for (const mk of markers(s)) { const m = toMap(mk.pos); drawMarker(g, mk, m.x, m.y, dpr * 0.9, true); }
     const pm = toMap(s.player.pos);
     drawPlayer(g, pm.x, pm.y, s.player.heading, 9 * dpr);
-    g.font = `bold ${Math.round(13 * dpr)}px system-ui`;
+    g.font = `${Math.round(22 * dpr)}px VT323, monospace`;
     g.fillStyle = '#fff';
     g.textAlign = 'left';
     g.fillText(cityDef().name.toUpperCase(), Math.max(14, insetLeft()) * dpr, 24 * dpr);

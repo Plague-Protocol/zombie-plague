@@ -464,6 +464,14 @@ export class Hud {
     $('end-text').textContent = s.phase === 'won'
       ? `${e.text} (${fmt(s.remaining)} to spare, ${s.kills} infected down.)`
       : `${e.text} (Chapter ${s.chapter + 1} of ${chapterCount(s.city)}.)`;
+    $('end-kick').textContent = s.phase === 'won' ? 'Night survived' : s.lossReason === 'time' || s.lossReason === 'infected' ? 'Infection complete' : 'Night over';
+    const stat = (k: string, v: string | number, c = '') => `<div class="${c}"><b>${v}</b><small>${k}</small></div>`;
+    $('end-stats').innerHTML = [
+      stat('Chapter', `${Math.min(s.chapter + 1, chapterCount(s.city))}/${chapterCount(s.city)}`),
+      stat('Infected down', s.kills, 'k'),
+      stat(s.phase === 'won' ? 'To spare' : 'Clock', fmt(Math.max(0, s.remaining)), s.phase === 'won' ? 'g' : 'r'),
+      stat('Scrap', s.funds, 's'),
+    ].join('');
     $('retry').textContent = s.chapter > 0 && s.phase !== 'won' ? 'Retry chapter' : 'Try again';
     $('end-seed').textContent = `${s.story ? 'Story mode · ' : ''}${s.mode === 'solo' ? `${cityDef(s.city).name} · ` : ''}Night ${s.night}${s.chapter > 0 ? ` · chapter ${s.chapter + 1}` : ''}`;
     this.arrow.style.display = 'none';

@@ -464,6 +464,154 @@
   #rotate p { margin: 18px 0 0; font-size: 15px; letter-spacing: .08em; opacity: .85; }
   @keyframes turn { 0%, 25% { transform: rotate(0); } 55%, 100% { transform: rotate(-90deg); } }
   @media (orientation: portrait) { html.mobile.playing #rotate { display: flex; } }
+  /* ── the HUD and the game's own screens in the game look: lit panels with corner marks, VT323, meters, glowing pads ── */
+  #hud { text-shadow: none; }
+  #clock { position: relative; padding: 7px 11px 8px; width: 200px; box-sizing: border-box; border-radius: 3px;
+    background: linear-gradient(160deg, rgba(14,20,12,.82), rgba(6,8,6,.7)); border: 1px solid rgba(132,204,22,.28);
+    box-shadow: 0 6px 18px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.05); }
+  #clock::before, #clock::after { content: ''; position: absolute; width: 9px; height: 9px; border: 2px solid #84cc16; pointer-events: none; }
+  #clock::before { top: -2px; left: -2px; border-right: 0; border-bottom: 0; }
+  #clock::after { bottom: -2px; right: -2px; border-left: 0; border-top: 0; }
+  #clock small { font: 15px/1 'VT323', monospace; letter-spacing: .08em; color: #a3c47a; opacity: 1; text-transform: uppercase; }
+  #timer { font: 44px/.95 'VT323', monospace; letter-spacing: .04em; color: #f4f1e8; text-shadow: 0 0 14px rgba(244,241,232,.25); margin-top: 2px; }
+  #timer.low { color: #ff4d3d; text-shadow: 0 0 16px rgba(255,77,61,.6); }
+  .meter { display: flex; align-items: center; gap: 6px; }
+  .meter i { font-style: normal; width: 12px; text-align: center; font-size: 12px; line-height: 1; }
+  .meter.inf i { color: #9be36a; } .meter.hp i { color: #ff5a4a; }
+  .meter.inf { margin-top: 4px; }
+  #infection, #health { position: relative; flex: 1; width: auto; min-width: 0; height: 7px; margin: 0; border-radius: 1px;
+    background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  #health { height: 9px; }
+  #infection::after, #health::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(90deg, transparent 0 9px, rgba(0,0,0,.55) 9px 11px); }
+  #infection-bar { box-shadow: 0 0 8px rgba(155,227,106,.45); }
+  #health-bar { background: linear-gradient(180deg, #ff6a56, #c8281c) !important; box-shadow: 0 0 8px rgba(255,80,60,.5); }
+  #vitals { margin-top: 5px; gap: 5px; }
+  #funds { font: 19px/1 'VT323', monospace; letter-spacing: .06em; color: #f2b630; text-shadow: 0 0 10px rgba(242,182,48,.3); }
+  #funds::before { content: '\25C6  '; font-size: 12px; vertical-align: 2px; }
+  #gear { font: 16px/1 'VT323', monospace; letter-spacing: .05em; color: #8cc4ff; }
+  #car-health { font: 16px/1 'VT323', monospace; letter-spacing: .05em; opacity: 1; color: #d6dccb; }
+  #mute { margin-top: 7px; font: 15px/1 'VT323', monospace; letter-spacing: .1em; text-transform: uppercase; padding: 4px 8px 3px;
+    border-radius: 2px; background: rgba(0,0,0,.45); border-color: rgba(255,255,255,.16); color: #b9c2b0; }
+  /* the step, top right: a lit strip, its edge in the ring's yellow */
+  #task { position: relative; padding: 7px 12px 8px 14px; border-radius: 3px; background: linear-gradient(270deg, rgba(10,12,8,.82), rgba(10,12,8,.55));
+    border-right: 3px solid #f6cf5c; box-shadow: 0 6px 18px rgba(0,0,0,.4); text-shadow: 0 1px 2px #000; font-weight: 600; }
+  #task:empty { display: none; }
+  #arrow { text-shadow: 0 1px 3px #000; font: 16px/1 'VT323', monospace; letter-spacing: .08em; }
+  #arrow-icon { filter: drop-shadow(0 0 6px rgba(242,182,48,.8)); }
+  #arrow.foe #arrow-icon { filter: drop-shadow(0 0 6px rgba(255,59,47,.85)); }
+  /* the mission and the lesson: a banner with cut corners and a lit top edge */
+  #mission, #coach { border-radius: 0; border: 0; background: linear-gradient(180deg, rgba(30,24,8,.9), rgba(8,10,8,.86));
+    clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%, 0 14px);
+    box-shadow: inset 0 2px 0 #f6cf5c, inset 0 -1px 0 rgba(246,207,92,.25); padding-top: 9px; }
+  #mission small, #coach small { font: 15px/1 'VT323', monospace; letter-spacing: .26em; text-transform: uppercase; }
+  #mission b, #coach b { font: 26px/1 'VT323', monospace; letter-spacing: .06em; text-shadow: 0 0 16px rgba(246,207,92,.35); margin-top: 3px; }
+  #mission.fight { background: linear-gradient(180deg, rgba(40,8,6,.9), rgba(10,6,6,.86)); box-shadow: inset 0 2px 0 #ff5a4a, inset 0 -1px 0 rgba(255,90,74,.3); }
+  #mission.fight b { text-shadow: 0 0 16px rgba(255,90,74,.45); }
+  #coach { background: linear-gradient(180deg, rgba(22,26,30,.92), rgba(8,10,12,.88)); box-shadow: inset 0 2px 0 #f4f1e8, inset 0 -1px 0 rgba(255,255,255,.2); }
+  #coach b { text-shadow: 0 0 14px rgba(255,255,255,.25); }
+  #coach button { font: 16px/1 'VT323', monospace; letter-spacing: .12em; text-transform: uppercase; border-radius: 2px; padding: 5px 12px 4px; margin: 7px 3px 0; }
+  #coach #coach-ok { box-shadow: 0 0 14px rgba(246,207,92,.45); }
+  /* the minimap: a radar in a lit ring */
+  #minimap { border: 2px solid rgba(132,204,22,.55); box-shadow: 0 0 0 3px rgba(0,0,0,.55), 0 0 0 4px rgba(132,204,22,.22), 0 0 22px rgba(132,204,22,.25), 0 6px 18px rgba(0,0,0,.5); }
+  /* the pads: dark glass with a coloured rim and glow (--pc), words in VT323 */
+  .pad { --pc: 220,226,214; font-family: 'VT323', monospace; font-weight: 400; letter-spacing: .1em; text-shadow: 0 1px 2px #000;
+    background: radial-gradient(circle at 50% 35%, rgba(var(--pc),.2), rgba(8,10,12,.72) 68%);
+    border: 2px solid rgba(var(--pc),.7); box-shadow: inset 0 0 0 3px rgba(0,0,0,.35), inset 0 0 14px rgba(var(--pc),.18), 0 0 14px rgba(var(--pc),.22), 0 4px 10px rgba(0,0,0,.45); }
+  .pad b { font-weight: 400; }
+  .pad.down { background: radial-gradient(circle at 50% 45%, rgba(var(--pc),.55), rgba(var(--pc),.18) 70%); transform: scale(.94);
+    box-shadow: inset 0 0 0 3px rgba(0,0,0,.25), 0 0 22px rgba(var(--pc),.55); }
+  #btn-fire { --pc: 255,84,64; font-size: 26px; letter-spacing: .14em; text-indent: .14em; border-width: 3px; border-color: rgba(var(--pc),.85);
+    background: radial-gradient(circle at 50% 35%, rgba(255,84,64,.38), rgba(60,8,6,.78) 70%); }
+  #btn-fire::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; border: 1px dashed rgba(255,140,120,.45); pointer-events: none; }
+  #btn-use { --pc: 242,182,48; font-size: 18px; color: #ffe7a8; }
+  #btn-reload { --pc: 200,214,190; font-family: system-ui, sans-serif; font-size: 20px; }
+  #btn-swap { --pc: 132,204,22; font-size: 14px; color: #cfe8b0; }
+  #btn-swap b { font-size: 21px; color: #f4f1e8; letter-spacing: .04em; }
+  #btn-swap.ammo-low { --pc: 242,182,48; border-color: rgba(var(--pc),.9); }
+  #btn-swap.ammo-dry { --pc: 255,75,75; border-color: rgba(var(--pc),.95); }
+  #btn-throw { --pc: 120,200,140; font-size: 13px; }
+  #btn-throw b { font-size: 22px; line-height: .9; }
+  #btn-throw.grenade { --pc: 200,210,120; } #btn-throw.molotov { --pc: 255,150,60; }
+  #btn-throw-kind { --pc: 120,200,140; font-family: system-ui, sans-serif; }
+  #btn-light { --pc: 255,233,196; font-size: 13px; }
+  #btn-light b { font-size: 20px; line-height: .9; }
+  #btn-light.off { --pc: 140,146,150; color: #99a; }
+  #btn-crouch { --pc: 160,190,255; font-size: 12px; }
+  #btn-crouch b { font-size: 16px; line-height: 1; }
+  #btn-crouch.on { --pc: 168,192,255; background: radial-gradient(circle at 50% 40%, rgba(var(--pc),.5), rgba(20,26,50,.7) 72%); }
+  #btn-use.call { --pc: 242,182,48; background: radial-gradient(circle at 50% 40%, rgba(242,182,48,.6), rgba(60,40,6,.75) 72%); }
+  #btn-use.call::after { font: 15px/1 'VT323', monospace; letter-spacing: .12em; padding: 4px 9px 3px; border-radius: 2px; }
+  body.zombie-hud #btn-fire { --pc: 200,40,30; font-size: 24px; }
+  #stick { border: 2px solid rgba(132,204,22,.4); background: radial-gradient(circle, rgba(132,204,22,.1), rgba(0,0,0,.25) 70%);
+    box-shadow: 0 0 18px rgba(132,204,22,.15), inset 0 0 0 10px rgba(255,255,255,.03); }
+  #knob { background: radial-gradient(circle at 40% 35%, #e9f5d8, #8fbf5a 70%); box-shadow: 0 0 14px rgba(132,204,22,.55); }
+  #hold { height: 8px; border-radius: 1px; background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 1px rgba(242,182,48,.4); }
+  #hold-bar { border-radius: 0; background: linear-gradient(90deg, #c98f12, #ffd36a); box-shadow: 0 0 10px rgba(242,182,48,.6); }
+  /* talk: a comms panel, cut corner, the speaker's colour as its edge and tag */
+  #talk .panel { --tc: 242,182,48; position: relative; border: 1px solid rgba(var(--tc),.22); border-left: 0; border-radius: 0;
+    background: linear-gradient(100deg, rgba(var(--tc),.1), rgba(8,10,12,.94) 38%);
+    clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%); box-shadow: inset 4px 0 0 rgb(var(--tc)); padding-left: 20px; }
+  #talk-who { display: inline-block; font: 17px/1 'VT323', monospace; letter-spacing: .2em; color: rgb(var(--tc)) !important;
+    padding: 3px 8px 2px; background: rgba(var(--tc),.12); border: 1px solid rgba(var(--tc),.35); margin-bottom: 8px; }
+  #talk-who:empty { display: none; }
+  #talk-hint { font: 16px/1 'VT323', monospace; letter-spacing: .16em; color: rgba(var(--tc),.85); }
+  #talk.radio .panel { --tc: 127,211,138; } #talk.other .panel { --tc: 140,196,255; }
+  #talk.next .panel { --tc: 242,182,48; background: linear-gradient(100deg, rgba(242,182,48,.18), rgba(24,18,6,.95) 45%); }
+  #talk.next #talk-text b { font: 30px/1.05 'VT323', monospace; letter-spacing: .05em; text-transform: uppercase; text-shadow: 0 0 16px rgba(255,211,106,.35); }
+  #subs .who { font: 16px/1 'VT323', monospace; letter-spacing: .2em; }
+  #skip { font: 17px/1 'VT323', monospace; letter-spacing: .14em; text-transform: uppercase; border-radius: 2px; padding: 6px 12px 5px; background: rgba(0,0,0,.5); color: #cfd6c4; }
+  /* the chapter card: a lit band across the screen */
+  #card { background: linear-gradient(180deg, transparent 36%, rgba(0,0,0,.6) 44%, rgba(0,0,0,.6) 56%, transparent 64%); }
+  #card h2 { font: 64px/1 'VT323', monospace; letter-spacing: .3em; text-indent: .3em; color: #f4f1e8; text-transform: uppercase;
+    text-shadow: 0 0 24px rgba(132,204,22,.45), 0 2px 4px #000; }
+  #card p { display: flex; align-items: center; gap: 14px; font: 20px/1 'VT323', monospace; letter-spacing: .3em; color: #a3c47a; opacity: 1; }
+  #card p::before, #card p::after { content: ''; width: 60px; height: 2px; background: linear-gradient(90deg, transparent, #84cc16); }
+  #card p::after { transform: scaleX(-1); }
+  #card p:empty { display: none; }
+  /* toasts: small chips with a cut corner */
+  #toast .zt { border-radius: 2px; background: rgba(8,10,8,.86);
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); border-left-width: 4px; }
+  #toast .zt::before { border-radius: 1px; transform: rotate(45deg) scale(.8); }
+  /* the end of a night: a results panel */
+  #ending { background: radial-gradient(ellipse at 50% 40%, rgba(10,16,8,.7), rgba(0,0,0,.9) 75%); }
+  #ending .eres { --ec: 132,204,22; position: relative; width: min(94vw, 620px); display: flex; flex-direction: column; align-items: center; gap: 10px;
+    padding: 22px 22px 16px; background: linear-gradient(180deg, rgba(var(--ec),.1), rgba(8,10,8,.9) 40%); border: 1px solid rgba(var(--ec),.3);
+    box-shadow: 0 20px 60px rgba(0,0,0,.6), inset 0 2px 0 rgba(var(--ec),.8); }
+  #ending .eres::before, #ending .eres::after { content: ''; position: absolute; width: 14px; height: 14px; border: 2px solid rgb(var(--ec)); }
+  #ending .eres::before { top: -3px; left: -3px; border-right: 0; border-bottom: 0; }
+  #ending .eres::after { bottom: -3px; right: -3px; border-left: 0; border-top: 0; }
+  #ending:has(h1.lost) .eres { --ec: 255,90,74; }
+  #ending.turned .eres { background: linear-gradient(180deg, rgba(var(--ec),.12), rgba(8,4,4,.82) 40%); }
+  #end-kick { font: 18px/1 'VT323', monospace; letter-spacing: .32em; text-transform: uppercase; color: rgb(var(--ec)); }
+  #end-kick:empty { display: none; }
+  #ending h1 { font: clamp(40px, 8vw, 64px)/1 'VT323', monospace; letter-spacing: .14em; text-indent: .14em; text-transform: uppercase; }
+  #ending h1.won { color: #c6f59a; text-shadow: 0 0 26px rgba(132,204,22,.5); } #ending h1.lost { color: #ff6a5a; text-shadow: 0 0 26px rgba(255,90,74,.5); }
+  #ending p { font-size: 15px; }
+  .estats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; margin-top: 4px; }
+  .estats:empty { display: none; }
+  .estats div { padding: 8px 4px 6px; background: rgba(0,0,0,.4); border: 1px solid rgba(255,255,255,.08); border-top: 2px solid rgba(var(--ec),.6); }
+  .estats b { display: block; font: 30px/1 'VT323', monospace; color: #f4f1e8; }
+  .estats small { display: block; margin-top: 3px; font: 14px/1 'VT323', monospace; letter-spacing: .14em; text-transform: uppercase; color: #9aa592; }
+  .estats .k b { color: #ff8a6a; } .estats .g b { color: #c6f59a; } .estats .r b { color: #ff6a5a; } .estats .s b { color: #f2b630; }
+  #ending .row { margin-top: 4px; gap: 8px; }
+  #ending button { margin-top: 6px; border-radius: 0; font-weight: 400; font-size: 22px; padding: 9px 22px 8px; letter-spacing: .16em;
+    clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); box-shadow: none;
+    background: linear-gradient(180deg, #9ad14a, #5f8a1c); border-color: #9ad14a; }
+  #ending button + button { background: rgba(132,204,22,.08); color: #b8dc8a; border-color: rgba(132,204,22,.5); }
+  #ending #challenge { background: rgba(242,182,48,.12); }
+  #ending .seed { font: 15px/1 'VT323', monospace; letter-spacing: .12em; opacity: .55; text-transform: uppercase; }
+  /* the full map: chrome in the same look */
+  #map-screen { background: radial-gradient(ellipse at center, rgba(8,14,8,.92), rgba(2,4,3,.97) 80%); }
+  #map-tools button { border-radius: 2px; border: 1px solid rgba(132,204,22,.45); background: rgba(8,12,8,.88); color: #d6eab8;
+    box-shadow: 0 0 12px rgba(132,204,22,.15); font-family: 'VT323', monospace; font-size: 28px; }
+  #map-tools #map-close { font-size: 20px; border-color: rgba(255,90,74,.55); color: #ffb0a0; }
+  #map-legend { border-radius: 0; background: rgba(6,10,6,.88); border: 1px solid rgba(132,204,22,.25); box-shadow: inset 0 2px 0 rgba(132,204,22,.6); padding-top: 9px; }
+  #map-legend::before { content: 'Map key'; font: 16px/1 'VT323', monospace; letter-spacing: .24em; text-transform: uppercase; color: #a3c47a; margin-bottom: 2px; }
+  #map-screen p { font: 16px/1 'VT323', monospace; letter-spacing: .12em; opacity: .7; }
+  #rotate .phone { border-color: #84cc16; box-shadow: 0 0 20px rgba(132,204,22,.4); }
+  #rotate p { font: 24px/1 'VT323', monospace; letter-spacing: .14em; text-transform: uppercase; color: #e9f5d8; }
+  #rotate small { margin-top: 6px; font: 16px/1 'VT323', monospace; letter-spacing: .2em; text-transform: uppercase; color: #7d9a72; }
   /* landscape on a phone: a short screen, so a tighter HUD that keeps clear of the thumbs */
   @media (max-height: 500px) {
     /* side margins clear the notch and the rounded corners */
@@ -537,6 +685,31 @@
     #store .wstat { margin-top: 3px; font-size: 12px; grid-template-columns: 62px 1fr 40px; }
     #store button.buy, #store button.equip { padding: 7px 10px; font-size: 17px; }
   }
+  @media (max-height: 500px) { /* the game look on a phone on its side: smaller type to match */
+    #clock { width: 134px; padding: 5px 8px 6px; }
+    #clock small { font-size: 13px; }
+    #timer { font-size: 32px; }
+    #health { height: 7px; } #infection { height: 6px; }
+    #funds { font-size: 16px; } #gear, #car-health { font-size: 14px; }
+    #mute { font-size: 13px; padding: 3px 6px 2px; margin-top: 5px; }
+    #task { padding: 5px 9px 6px 10px; }
+    #mission b, #coach b { font-size: 22px; } #mission small, #coach small { font-size: 13px; }
+    #btn-fire { font-size: 22px; } #btn-use { font-size: 16px; }
+    #btn-swap { font-size: 12px; } #btn-swap b { font-size: 18px; }
+    #btn-throw { font-size: 11px; } #btn-throw b { font-size: 19px; }
+    #btn-light { font-size: 11px; } #btn-light b { font-size: 17px; }
+    #btn-crouch { font-size: 10px; } #btn-crouch b { font-size: 14px; }
+    #talk-who { font-size: 15px; margin-bottom: 5px; } #talk-hint { font-size: 14px; margin-top: 2px; }
+    #talk.next #talk-text b { font-size: 24px; }
+    #card h2 { font-size: 46px; } #card p { font-size: 17px; }
+    #ending { padding: 8px; }
+    #ending .eres { padding: 12px 16px 10px; gap: 6px; width: min(92vw, 640px); }
+    #end-kick { font-size: 15px; }
+    #ending h1 { font-size: 40px; } #ending p { font-size: 13px; line-height: 1.4; }
+    .estats b { font-size: 24px; } .estats div { padding: 5px 4px 4px; }
+    #ending button { font-size: 18px; padding: 6px 16px 5px; margin-top: 2px; }
+    #map-legend { font-size: 10px; gap: 2px; padding: 7px 8px 6px; }
+  }
   #debug { position: fixed; bottom: 4px; left: 6px; font: 11px monospace; color: #9f9; white-space: pre; pointer-events: none; z-index: 9; }
   #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .55s; z-index: 4; }
   body.fade #fade { opacity: 1; }
@@ -569,8 +742,9 @@
 <div id="hurt" class="layer"></div>
 <div id="lb-top" class="bar"></div><div id="lb-bot" class="bar"></div>
 <div id="hud">
-  <div id="clock"><small>YOU TURN IN</small><div id="timer">0:00</div><div id="infection"><div id="infection-bar"></div></div>
-    <div id="vitals"><div id="health"><div id="health-bar"></div></div><div id="funds">Scrap 0</div><div id="gear"></div><div id="car-health"></div></div>
+  <div id="clock"><small>YOU TURN IN</small><div id="timer">0:00</div>
+    <div class="meter inf" title="Your infection"><i aria-hidden="true">&#9763;</i><div id="infection"><div id="infection-bar"></div></div></div>
+    <div id="vitals"><div class="meter hp" title="Health"><i aria-hidden="true">&#10010;</i><div id="health"><div id="health-bar"></div></div></div><div id="funds">Scrap 0</div><div id="gear"></div><div id="car-health"></div></div>
     <button id="mute">Sound: on</button></div>
   <div id="task"></div>
 </div>
@@ -617,12 +791,14 @@
 <div id="app"></div>
 <div id="film"><video id="film-video" src="/ending/turn.mp4" muted playsinline preload="none" disablepictureinpicture></video></div>
 <div id="ending" class="screen">
+  <div class="eres"><small id="end-kick"></small>
   <h1 id="end-title"></h1>
   <p id="end-text"></p>
+  <div class="estats" id="end-stats"></div>
   <div class="row"><button id="retry">Try again</button><button id="new-night">New night</button><button id="challenge" hidden>Challenge a friend</button><button onclick="location.assign('/')">Home</button></div>
-  <div class="seed" id="end-seed"></div>
+  <div class="seed" id="end-seed"></div></div>
 </div>
-<div id="rotate" class="screen"><div class="phone"></div><p>Turn your phone sideways to play</p></div>
+<div id="rotate" class="screen"><div class="phone"></div><p>Turn your phone sideways to play</p><small>The night waits for you</small></div>
 <pre id="debug"></pre>
 <script type="module" src="/src/app.ts"></script>
 </body>
