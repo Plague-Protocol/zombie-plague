@@ -148,6 +148,86 @@ const CSS = `
 #roomend li { padding: 4px 12px; border-bottom: 1px solid #1c2a18; display: flex; justify-content: space-between; gap: 24px; }
 #roomend li.me { color: #f2b630; }
 #roomend button { font: inherit; font-size: 22px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; padding: 7px 24px; border: 2px solid #6b8e23; border-radius: 6px; background: #6b8e23; color: #060b06; cursor: pointer; margin-top: 8px; }
+/* ── the game look (as the site and the HUD): a lit card with corner marks, stakes coloured as rarity, seats as numbered slots ── */
+#mp { --rc: #84cc16; }
+#mp .r1 { --rc: #a3ad9c; } #mp .r2 { --rc: #84cc16; } #mp .r3 { --rc: #4f9dff; } #mp .r4 { --rc: #b26bff; } #mp .r5 { --rc: #f2b630; }
+#mp .mp-card { position: relative; border-radius: 2px; border-color: rgba(132,204,22,.28);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rc) 9%, #0c130b), #060906 60%);
+  box-shadow: 0 24px 60px rgba(0,0,0,.65), inset 0 2px 0 var(--rc), inset 0 0 0 1px rgba(0,0,0,.4); }
+#mp .mp-card::before, #mp .mp-card::after { content: ''; position: absolute; width: 14px; height: 14px; border: 2px solid var(--rc); pointer-events: none; }
+#mp .mp-card::before { top: -3px; left: -3px; border-right: 0; border-bottom: 0; }
+#mp .mp-card::after { bottom: -3px; right: -3px; border-left: 0; border-top: 0; }
+#mp .mp-kicker { display: flex; align-items: center; gap: 8px; }
+#mp .mp-kicker::before { content: ''; width: 8px; height: 8px; background: #e0483a; box-shadow: 0 0 8px #e0483a; transform: rotate(45deg); animation: mp-blink 1.6s steps(2) infinite; }
+@keyframes mp-blink { 50% { opacity: .25; } }
+#mp .mp-label { display: flex; align-items: center; gap: 8px; color: #a3c47a; }
+#mp .mp-label::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(132,204,22,.35), transparent); }
+#mp .mp-chip { position: relative; border-radius: 2px; border: 1px solid color-mix(in srgb, var(--rc) 40%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rc) 10%, #0a0f09), #070a07); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--rc) 55%, transparent); }
+#mp .mp-chip b { color: color-mix(in srgb, var(--rc) 45%, #f4f1e8); }
+#mp .mp-chip.on { border-color: var(--rc); background: linear-gradient(180deg, color-mix(in srgb, var(--rc) 26%, #0a0f09), color-mix(in srgb, var(--rc) 8%, #070a07));
+  box-shadow: inset 0 0 0 1px var(--rc), 0 0 16px color-mix(in srgb, var(--rc) 40%, transparent); }
+#mp .mp-chip.on::after { content: ''; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; background: var(--rc); transform: rotate(45deg); box-shadow: 0 0 6px var(--rc); }
+#mp .mp-chip.on small { color: color-mix(in srgb, var(--rc) 60%, #fff); }
+#mp .mp-note { border-radius: 2px; border-left: 3px solid rgba(132,204,22,.6); }
+#mp .mp-note.gold { border-left-color: #f2b630; }
+#mp .mp-btn { border-radius: 0; font-weight: 400; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  background: linear-gradient(180deg, #9ad14a, #5f8a1c); border-color: #9ad14a; text-shadow: 0 1px 0 rgba(255,255,255,.25); }
+#mp .mp-btn.ghost { background: rgba(132,204,22,.08); border-color: rgba(132,204,22,.55); color: #c6e69a; text-shadow: none; }
+#mp .mp-tabs { border-radius: 2px; } #mp .mp-tabs button { border-radius: 0; } #mp .mp-tabs button.on { background: linear-gradient(180deg, #9ad14a, #5f8a1c); }
+#mp input { border-radius: 2px; }
+#mp .mp-code { position: relative; padding: 10px 14px 12px; background: radial-gradient(ellipse at 30% 0%, color-mix(in srgb, var(--rc) 16%, transparent), rgba(0,0,0,.5) 70%);
+  border: 1px solid color-mix(in srgb, var(--rc) 30%, transparent); }
+#mp .mp-code b { color: #f4f1e8; text-shadow: 0 0 22px color-mix(in srgb, var(--rc) 55%, transparent); }
+#mp .mp-code .mp-label::after { display: none; }
+#mp .mp-status { align-self: flex-start; padding: 4px 9px 3px; border: 1px solid rgba(132,204,22,.4); background: rgba(132,204,22,.08); }
+#mp .mp-status.wait { border-color: rgba(242,182,48,.45); background: rgba(242,182,48,.08); }
+#mp .mp-seats { grid-template-columns: 1fr 1fr; }
+#mp .mp-seats li { border-radius: 2px; padding: 7px 9px; gap: 8px; background: linear-gradient(90deg, rgba(132,204,22,.08), #090d08 60%); border-color: rgba(132,204,22,.22); }
+#mp .mp-seats li.me { border-color: rgba(242,182,48,.55); background: linear-gradient(90deg, rgba(242,182,48,.14), #0d0c07 60%); }
+#mp .mp-seats .sn { font: 15px/1 'VT323', monospace; color: #6d8264; }
+#mp .mp-seats .av { border-radius: 2px; font: 20px/1 'VT323', monospace; background: linear-gradient(180deg, #b6e070, #6b9a2a); box-shadow: 0 0 10px rgba(132,204,22,.35); }
+#mp .mp-seats li.me .av { background: linear-gradient(180deg, #ffd36a, #c98f12); box-shadow: 0 0 10px rgba(242,182,48,.4); }
+#mp .mp-seats li.host .tg { color: #f2b630; } #mp .mp-seats li.host .tg::before { content: '\\2605 '; }
+#mp .mp-seats li.empty { grid-column: 1 / -1; background: repeating-linear-gradient(135deg, transparent 0 8px, rgba(132,204,22,.04) 8px 16px); }
+#mp .mp-rooms li { border-radius: 2px; border-color: color-mix(in srgb, var(--rc) 30%, transparent); box-shadow: inset 3px 0 0 var(--rc);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--rc) 10%, #0a0f09), #070a07 55%); }
+#mp .mp-rooms .n { border-radius: 2px; background: color-mix(in srgb, var(--rc) 14%, transparent); border-color: color-mix(in srgb, var(--rc) 45%, transparent); color: color-mix(in srgb, var(--rc) 55%, #fff); }
+#mp .mp-rooms li.empty { box-shadow: none; }
+#mp .quiet { border-radius: 2px; }
+#mp-wait { border-radius: 2px; clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%, 0 10px); }
+#mp-wait button { border-radius: 0; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+#roomhud { padding: 4px 14px 3px; background: linear-gradient(180deg, rgba(10,12,8,.85), rgba(10,12,8,.55)); box-shadow: inset 0 2px 0 #f2b630;
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%, 0 10px); }
+#roomend { background: radial-gradient(ellipse at 50% 40%, rgba(10,16,8,.72), rgba(0,0,0,.92) 75%); padding: 12px; }
+#roomend .rres { --ec: 255,90,74; position: relative; width: min(94vw, 560px); display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 20px 20px 16px;
+  background: linear-gradient(180deg, rgba(var(--ec),.12), rgba(8,8,8,.88) 40%); border: 1px solid rgba(var(--ec),.3); box-shadow: 0 20px 60px rgba(0,0,0,.6), inset 0 2px 0 rgba(var(--ec),.8); }
+#roomend.out .rres { --ec: 132,204,22; }
+#roomend .rres::before, #roomend .rres::after { content: ''; position: absolute; width: 14px; height: 14px; border: 2px solid rgb(var(--ec)); }
+#roomend .rres::before { top: -3px; left: -3px; border-right: 0; border-bottom: 0; } #roomend .rres::after { bottom: -3px; right: -3px; border-left: 0; border-top: 0; }
+#roomend .rres > small { font-size: 18px; letter-spacing: .32em; text-transform: uppercase; color: rgb(var(--ec)); }
+#roomend h2 { font-family: 'VT323', monospace; text-transform: uppercase; letter-spacing: .1em; font-size: clamp(36px, 7vw, 56px); line-height: 1; color: rgb(var(--ec)); text-shadow: 0 0 24px rgba(var(--ec),.45); }
+#roomend.out h2 { color: #c6f59a; }
+#roomend ol { width: 100%; min-width: 0; display: grid; gap: 5px; font-size: 20px; }
+#roomend li { display: grid; grid-template-columns: 30px 1fr auto auto; align-items: center; gap: 12px; padding: 5px 10px; border: 1px solid rgba(255,255,255,.08); background: rgba(0,0,0,.45); }
+#roomend li i { font-style: normal; text-align: center; color: #9aa592; }
+#roomend li.m1 i { color: #f2b630; text-shadow: 0 0 8px rgba(242,182,48,.6); } #roomend li.m2 i { color: #cfd6dc; } #roomend li.m3 i { color: #d0843f; }
+#roomend li .pn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #f4f1e8; }
+#roomend li .ps { font-size: 16px; letter-spacing: .1em; text-transform: uppercase; color: #ff8a6a; } #roomend li.esc .ps { color: #9be36a; }
+#roomend li .pk { font-size: 16px; color: #9aa592; }
+#roomend li.me { border-color: rgba(242,182,48,.55); background: rgba(242,182,48,.1); } #roomend li.me .pn { color: #f2b630; }
+#roomend p { margin: 0; font-size: 22px; letter-spacing: .06em; color: #f2b630; } #roomend p.won { color: #9be36a; }
+#roomend button { border-radius: 0; font-weight: 400; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); background: linear-gradient(180deg, #9ad14a, #5f8a1c); border-color: #9ad14a; }
+@media (max-height: 500px) {
+  #mp { padding: 8px max(10px, env(safe-area-inset-right, 0px)) 8px max(10px, env(safe-area-inset-left, 0px)); }
+  #mp .mp-card { width: min(620px, 100%); gap: 10px; padding: 14px 18px 12px; }
+  #mp h2 { font-size: 26px; }
+  #mp .mp-chips { grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  #mp .mp-chip { padding: 6px 4px; } #mp .mp-chip b { font-size: 19px; } #mp .mp-chip small { font-size: 10.5px; }
+  #mp .mp-seats { grid-template-columns: repeat(3, 1fr); } #mp .mp-code b { font-size: 40px; }
+  #roomend .rres { padding: 12px 16px 10px; gap: 6px; } #roomend ol { font-size: 18px; gap: 3px; } #roomend li { padding: 3px 10px; }
+}
+@media (max-width: 420px) { #mp .mp-seats { grid-template-columns: 1fr; } }
 `;
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, text = ''): HTMLElementTagNameMap[K] => {
@@ -182,6 +262,8 @@ export function eligText(e: Eligibility): string {
 
 /** The ZP stakes on offer (the server's list: server/src/zp.ts). */
 const ZP_STAKES = [50, 100, 250, 500, 1000] as const;
+/** A stake's colour, as the armoury's rarity: free common, then up to gold. */
+const tierOf = (zp: number | null | undefined) => !zp ? 1 : zp <= 50 ? 2 : zp <= 100 ? 3 : zp <= 250 ? 4 : 5;
 /** Errors that may only mean the chain has not caught up with a transaction a moment ago: the seat is asked for again. */
 const RETRY = new Set(['not-staked', 'no-room', 'no-chain']);
 
@@ -383,7 +465,7 @@ export function openLobby(host: Host, opts: { join?: string; staked?: string; ac
     for (const v of zpOnly ? ZP_STAKES : [null, ...ZP_STAKES]) {
       const n = waitingBy[v === null ? 'free' : String(v)] ?? 0;
       const short = v !== null && zpHave !== null && zpHave < v;
-      const b = el('button', { class: `mp-chip${stake === v ? ' on' : ''}` });
+      const b = el('button', { class: `mp-chip r${tierOf(v)}${stake === v ? ' on' : ''}` });
       b.append(el('b', {}, v === null ? 'Free' : `${v} ZP`), el('small', {}, short ? `need ${(v! - zpHave!).toLocaleString()}` : mode === 'create' ? (v === null ? 'nothing at stake' : 'a seat') : n ? `${n} waiting` : 'no room yet'));
       if (short) b.disabled = true;
       b.onclick = () => { stake = v; zpNote = ''; draw(); };
@@ -494,7 +576,7 @@ export function openLobby(host: Host, opts: { join?: string; staked?: string; ac
         if (openRooms === null) list.append(el('li', { class: 'empty' }, 'Looking for rooms…'));
         else if (!here.length) list.append(el('li', { class: 'empty' }, 'No room is waiting at this stake yet.'));
         for (const o of here) {
-          const li = el('li');
+          const li = el('li', { class: `r${tierOf(o.zp)}` });
           const n = el('span', { class: 'n' }, String(o.players));
           n.append(el('small', {}, `of ${ROOM_PLAYERS_MAX}`));
           const who = el('span', { class: 'who' });
@@ -516,6 +598,7 @@ export function openLobby(host: Host, opts: { join?: string; staked?: string; ac
     const host_ = r.you === r.host, alone = r.seats.length < 2;
     const kind = r.onChain ? `Staked room · ${r.stack ?? ''}` : `${r.public ? 'Public room' : 'Private room'}${r.zp ? ` · ${r.zp} ZP` : ' · free'}`;
     const c = card(kind, r.state === 'lobby' ? 'The waiting room' : 'In the round');
+    c.classList.add(`r${r.onChain ? 5 : tierOf(r.zp)}`);
     const head = el('div', { class: 'mp-code' });
     const code = el('div');
     code.append(el('div', { class: 'mp-label' }, r.onChain ? 'Room number' : 'Room code'), el('b', {}, r.onChain ? `#${r.onChain}` : r.code));
@@ -530,8 +613,8 @@ export function openLobby(host: Host, opts: { join?: string; staked?: string; ac
     }
     const list = el('ul', { class: 'mp-seats' });
     for (const st of r.seats as SeatInfo[]) {
-      const li = el('li', st.connected ? {} : { class: 'off' });
-      li.append(el('span', { class: 'av' }, (st.name.trim()[0] ?? '?').toUpperCase()), el('span', { class: 'nm' }, `${st.name}${st.seat === r.you ? ' (you)' : ''}`),
+      const li = el('li', { class: `${st.connected ? '' : 'off'}${st.seat === r.you ? ' me' : ''}${st.seat === r.host ? ' host' : ''}` });
+      li.append(el('span', { class: 'sn' }, String(st.seat + 1).padStart(2, '0')), el('span', { class: 'av' }, (st.name.trim()[0] ?? '?').toUpperCase()), el('span', { class: 'nm' }, `${st.name}${st.seat === r.you ? ' (you)' : ''}`),
         el('span', { class: 'tg' }, st.seat === r.host ? 'host' : st.connected ? '' : 'dropped'));
       list.append(li);
     }
@@ -961,7 +1044,7 @@ class Session implements Driver {
     const text = m.got > m.stake ? `You won ${m.got.toLocaleString()} ZP` : m.got === m.stake ? `Your ${m.stake} ZP stake came back` : `Your ${m.stake} ZP stake is lost`;
     this.host.toast(text);
     const box = document.getElementById('roomend');
-    const back = box?.querySelector('button');
+    const back = box?.querySelector('.rres > button');
     if (box && back) back.before(el('p', { class: m.got > m.stake ? 'won' : '' }, text));
   }
 
@@ -973,19 +1056,22 @@ class Session implements Driver {
     const status = (st: string) => ({ escaped: 'got out', turned: 'turned', dead: 'put down', missed: 'left behind', alive: 'left behind', down: 'left behind' } as Record<string, string>)[st] ?? st;
     const out = m?.placements.find((p) => p.seat === this.local.id)?.status === 'escaped';
     box.classList.toggle('turned', !!m && !out); // the ending's picture behind it, as in a night alone
-    box.append(el('h2', {}, m ? (out ? 'You got out' : 'You did not get out') : 'Disconnected'));
+    box.classList.toggle('out', out);
+    const panel = el('div', { class: 'rres' });
+    panel.append(el('small', {}, m ? 'Round over' : 'Connection lost'), el('h2', {}, m ? (out ? 'You got out' : 'You did not get out') : 'Disconnected'));
     if (m) {
       const list = el('ol');
       m.placements.forEach((p, i) => {
-        const li = el('li', p.seat === this.local.id ? { class: 'me' } : {});
-        li.append(el('span', {}, `${i + 1}. ${this.roomNames[p.seat] ?? `Player ${p.seat + 1}`}`), el('span', {}, `${status(p.status)} · ${p.kills} down`));
+        const li = el('li', { class: `${p.seat === this.local.id ? 'me ' : ''}${p.status === 'escaped' ? 'esc' : 'lost'}${i < 3 ? ` m${i + 1}` : ''}` });
+        li.append(el('i', {}, String(i + 1)), el('span', { class: 'pn' }, this.roomNames[p.seat] ?? `Player ${p.seat + 1}`), el('span', { class: 'ps' }, status(p.status)), el('span', { class: 'pk' }, `${p.kills} down`));
         list.append(li);
       });
-      box.append(list);
+      panel.append(list);
     }
     const again = el('button', {}, 'Back to the menu');
     again.onclick = () => location.reload();
-    box.append(again);
+    panel.append(again);
+    box.append(panel);
     box.style.display = 'flex';
   }
 }

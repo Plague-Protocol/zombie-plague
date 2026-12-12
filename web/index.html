@@ -257,6 +257,38 @@
   @keyframes zp-static { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-4px,2px); } 50% { transform: translate(3px,-2px); } 75% { transform: translate(-2px,-1px); } }
   @keyframes zp-tell { 0%, 100% { opacity: .85; } 38% { opacity: .45; } 44% { opacity: .9; } 61% { opacity: .35; } 67% { opacity: .8; } }
   @media (prefers-reduced-motion: reduce) { #splash .tell, #splash .motes span { animation: none; } }
+
+  /* the cold open in the game look: the screen framed like a camera feed, the signal and REC at the foot, slanted buttons */
+  #splash .hudf { position: absolute; inset: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    z-index: 4; pointer-events: none; }
+  #splash .hudf i { position: absolute; width: 26px; height: 26px; border: 2px solid rgba(132,204,22,.55); }
+  #splash .hudf i:nth-child(1) { top: 44px; left: 0; border-right: 0; border-bottom: 0; }
+  #splash .hudf i:nth-child(2) { top: 44px; right: 0; border-left: 0; border-bottom: 0; }
+  #splash .hudf i:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; }
+  #splash .hudf i:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; }
+  #splash .sig, #splash .rec { position: absolute; bottom: 8px; font-size: 15px; letter-spacing: .2em; text-transform: uppercase; color: rgba(163,196,122,.7); display: flex; align-items: center; gap: 8px; }
+  #splash .sig { left: 36px; } #splash .rec { right: 36px; color: rgba(255,106,90,.85); }
+  #splash .sig b { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+  #splash .sig u { width: 3px; background: #84cc16; box-shadow: 0 0 4px #84cc16; animation: zp-sig 2.6s steps(1) infinite; }
+  #splash .sig u:nth-child(1) { height: 4px; } #splash .sig u:nth-child(2) { height: 7px; animation-delay: .3s; }
+  #splash .sig u:nth-child(3) { height: 10px; animation-delay: .6s; } #splash .sig u:nth-child(4) { height: 12px; animation-delay: .9s; }
+  @keyframes zp-sig { 0%, 70% { opacity: 1; } 71%, 100% { opacity: .2; } }
+  #splash .rec::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #ff4b3a; box-shadow: 0 0 8px #ff4b3a; animation: mp-rec 1.2s steps(2) infinite; }
+  @keyframes mp-rec { 50% { opacity: .2; } }
+  #splash.static .sig u { opacity: .2; animation: none; }
+  #splash .top button { border-radius: 0; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+    background: rgba(6,11,6,.8); box-shadow: inset 0 -2px 0 rgba(132,204,22,.35); }
+  #splash .go { border-radius: 0; clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); background: linear-gradient(180deg, #9ad14a, #5f8a1c);
+    border-color: #9ad14a; padding-left: clamp(26px, 7vw, 52px); padding-right: clamp(26px, 7vw, 52px); text-shadow: 0 1px 0 rgba(255,255,255,.25); }
+  #splash .incoming { margin-top: -10px; font-size: 15px; letter-spacing: .3em; text-transform: uppercase; color: rgba(163,196,122,.75); display: flex; align-items: center; gap: 10px; }
+  #splash .incoming::before, #splash .incoming::after { content: ''; width: 34px; height: 1px; background: linear-gradient(90deg, transparent, rgba(132,204,22,.6)); }
+  #splash .incoming::after { transform: scaleX(-1); }
+  #splash .story .lines { position: relative; padding: 12px 18px 8px; background: linear-gradient(90deg, transparent, rgba(4,8,4,.55) 18%, rgba(4,8,4,.55) 82%, transparent); }
+  #splash .story .lines::before, #splash .story .lines::after { content: ''; position: absolute; left: 12%; right: 12%; height: 1px; background: linear-gradient(90deg, transparent, rgba(132,204,22,.4), transparent); }
+  #splash .story .lines::before { top: 0; } #splash .story .lines::after { bottom: 0; }
+  @media (max-height: 500px) { #splash .hudf i:nth-child(1), #splash .hudf i:nth-child(2) { top: 38px; } #splash .sig, #splash .rec { font-size: 13px; bottom: 4px; } #splash .incoming { font-size: 13px; margin-top: -12px; } }
+  @media (max-width: 520px) { #splash .sig { font-size: 12px; letter-spacing: .12em; left: 32px; } #splash .rec { font-size: 12px; right: 32px; } }
+  @media (prefers-reduced-motion: reduce) { #splash .sig u, #splash .rec::before { animation: none; } }
   #ending { background: rgba(0,0,0,.72); }
   #ending.turned { background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,.35), rgba(0,0,0,.88) 75%), url(/ending/end.webp) center 30%/cover #050505; }
   #ending.turned h1, #ending.turned p { text-shadow: 0 2px 12px #000, 0 0 3px #000; }
@@ -721,11 +753,14 @@
   <div class="poster"></div>
   <video class="clip finale" muted loop playsinline aria-hidden="true"></video>
   <div class="scan"></div><div class="motes"></div><div class="blood"></div><div class="noise"></div>
+  <div class="hudf" aria-hidden="true"><i></i><i></i><i></i><i></i>
+    <span class="sig">Signal <b><u></u><u></u><u></u><u></u></b> Port Halden Command</span><span class="rec">Rec</span></div>
   <div class="top"><button class="skip" aria-label="Skip intro">SKIP ››</button><button class="mute" hidden>🔊 SOUND ON</button></div>
   <div class="gate">
     <img src="/intro/splash-mark.webp" alt="" width="224" height="224" fetchpriority="high" decoding="sync" />
     <h1>ZOMBIE PLAGUE</h1>
     <button class="go begin">Message from Command</button>
+    <small class="incoming">Incoming transmission</small>
   </div>
   <div class="story">
     <div class="bio" aria-hidden="true">☣</div>
