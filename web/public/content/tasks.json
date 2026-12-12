@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "story": {
     "tier": [
       [],
@@ -829,6 +829,7 @@
     },
     {
       "id": "redwater",
+      "threat": 1,
       "name": "Redwater",
       "blurb": "A town in the pines. Woods, the lake, a gated estate, and the lab where the cure is.",
       "intro": {
@@ -850,6 +851,7 @@
           "exit": "gate",
           "way": "the logging gate",
           "steps": 1,
+          "depth": 0,
           "light": {
             "fog": "#0a120c",
             "sky": "#4a6a54",
@@ -866,6 +868,7 @@
           "exit": "boat",
           "way": "the speedboat at the end of a jetty",
           "steps": 2,
+          "depth": 1,
           "arrive": [
             "Sam|Through the gate, and down to the lake. There's a speedboat somewhere on the jetties. Find the map, then the boat."
           ],
@@ -885,6 +888,7 @@
           "exit": "manhole",
           "way": "the open manhole in the road",
           "steps": 2,
+          "depth": 1,
           "arrive": [
             "Sam|Across the lake. This is the rich side of town: big houses behind fences. A tunnel runs from here to the lab. The way in is a manhole."
           ],
@@ -904,6 +908,7 @@
           "exit": "heli",
           "way": "the helicopter pad",
           "steps": 3,
+          "depth": 1,
           "arrive": [
             "Sam|Last dose. Up out of the tunnel, and there it is: Redwater Research. Get the cure, then the helicopter.",
             "Emergency Radio|Helicopter on its way to the lab. It will not wait long."
@@ -933,6 +938,7 @@
     },
     {
       "id": "kessington",
+      "threat": 2,
       "name": "Kessington",
       "blurb": "A city the army walled in. The red zone, then the freight yards.",
       "intro": {

@@ -72,7 +72,7 @@ export const home: Page = {
   <div class="wrap page">
     ${me ? `<div class="status" data-k="status"><span class="k">Your night</span><span class="muted">Loading your standing&hellip;</span></div>` : ''}
     <div class="tiles" style="margin-top:${me ? 18 : 0}px">
-      <a class="tile" href="/play"><span class="ico">${ICON.play}</span><h3>Play</h3><p>Solo &middot; Public rooms &middot; Private rooms &middot; Solo practice</p><span class="go">${ICON.chev}</span></a>
+      <a class="tile" href="/play"><span class="ico">${ICON.play}</span><h3>Play</h3><p>Campaign &middot; Today's ranked night &middot; Rooms with friends</p><span class="go">${ICON.chev}</span></a>
       <a class="tile" href="/ranks"><span class="ico a">${ICON.trophy}</span><h3>Ranks</h3><p>Today &middot; This week &middot; Streaks &middot; Rooms</p><span class="go">${ICON.chev}</span></a>
       <a class="tile" href="/profile"><span class="ico b">${ICON.user}</span><h3>Profile</h3><p>${me ? 'Your name, your standing, your last nights' : 'Sign in to keep a record'}</p><span class="go">${ICON.chev}</span></a>
       <a class="tile" href="/how-to-play"><span class="ico g">${ICON.book}</span><h3>How to play</h3><p>The night &middot; The controls &middot; Scoring &middot; Questions</p><span class="go">${ICON.chev}</span></a>
@@ -157,7 +157,7 @@ export const home: Page = {
 
 // ---------------------------------------------------------------- play
 
-const offlineCard = () => offlineSupported() ? `<div class="mode offline-card" data-k="offline"><span class="ico g">${ICON.shield}</span><span class="body"><h3>Play offline <span class="tag m">Not ranked</span></h3><p data-k="off-text">Save the game on this phone once, then play with no connection and no data: a new city every time. Offline nights are practice: not ranked, no ZP.</p><p class="off-row"><button class="btn sm" type="button" data-offline="save">Save for offline</button><button class="btn sm" type="button" data-play="offline" disabled hidden>Play offline</button><button class="linkish" type="button" data-offline="forget" hidden>Remove from this phone</button></p></span></div>` : '';
+const offlineCard = () => offlineSupported() ? `<div class="mode offline-card" data-k="offline"><span class="ico g">${ICON.shield}</span><span class="body"><h3>Play offline <span class="tag m">Not ranked</span></h3><p data-k="off-text">Save the game on this phone once, then play with no connection and no data: a new city every time. Offline nights are not ranked and bank no ZP.</p><p class="off-row"><button class="btn sm" type="button" data-offline="save">Save for offline</button><button class="btn sm" type="button" data-play="offline" disabled hidden>Play offline</button><button class="linkish" type="button" data-offline="forget" hidden>Remove from this phone</button></p></span></div>` : '';
 /** On an Android phone's browser (not in the app, nor saved to the home screen): the app, for full screen. */
 const getAndroidApp = (): boolean => {
   if (!/Android/i.test(navigator.userAgent)) return false;
@@ -180,7 +180,7 @@ function mountOffline(root: HTMLElement): void {
     playBtn.hidden = !saved;
     forget.hidden = !saved;
     save.hidden = saved || !navigator.onLine;
-    if (saved) { text.textContent = 'Saved on this phone: it plays with no connection and no data, a new city every time. Offline nights are practice: not ranked, no ZP.'; return; }
+    if (saved) { text.textContent = 'Saved on this phone: it plays with no connection and no data, a new city every time. Offline nights are not ranked and bank no ZP.'; return; }
     if (!navigator.onLine) { text.textContent = 'Not saved on this phone yet. Connect once and save it here, then it plays anywhere.'; return; }
     const d = await toDownload();
     if (d && card.isConnected) save.textContent = `Save for offline (${mb(d.bytes)})`;
@@ -195,20 +195,18 @@ function mountOffline(root: HTMLElement): void {
   forget.addEventListener('click', async () => { await forgetOffline(); void show(); });
   void show();
 }
-/** The cities: pick where practice and story nights go. Each opens once the one before it has been got out of. */
+/** The campaign: the cities in order, each harder than the one before; one opens once the one before it has been got
+ * out of. Tap one to choose where campaign and gentle nights go. */
 function cityPicker(): string {
   const picked = pickedCity(), done = citiesDone();
-  return `<div class="cities" data-k="cities" role="radiogroup" aria-label="City">${CITY_CARDS.map((c) => {
-    const open = cityOpen(c.id);
-    const state = !open ? '&#128274;' : done.includes(c.id) ? '<span class="ok">&#10003;</span>' : '';
-    return `<button class="city${c.id === picked ? ' on' : ''}" type="button" role="radio" data-city="${c.id}"${open ? '' : ' disabled'} aria-checked="${c.id === picked}"><b>${esc(c.name)} ${state}</b><small>${c.chapters} chapters</small></button>`;
-  }).join('')}</div><p class="cityline" data-k="city-line">${cityLine()}</p>`;
-}
-/** A line under the cities: the one picked, or what opens the next. */
-function cityLine(): string {
-  const picked = CITY_CARDS.find((c) => c.id === pickedCity())!, locked = CITY_CARDS.find((c) => !cityOpen(c.id));
-  const before = locked ? CITY_CARDS[CITY_CARDS.indexOf(locked) - 1] : null;
-  return `${esc(picked.blurb)}${locked && before ? ` <span class="muted">Get out of ${esc(before.name)} to open ${esc(locked.name)}.</span>` : ''}`;
+  return `<div class="ops" data-k="cities" role="radiogroup" aria-label="Campaign">${CITY_CARDS.map((c, i) => {
+    const open = cityOpen(c.id), won = done.includes(c.id), before = CITY_CARDS[i - 1];
+    const badge = !open ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none"/></svg>' : won ? '&#10003;' : String(i + 1);
+    const skulls = Array.from({ length: 3 }, (_, k) => `<i class="${k <= c.threat ? 'on' : ''}">&#9760;</i>`).join('');
+    return `<button class="op${!open ? ' locked' : won ? ' won' : ''}${c.id === picked ? ' on' : ''}" type="button" role="radio" data-city="${c.id}"${open ? '' : ' disabled'} aria-checked="${c.id === picked}">
+      <span class="opn">${badge}</span><span class="opb"><small>City ${i + 1} &middot; ${c.chapters} chapters</small><b>${esc(c.name)}</b><em>${open ? esc(c.blurb) : `Get out of ${esc(before!.name)} to open`}</em></span>
+      <span class="threat" title="Threat">${skulls}</span></button>`;
+  }).join('')}</div><p class="cityline" data-k="city-line" hidden></p>`;
 }
 const pickedName = () => esc(CITY_CARDS.find((c) => c.id === pickedCity())?.name ?? '');
 
@@ -227,8 +225,8 @@ export const play: Page = {
     ${raceId() ? `<div class="mode hot race-banner" data-k="race"><span class="ico">${ICON.trophy}</span><span class="body"><h3>A challenge</h3><p data-k="race-text">Finding the run to race&hellip;</p><button class="btn sm" type="button" data-play="race" data-race="${raceId()}" disabled>Race the ghost</button></span></div>` : ''}
     <div class="modes">
       ${navigator.onLine ? '' : offlineCard()}
-      <button class="mode hot" type="button" data-open="solo"><span class="ico">${ICON.bio}</span><span class="body"><h3>Play solo</h3><p>Today's ranked night, practice or story, in the city you choose.</p></span>${ICON.chev}</button>
-      <button class="mode" type="button" data-open="rooms"><span class="ico a">${ICON.users}</span><span class="body"><h3>Play with others</h3><p>Public and private rooms, 2 to 8 players${stakingOn ? ', or staked rooms' : ', or staked rooms for ZP'}.</p><p class="live" data-k="live" hidden></p></span>${ICON.chev}</button>
+      <button class="mode hot art" type="button" data-open="solo" style="--bg:url(/intro/bg-game.webp)"><span class="ico">${ICON.bio}</span><span class="body"><h3>Play solo</h3><p>Your campaign, city by city, each harder. Or today's ranked night.</p></span>${ICON.chev}</button>
+      <button class="mode art" type="button" data-open="rooms" style="--bg:url(/intro/bg-patient-zero.webp)"><span class="ico a">${ICON.users}</span><span class="body"><h3>Play with others</h3><p>Public and private rooms, 2 to 8 players${stakingOn ? ', or staked rooms' : ', or staked rooms for ZP'}.</p><p class="live" data-k="live" hidden></p></span>${ICON.chev}</button>
       <button class="mode" type="button" data-play="training" disabled><span class="ico b">${ICON.book}</span><span class="body"><h3>Learn to play <span class="tag m">Not ranked</span></h3><p>A guided night, one thing at a time. The clock waits for you.</p></span>${ICON.chev}</button>
       ${navigator.onLine ? offlineCard() : ''}
       ${appCard()}
@@ -240,12 +238,13 @@ export const play: Page = {
       <p><b>Phones:</b> the game turns sideways. On iPhone, play from the Home Screen for full screen${getAndroidApp() ? '; on Android, get the app above' : ''}.</p>
     </details>
     ${sheet('solo', 'Play solo', `
-      <div class="ph">City</div>
+      <div class="ph">Campaign</div>
       ${cityPicker()}
+      <button class="go-btn" type="button" data-play="campaign" disabled><span>Play <b data-k="city-name">${pickedName()}</b></span><small>New streets every night &middot; everything you own &middot; half the ZP</small></button>
+      <button class="linkish gentle" type="button" data-play="story" disabled>Too hard? Play it gentle: more time, softer bites, no ZP</button>
+      <div class="ph" style="margin-top:18px">Ranked</div>
       <div class="modes tight">
-        <button class="mode hot" type="button" data-play="solo" disabled><span class="body"><h3>Today's night <span class="tag g">Ranked</span></h3><p>Port Halden, the same streets for everyone today. Your ranked loadout.</p>${carrying('ranked')}</span>${ICON.chev}</button>
-        <button class="mode" type="button" data-play="practice" disabled><span class="body"><h3>Practice in <b data-k="city-name">${pickedName()}</b> <span class="tag m">Not ranked</span></h3><p>New streets every time, everything you own. Half the ZP.</p>${carrying('open')}</span>${ICON.chev}</button>
-        <button class="mode" type="button" data-play="story" disabled><span class="body"><h3>Story of <b data-k="city-name">${pickedName()}</b> <span class="tag m">Gentle</span></h3><p>More time, mostly walkers, softer bites. No ZP.</p></span>${ICON.chev}</button>
+        <button class="mode hot" type="button" data-play="solo" disabled><span class="body"><h3>Today's night <span class="tag g">Ranked</span></h3><p>Port Halden, the same streets for everyone today.</p>${carrying('ranked')}</span>${ICON.chev}</button>
       </div>`)}
     ${sheet('rooms', 'Play with others', `
       <div class="modes tight">
@@ -276,14 +275,12 @@ export const play: Page = {
       const o = t.closest<HTMLElement>('[data-open]');
       if (o) { open(o.dataset.open!); return; }
       if (t.closest('[data-close]') || t.classList.contains('sheet') || t.closest('[data-play]:not([data-play=join])')) { open(null); return; }
-      // picking a city: practice and story nights go there
+      // picking a city: campaign and gentle nights go there
       const b = t.closest<HTMLButtonElement>('[data-city]');
       if (!b || b.disabled) return;
       pickCity(b.dataset.city!);
       root.querySelectorAll<HTMLButtonElement>('[data-city]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); });
       root.querySelectorAll('[data-k=city-name]').forEach((x) => { x.innerHTML = pickedName(); });
-      const line = root.querySelector<HTMLElement>('[data-k=city-line]');
-      if (line) line.innerHTML = cityLine();
     });
     root.addEventListener('submit', () => open(null)); // a room code: the rooms open over the page
     const esc2 = (e: KeyboardEvent) => { if (!root.isConnected) { window.removeEventListener('keydown', esc2); return; } if (e.key === 'Escape') open(null); };

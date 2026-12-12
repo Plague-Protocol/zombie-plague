@@ -207,6 +207,10 @@ export const CHAPTER_HEAL = 25; // you catch your breath on the way through
  * crowd are runners, and the waves are bigger. By chapter. */
 export const CHAPTER_RUNNERS = [0.1, 0.16, 0.22] as const;
 export const CHAPTER_WAVES = [1, 1.25, 1.5] as const;
+/** A city's threat (content: 0 in Port Halden, rising city by city), on top of the chapter's depth, for each level: */
+export const THREAT_RUNNERS = 0.04; // more of the resting crowd are runners
+export const THREAT_WAVES = 0.12; // waves that much bigger
+export const THREAT_GUARD = 0.08; // a step guarded that much more often
 
 // ---- protective gear: takes a share of every hit and wears down doing it (from zombies now, and
 // from anything else that hurts the player later)

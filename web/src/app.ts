@@ -183,7 +183,7 @@ app.addEventListener('click', (e) => {
   const btn = t.closest<HTMLButtonElement>('[data-play]');
   if (!btn || btn.disabled || !game || btn.dataset.play === 'join') return;
   const k = btn.dataset.play;
-  if (k === 'solo' || k === 'practice') game.playSolo(k === 'practice', true, k === 'practice' ? pickedCity() : undefined);
+  if (k === 'solo' || k === 'campaign') game.playSolo(k === 'campaign', true, k === 'campaign' ? pickedCity() : undefined);
   else if (k === 'training') game.playTraining();
   else if (k === 'story') game.playStory(true, pickedCity());
   else if (k === 'offline') game.playSolo(true);

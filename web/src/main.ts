@@ -14,7 +14,7 @@ import type { Loadout } from '../../core/loadout';
 import { SURVIVORS, type SurvivorId } from '../../core/survivors';
 import type { SkinName } from './render/characters';
 import { chapterCount, chapterInfo, content, FIRST_CITY, selfSlot, setChapter, setCity, setContent, stepDef, type Content } from '../../core/content';
-import { cityOpen, markCityDone, nextCity } from './seams/cities';
+import { cityOpen, markCityDone, nextCity, pickCity } from './seams/cities';
 import { GameView } from './render/view';
 import { loadCharacterAssets } from './render/characters';
 import { loadModels } from './render/models';
@@ -483,7 +483,7 @@ function finish(): void {
   // out of a city (not the guided night): the next one opens
   if (state.phase === 'won' && !trainingNight) {
     const id = state.city ?? FIRST_CITY, after = nextCity(id);
-    if (markCityDone(id) && after) setTimeout(() => hud.toast(`${after.name} is open! Choose it on the Play page.`, 6000, 'good'), 2500);
+    if (markCityDone(id) && after) { pickCity(after.id); setTimeout(() => hud.toast(`${after.name} is open, and harder. It is next in your campaign.`, 6000, 'good'), 2500); }
   }
   const result: RunResult = {
     seed: state.night,

@@ -15,7 +15,7 @@ import {
   ALARM_RADIUS, ALARM_SECONDS, ALARM_SHOT_RADIUS, BOTTLE_FLIGHT, BOTTLE_RANGE, BOTTLES_PRICE, CLEAR_COUNT, FUEL_SECONDS,
   JERRYCAN_FUEL, JERRYCAN_PRICE, LURE_RADIUS, LURE_SECONDS, PUMP_RATE, REFUEL_SECONDS, SEARCH_SECONDS, START_BOTTLES,
   SURVIVOR_FUNDS, TALK_SECONDS,
-  CHAPTER_BONUS, CHAPTER_HEAL, CHAPTER_RUNNERS, CHAPTER_WAVES, GEAR,
+  CHAPTER_BONUS, CHAPTER_HEAL, CHAPTER_RUNNERS, CHAPTER_WAVES, GEAR, THREAT_GUARD, THREAT_RUNNERS, THREAT_WAVES,
   ESCORT_NEAR, ESCORT_SPEED, FLARE_RADIUS, FLARE_SECONDS,
   ANTIVIRAL_KEEP, ANTIVIRAL_PRICE, ANTIVIRAL_SECONDS, BITE_COST, BITTEN_CHANCE, BITTEN_COUGH, BITTEN_TURNS, BODIES, BURST, BURST_ALERT, CHECK_RADIUS,
   CHECK_SECONDS, COUGH_EVERY, COUGH_FROM, COUGH_NOISE, DORMANT, DORMANT_HEAR, DORMANT_WAKE, DREAD_SECONDS, FALLEN, FALLEN_QUIET,
@@ -39,7 +39,7 @@ import type {
   TaskId, Theme, Vec2, Vehicle, WeaponKind, Zombie, ZombieKind,
 } from './types';
 import { dsin, dcos, datan2, dhypot } from './dmath';
-import { chapterCount, chapterDepth, cityDef, FIRST_CITY } from './content';
+import { chapterCount, chapterDepth, cityDef, cityThreat, FIRST_CITY } from './content';
 
 export type { Arsenal, Work };
 
@@ -138,6 +138,8 @@ export interface GameState extends Forwarded {
   city?: string;
   /** How hard this chapter is, 0 to 2: which of each per-chapter tuning list it takes (Port Halden: the chapter). */
   depth: number;
+  /** How much harder than Port Halden the city is (absent: 0): more runners, bigger waves, more guards. */
+  threat?: number;
   phase: Phase;
   lossReason: LossReason | null;
   map: MapData;
@@ -259,6 +261,7 @@ export function createGame(
     ...(story ? { story: true } : {}),
     ...(city ? { city } : {}),
     depth: chapterDepth(opts.chapter ?? 0, city),
+    ...(cityThreat(city) ? { threat: cityThreat(city) } : {}),
     phase: 'playing' as const,
     lossReason: null,
     map: level.map,
@@ -947,7 +950,7 @@ function callOut(s: GameState, z: Zombie): void {
 /** The city's resting population: denser downtown, thin in the outskirts, none near the start. */
 function populate(s: GameState): void {
   const cap = ZOMBIE_CAP - 16 - INTERIORS * INTERIOR_DEAD[1]; // leave room for the waves, and the ones lying in the walk-ins
-  const runners = CHAPTER_RUNNERS[Math.min(s.depth, CHAPTER_RUNNERS.length - 1)]!; // deeper in, some of them run
+  const runners = CHAPTER_RUNNERS[Math.min(s.depth, CHAPTER_RUNNERS.length - 1)]! + THREAT_RUNNERS * (s.threat ?? 0); // deeper in, some of them run
   for (const b of s.map.blocks) {
     const rate = ZOMBIES_PER_BLOCK[b.district];
     const n = Math.floor(rate + next(s.rng));
@@ -985,7 +988,7 @@ function guardCurrent(s: GameState): void {
   s.guarded.push(t.id);
   if (t.kind === 'clear' || t.effect === 'escort-end' || t.needsEscort) return; // those bring their own trouble
   const ch = Math.min(s.depth, GUARD_CHANCE.length - 1);
-  if (next(s.rng) >= GUARD_CHANCE[ch]!) return;
+  if (next(s.rng) >= GUARD_CHANCE[ch]! + THREAT_GUARD * (s.threat ?? 0)) return;
   const spots = t.parts && t.got ? t.parts.filter((_, i) => !t.got![i]) : [t.pos];
   let n = 0;
   for (let k = 0; k < GUARDS[ch]!; k++) {
@@ -1033,7 +1036,7 @@ function releaseChase(s: GameState): void {
 
 function spawnWave(s: GameState, tier: number): void {
   const wave = SPAWNS_BY_TIER[tier]!;
-  const more = CHAPTER_WAVES[Math.min(s.depth, CHAPTER_WAVES.length - 1)]!;
+  const more = CHAPTER_WAVES[Math.min(s.depth, CHAPTER_WAVES.length - 1)]! * (1 + THREAT_WAVES * (s.threat ?? 0));
   const kinds: ZombieKind[] = [
     ...Array<ZombieKind>(Math.round(wave.runner * more)).fill('runner'), ...Array<ZombieKind>(Math.round(wave.walker * more)).fill('walker'),
   ];

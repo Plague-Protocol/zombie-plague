@@ -34,10 +34,12 @@ if (['pistol', 'shotgun', 'rifle', 'baton', 'bat', 'machete', 'smg', 'hunting', 
   });
 }
 const scene = new Scene();
-scene.add(new AmbientLight(0xffffff, 1.5));
-const key = new DirectionalLight(0xfff0d8, 2.4); key.position.set(-2, 5, 6); scene.add(key);
-const rim = new DirectionalLight(0xff5a4a, 1.0); rim.position.set(4, 2, -5); scene.add(rim);
-const fill = new PointLight(0x84cc16, 3, 10); fill.position.set(2, -1, 3); scene.add(fill);
+// lit like a shop display: dark guns must read on the site's dark pages (a strong key, a white rim behind, warm fill)
+scene.add(new AmbientLight(0xffffff, 2.6));
+const key = new DirectionalLight(0xfff4e4, 4.2); key.position.set(-2, 5, 6); scene.add(key);
+const top = new DirectionalLight(0xffffff, 2.2); top.position.set(0, 8, 0); scene.add(top);
+const rim = new DirectionalLight(0xffffff, 3.2); rim.position.set(3, 3, -6); scene.add(rim);
+const fill = new PointLight(0xffd9a0, 6, 10); fill.position.set(2, -1, 3); scene.add(fill);
 scene.add(obj);
 // frame it: centre the item, and back the camera off until it fills about two thirds of the frame
 const box = new Box3().setFromObject(obj), size = box.getSize(new Vector3()), mid = box.getCenter(new Vector3());

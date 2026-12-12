@@ -85,6 +85,9 @@ export interface CityDef {
   arrive: { other: string[]; final: string[] };
   /** The ending when you get out, if the city has its own. */
   won?: Ending;
+  /** How much harder than Port Halden it is, 0 to 2 (content v4 on): more runners, bigger waves, more guards, on top
+   * of each chapter's own depth. Each city opens after the one before, so the nights get harder as you go. */
+  threat?: number;
 }
 
 /** The story around the steps: the intro, chapter cards, radio calls as it gets worse, endings. */
@@ -160,6 +163,9 @@ export function chapterDepth(chapter: number, city?: string): number {
   if (set !== undefined) return Math.max(0, Math.min(2, set));
   return n <= 1 ? 0 : Math.min(2, Math.round((Math.min(chapter, n - 1) * 2) / (n - 1)));
 }
+
+/** How much harder than Port Halden a city is, 0 to 2. */
+export function cityThreat(city?: string): number { return Math.max(0, Math.min(2, cityDef(city).threat ?? 0)); }
 
 /** How many missions a chapter deals, and how many the chapters before it dealt (where its share of the pool starts). */
 export function chapterSteps(chapter: number, city?: string): { count: number; before: number } {

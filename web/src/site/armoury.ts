@@ -1,4 +1,4 @@
-// The Armoury page: the bank, the two loadouts (ranked, inside the budget everyone shares; practice, without a limit),
+// The Armoury page: the bank, the two loadouts (ranked, inside the budget everyone shares; campaign, without a limit),
 // the shop (kit to buy or borrow for a night), weapon upgrades, and loans. Loaded only when the page opens; the
 // catalogue and rules are core/armoury.ts, the same file the server checks against.
 import {
@@ -6,7 +6,7 @@ import {
   STANDARD, UPGRADE_NAMES, upgradable, upgradePrice, weaponsOf, type KitId, type LendRate, type LoanDays, type Loadout, type UpId,
   MAX_GRIT, perkAt, ROSTER, salePrice, SURVIVORS, svLevel, svPrice, type SurvivorId, type SaleScope,
 } from '../../../core/armoury';
-import { UPGRADE_MAX, WEAPON_NAMES } from '../../../core/config';
+import { GUNS, MELEE, UPGRADE_MAX, WEAPON_NAMES } from '../../../core/config';
 import type { WeaponKind } from '../../../core/types';
 import { armoury, armouryPost, esc, fmt, inMiniPay, itemArt, type ArmouryView } from './kit';
 import { ADD_CASH } from '../net/account';
@@ -18,11 +18,37 @@ const TABS: Array<[Tab, string]> = [['shop', 'Shop'], ['upgrades', 'Upgrade'], [
 const GROUPS: Array<[string, string]> = [['weapon', 'Weapons'], ['gear', 'Gear'], ['supply', 'Supplies']];
 const clone = (l: Loadout): Loadout => ({ ...l, kit: [...l.kit], ups: { ...l.ups } });
 
+/** How rare a thing is, by the loadout points it costs: the colour its case, tag and button take. */
+const RARITY = ['Common', 'Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'] as const;
+const rarity = (points: number) => Math.max(1, Math.min(5, points));
+const pointsOf = (id: string) => (KIT.find((k) => k.id === id)?.points ?? 0);
+const CLASS: Record<string, string> = {
+  pistol: 'Sidearm', shotgun: 'Shotgun', rifle: 'Assault', smg: 'SMG', hunting: 'Marksman', crossbow: 'Silent',
+  baton: 'Melee', bat: 'Melee', machete: 'Blade', axe: 'Melee', sledge: 'Heavy', chainsaw: 'Power tool',
+};
+const classOf = (id: string) => CLASS[id] ?? (KIT.find((k) => k.id === id)?.group === 'gear' ? 'Gear' : 'Supply');
+/** A display case: the picture lit on its shelf, corner marks, and what it is. */
+const showcase = (id: string, cls = '') => `<div class="case${cls ? ` ${cls}` : ''}"><span class="lbl">${esc(classOf(id))}</span><img src="${itemArt(id)}" alt="" loading="lazy" width="320" height="200" /><i class="cn"></i></div>`;
+/** A weapon's numbers as bars (the base weapon, before upgrades). */
+function statBars(id: string): string {
+  const bar = (k: string, frac: number, v: string, cls = '') => `<div class="sb${cls}"><span>${k}</span><i><b style="width:${Math.round(Math.max(0.05, Math.min(1, frac)) * 100)}%"></b></i><em>${v}</em></div>`;
+  if (id in GUNS) {
+    const g = GUNS[id as keyof typeof GUNS], hit = g.damage * g.pellets;
+    return `<div class="bars">${bar('DMG', hit / 140, String(hit))}${bar('RATE', (1 / g.interval) / 14, `${(1 / g.interval).toFixed(1)}/s`, ' y')}${bar('RANGE', g.range / 44, `${g.range}m`, ' b')}${bar('NOISE', g.noise / 45, g.noise <= 5 ? 'silent' : String(g.noise), ' r')}</div>`;
+  }
+  if (id in MELEE) {
+    const m = MELEE[id as keyof typeof MELEE];
+    return `<div class="bars">${bar('DMG', m.damage / 115, String(m.damage))}${bar('RATE', (1 / m.interval) / 8, `${(1 / m.interval).toFixed(1)}/s`, ' y')}${bar('REACH', m.range / 2.8, `${m.range}m`, ' b')}${bar('NOISE', m.noise / 45, m.noise <= 5 ? 'silent' : String(m.noise), ' r')}</div>`;
+  }
+  return '';
+}
+
 export function mountArmoury(root: HTMLElement): void {
   let v: ArmouryView | null = null;
   let slot: Slot = 'ranked';
   let tab: Tab = (['shop', 'upgrades', 'loadout', 'survivors', 'bank'] as const).find((t) => location.hash === `#${t}`) ?? 'shop';
   let group = 'weapon'; // the shop's shelf
+  let upw: string = 'pistol'; // the weapon on the workbench
   let draft: Record<Slot, Loadout> = { ranked: { kit: [], ups: {} }, open: { kit: [], ups: {} } };
   let dirty = false, msg = '', err = '', busy = false;
   let term: LoanDays = 3; // what the shop's borrow prices are for
@@ -67,26 +93,21 @@ export function mountArmoury(root: HTMLElement): void {
     ${tab === 'shop' ? `
     <div class="shopbar"><div class="seg shelf">${GROUPS.map(([g, title]) => `<button type="button" data-a="group:${g}" class="${group === g ? 'on' : ''}">${title}</button>`).join('')}</div>
       <div class="termbar"><span class="k">Borrow for</span><div class="seg">${LOAN_DAYS.map((d) => `<button type="button" data-a="term:${d}" class="${term === d ? 'on' : ''}">${d} day${d > 1 ? 's' : ''}</button>`).join('')}</div></div></div>
-    <div class="grid shopgrid">${KIT.filter((k) => k.group === group).map((k) => shopCard(k.id)).join('')}</div>
+    ${group === 'weapon' ? featured() : ''}
+    <div class="grid shopgrid">${KIT.filter((k) => k.group === group).sort((a, b) => a.points - b.points || a.price - b.price).map((k) => shopCard(k.id)).join('')}</div>
     <p class="sub" style="margin-top:14px;font-size:14px">Buy to keep, or borrow for a few days (from the armoury, or another player for less). What you own you can lend out and bank ${Math.round(lenderCut(100))}% of the fee.</p>` : ''}
-    ${tab === 'upgrades' ? `
-    <div class="sec"><p class="sub">Permanent, for weapons you own. A level brought into a night costs a loadout point. Buy more weapons in the Shop to upgrade them.</p>
-      <div class="grid upgrid">${ALL_WEAPONS.filter((w) => (STANDARD as readonly string[]).includes(w) || v!.owned.kit.includes(w as KitId)).map((w) => `<div class="card"><div class="itemart sm"><img src="${itemArt(w)}" alt="" loading="lazy" width="320" height="200" /></div><h3>${WEAPON_NAMES[w]}</h3>${upgradable(w as WeaponKind).map((u) => {
-        const top = UPGRADE_MAX[u], n = v!.owned.ups[`${w}.${u}` as UpId] ?? 0, base = n < top ? upgradePrice(w as WeaponKind, u, n + 1) : 0, price = cost(base, 'upgrade');
-        return `<div class="uprow"><span>${UPGRADE_NAMES[u]}</span><span class="pips">${Array.from({ length: top }, (_, k) => `<em class="${k < n ? 'on' : ''}"></em>`).join('')}</span>${n < top ? `<button class="btn ghost sm" type="button" data-a="buy:${w}.${u}"${v!.cash < price || busy ? ' disabled' : ''}>${priced(base, price)}</button>` : '<span class="tag g">Max</span>'}</div>`;
-      }).join('')}</div>`).join('')}</div>
-    </div>` : ''}
+    ${tab === 'upgrades' ? bench() : ''}
     ${tab === 'loadout' ? `
       <div class="card" style="max-width:720px">
         <div class="ph">Loadout</div>
         <h3>What you carry in</h3>
         <div class="seg" style="grid-template-columns:1fr 1fr;margin:10px 0 14px">
           <button type="button" data-a="slot:ranked" class="${slot === 'ranked' ? 'on' : ''}">Ranked &middot; ${loadoutPoints(draft.ranked)}/${RANKED_POINTS} pts</button>
-          <button type="button" data-a="slot:open" class="${slot === 'open' ? 'on' : ''}">Solo practice &middot; no limit</button>
+          <button type="button" data-a="slot:open" class="${slot === 'open' ? 'on' : ''}">Campaign &middot; no limit</button>
         </div>
         <p class="slotnote">${slot === 'ranked'
           ? `<b>Used for solo (today's city) and multiplayer rooms</b>, the nights that count on the leaderboard. To keep it fair, everyone gets the same ${RANKED_POINTS} points to spend on what they own: owning more gives you choice, not more power.`
-          : '<b>Used for solo practice</b>: a random city every time, not on the leaderboard. Bring anything you own, with no points limit, to try kit out or learn the streets. Practice banks half the ZP.'}</p>
+          : '<b>Used for the campaign</b>: the cities you have opened, each harder than the one before. Not on the leaderboard, so bring anything you own, with no points limit. Campaign nights bank half the ZP.'}</p>
         <div class="ph">Survivor</div>
         <div class="who">${mine.map((id) => `<button type="button" class="face${who === id ? ' on' : ''}" data-a="sv:${id}" title="${esc(ROSTER[id].perk)}"><img src="/survivors/${id}.webp" alt="" width="60" height="72" /><span>${SURVIVORS[id].name}</span></button>`).join('')}</div>
         <label class="ups" style="margin:8px 0 14px">${SURVIVORS[who].name}'s perk<select data-a="grit">${Array.from({ length: svLevel(v.owned, who) }, (_, k) => `<option value="${k}"${grit === k ? ' selected' : ''}>${k ? `Level ${k}: ${perkAt(who, k)} (${k} pt${k > 1 ? 's' : ''})` : `Base: ${perkAt(who, 0)}`}</option>`).join('')}</select></label>
@@ -135,6 +156,33 @@ export function mountArmoury(root: HTMLElement): void {
   function cost(base: number, what: Exclude<SaleScope, 'all'>): number { return salePrice(base, what, v!.sale); }
   function priced(base: number, now: number): string { return now < base ? `<s class="was">${fmt(base)}</s> ${fmt(now)}` : fmt(now); }
 
+  /** The top of the weapons shelf: the best weapon you do not have yet, shown big. */
+  function featured(): string {
+    const pick = KIT.filter((k) => k.group === 'weapon' && !v!.owned.kit.includes(k.id)).sort((a, b) => b.points - a.points || b.price - a.price)[0];
+    if (!pick) return '';
+    const r = rarity(pick.points), price = cost(pick.price, 'weapon');
+    return `<div class="feat r${r}">${showcase(pick.id, 'big')}<div class="fbody"><span class="rar">${price < pick.price ? 'On sale' : 'Top of the rack'} &middot; ${RARITY[r]}</span><h2>${esc(pick.name)}</h2><p>${esc(pick.blurb)}</p>${statBars(pick.id)}</div>
+      <div class="fbuy"><b>${priced(pick.price, price)} <small>ZP</small></b><button class="btn sm" type="button" data-a="buy:${pick.id}"${v!.cash < price || busy ? ' disabled' : ''}>Buy</button></div></div>`;
+  }
+
+  /** The workbench: your weapons in a row of slots; the one picked on the bench with all its upgrades. */
+  function bench(): string {
+    const mine = ALL_WEAPONS.filter((w) => (STANDARD as readonly string[]).includes(w) || v!.owned.kit.includes(w as KitId));
+    if (!mine.includes(upw as WeaponKind)) upw = mine[0]!;
+    const lv = (w: string) => upgradable(w as WeaponKind).reduce((n, u) => n + (v!.owned.ups[`${w}.${u}` as UpId] ?? 0), 0);
+    const top = (w: string) => upgradable(w as WeaponKind).reduce((n, u) => n + UPGRADE_MAX[u], 0);
+    const w = upw, r = rarity(pointsOf(w));
+    const rows = upgradable(w as WeaponKind).map((u) => {
+      const max = UPGRADE_MAX[u], n = v!.owned.ups[`${w}.${u}` as UpId] ?? 0, base = n < max ? upgradePrice(w as WeaponKind, u, n + 1) : 0, price = cost(base, 'upgrade');
+      return `<div class="uprow"><span>${UPGRADE_NAMES[u]}</span><span class="pips">${Array.from({ length: max }, (_, k) => `<em class="${k < n ? 'on' : ''}"></em>`).join('')}</span>${n < max ? `<button class="btn ghost sm" type="button" data-a="buy:${w}.${u}"${v!.cash < price || busy ? ' disabled' : ''}>${priced(base, price)}</button>` : '<span class="tag g">Max</span>'}</div>`;
+    }).join('');
+    return `<div class="benchwrap">
+      <div class="slots" role="tablist">${mine.map((x) => `<button type="button" role="tab" class="slot r${rarity(pointsOf(x))}${x === w ? ' on' : ''}" data-a="upw:${x}" aria-selected="${x === w}"><img src="${itemArt(x)}" alt="" /><b>${WEAPON_NAMES[x as WeaponKind]}</b><small>${lv(x)}/${top(x)}</small></button>`).join('')}</div>
+      <div class="benchpanel r${r}">${showcase(w, 'big')}<div class="bbody"><span class="rar">${RARITY[r]} &middot; ${esc(classOf(w))}</span><h2>${WEAPON_NAMES[w as WeaponKind]}</h2>${rows}
+        <p class="fine">Upgrades are yours for good. Each level you bring into a night costs a loadout point.</p></div></div>
+      <p class="fine">More weapons in the <a href="#shop" data-a="tab:shop">Shop</a>.</p></div>`;
+  }
+
   /** A shop card: buy it; borrow it (from the armoury, or the cheapest player offer) for the chosen term; or, owned, lend it out. */
   function shopCard(id: KitId): string {
     const k = kitDef(id), own = v!.owned.kit.includes(id), loan = v!.loans.find((x) => x.item === id), mineListed = listed(id), price = cost(k.price, k.group);
@@ -154,7 +202,9 @@ export function mountArmoury(root: HTMLElement): void {
         <button class="btn ghost sm" type="button" data-a="borrow:${id}"${broke || full || busy ? ' disabled' : ''} title="From the armoury, ${term} day${term > 1 ? 's' : ''}">Borrow ${fmt(loanFee(id, term))}</button>
         ${offer ? `<button class="btn ghost sm offer" type="button" data-a="borrowp:${id}:${offer.listing}"${broke || full || busy || v!.cash < off ? ' disabled' : ''} title="From ${esc(offer.lender)}, ${term} day${term > 1 ? 's' : ''}">From ${esc(offer.lender)} &middot; ${fmt(off)}</button>` : ''}`;
     }
-    return `<div class="card shop${own ? ' own' : ''}"><div class="itemart"><img src="${itemArt(id)}" alt="" loading="lazy" width="320" height="200" /></div><div class="ph">${k.points} pt${k.points > 1 ? 's' : ''} in a loadout</div><h3>${esc(k.name)} ${tag}</h3><p>${esc(k.blurb)}</p>
+    const r = rarity(k.points);
+    return `<div class="card shop r${r}${own ? ' own' : ''}"><span class="rar">${RARITY[r]}</span>${showcase(id)}<h3>${esc(k.name)} ${tag}</h3><p>${esc(k.blurb)}</p>
+      ${statBars(id)}<div class="pr"><b>${priced(k.price, price)} <small>ZP</small></b><span>${k.points} PT${k.points > 1 ? 'S' : ''}</span></div>
       <div class="buy">${actions}</div></div>`;
   }
 
@@ -219,6 +269,7 @@ export function mountArmoury(root: HTMLElement): void {
     if (k === 'slot') { slot = arg as Slot; draw(); }
     else if (k === 'tab') { tab = arg as Tab; msg = ''; err = ''; history.replaceState(null, '', `${location.pathname}${location.search}#${tab}`); draw(); root.scrollIntoView({ block: 'start' }); }
     else if (k === 'group') { group = arg; draw(); }
+    else if (k === 'upw') { upw = arg; draw(); }
     else if (k === 'sv') {
       const l = draft[slot], id = arg as SurvivorId;
       if (id === 'sam') { delete l.survivor; delete l.grit; } else { l.survivor = id; l.grit = Math.min(l.grit ?? 0, svLevel(v.owned, id) - 1); if (!l.grit) delete l.grit; }

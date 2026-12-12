@@ -96,7 +96,7 @@ describe('cities', () => {
     for (const c of cities().slice(1)) {
       for (let ch = 0; ch < c.chapters.length; ch++) {
         let wins = 0, timeouts = 0;
-        const N = 6;
+        const N = Number(process.env.BOT_N ?? 6);
         for (let n = 1; n <= N; n++) {
           const g = chapterOf(c.id, ch, n * 7919 + ch);
           const field = { target: null as Vec2 | null, f: null as Int16Array | null };
