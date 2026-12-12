@@ -341,7 +341,7 @@ export const ranks: Page = {
   html: () => `
   <div class="wrap page">
     ${head('Rankings', 'Leaderboards', 'Every run is replayed on the server before it counts.', ICON.trophy)}
-    <div class="seg" role="tablist">${(Object.keys(BOARD_NAMES) as Kind[]).map((k, i) => `<button type="button" role="tab" data-kind="${k}"${i ? '' : ' class="on"'}>${BOARD_NAMES[k]}</button>`).join('')}</div>
+    <div class="btabs" role="tablist">${(Object.keys(BOARD_NAMES) as Kind[]).map((k, i) => `<button type="button" role="tab" data-kind="${k}"${i ? '' : ' class="on"'}><span class="bi">${BOARD_ICON[k]}</span>${BOARD_NAMES[k]}</button>`).join('')}</div>
     <div data-k="board"><div class="loading"><i></i>Loading the board&hellip;</div></div>
   </div>`,
   mount(root, ctx) {
@@ -363,17 +363,29 @@ export const ranks: Page = {
     void show();
   },
 };
+/** Each board's mark on its tab. */
+const BOARD_ICON: Record<Kind, string> = { night: '&#9788;', week: '&#9783;', all: '&#8734;', streak: '&#187;', rooms: ICON.users };
+/** A title's tier, as the armoury's rarities: Legend gold down to Rookie grey; Bitten is red. */
+const TITLE_TIER: Record<string, string> = { legend: 'r5', veteran: 'r4', survivor: 'r3', runner: 'r2', scavenger: 'r1', rookie: 'r1', bitten: 'rx' };
+const ttl = (t: string) => `<span class="ttl2 ${TITLE_TIER[t.toLowerCase()] ?? 'r1'}">${esc(t)}</span>`;
+/** A rank in a six-sided badge (medal colours for the top three). */
+const badge = (rank: number, big = false) => `<span class="hex${rank <= 3 ? ` m${rank}` : ''}${big ? ' big' : ''}"><b>${rank}</b></span>`;
 function drawBoard(b: Board): string {
-  const v = (n: number) => `${fmt(n)} ${unitOf(b, n)}`;
+  const v = (n: number) => `${fmt(n)} <small>${unitOf(b, n)}</small>`;
   const me = b.me
-    ? `<div class="mine"><span class="mk">You</span><b class="mr">#${b.me.rank}</b><span class="mo">of ${fmt(b.of)}</span><span class="ttl">${esc(b.me.title)}</span><b class="mv">${v(b.me.value)}</b>${b.me.toNext ? `<span class="mn">${fmt(b.me.toNext.gap)} to pass <b>${esc(b.me.toNext.name)}</b></span>` : ''}</div>`
-    : account() ? '' : '<div class="mine">Sign in and play to see where you stand. <button class="linkish" type="button" data-signin>Sign in</button></div>';
+    ? (() => {
+        const m = b.me, gap = m.toNext?.gap ?? 0, prog = m.toNext ? Math.max(0.04, Math.min(1, Math.max(0, m.value) / Math.max(1, Math.max(0, m.value) + gap))) : 1;
+        return `<div class="mine2${m.rank <= 3 ? ` m${m.rank}` : ''}">${badge(m.rank, true)}<div class="mb"><span class="mk">You &middot; of ${fmt(b.of)}</span><b class="mname">${esc(account() ? shown(account()!) : 'You')}</b>${ttl(m.title)}
+          <div class="mgo"><i><b style="width:${Math.round(prog * 100)}%"></b></i><span>${m.toNext ? `${fmt(gap)} to pass <b>${esc(m.toNext.name)}</b>` : 'Top of the board'}</span></div></div><b class="mv">${v(m.value)}</b></div>`;
+      })()
+    : account() ? '' : '<div class="mine2 out"><span class="hex big"><b>?</b></span><div class="mb"><span class="mk">You</span><b class="mname">Not on the board</b><span class="muted">Sign in and play to see where you stand.</span></div><button class="btn sm" type="button" data-signin>Sign in</button></div>';
   if (!b.rows.length) return `${me}<div class="empty"><span class="ico">${ICON.trophy}</span><p><b>The board is empty</b>${EMPTY[b.kind]}</p></div>${rules(b)}`;
   const top = b.rows.slice(0, 3), order = top.length === 3 ? [top[1]!, top[0]!, top[2]!] : top;
-  const pod = `<div class="podium">${order.map((r) => `<div class="pod m${r.rank}${r === top[0] ? ' p1' : ''}"><div class="medal">${ICON.trophy}<b>${r.rank}</b></div><span class="n">${seenDot(r.on)}${esc(r.name)}</span><span class="ttl">${esc(r.title)}</span><div class="v">${v(r.value)}</div></div>`).join('')}</div>`;
+  const pod = `<div class="podium2">${order.map((r) => `<div class="pz m${r.rank}"><div class="pzc">${r.rank === 1 ? '<span class="crown">&#9819;</span>' : ''}<div class="medal">${ICON.trophy}</div><span class="n">${seenDot(r.on)}${esc(r.name)}</span>${ttl(r.title)}<div class="v">${v(r.value)}</div></div><div class="pzb"><b>${r.rank}</b></div></div>`).join('')}</div>`;
   const best = Math.max(1, ...b.rows.map((r) => r.value));
   const myName = account() ? shown(account()!) : null;
-  const rows = `<ol class="rows">${b.rows.map((r) => `<li class="${r.rank <= 3 ? `m${r.rank}` : ''}${r.name === myName ? ' me' : ''}"><span class="rk">${r.rank <= 3 ? `<span class="mdl">${ICON.trophy}</span>` : `#${r.rank}`}</span><span class="n"><b>${seenDot(r.on)}${esc(r.name)} <span class="tag r">${esc(r.title)}</span></b><span class="d">${esc(detail(b.kind, r.detail))}${b.kind === 'night' && typeof r.detail.run === 'string' && /^[0-9a-f-]{36}$/.test(r.detail.run) ? ` &middot; <a class="race" href="/play?race=${r.detail.run}">Race their ghost</a>` : ''}</span></span><span class="v">${v(r.value)}<i class="vbar"><b style="width:${Math.max(3, Math.round((Math.max(0, r.value) / best) * 100))}%"></b></i></span></li>`).join('')}</ol>`;
+  const seg = (x: number) => { const n = Math.round(Math.max(0, Math.min(1, x)) * 10); return `<i class="vseg">${Array.from({ length: 10 }, (_, k) => `<u class="${k < n ? 'on' : ''}"></u>`).join('')}</i>`; };
+  const rows = `<ol class="rows2">${b.rows.map((r) => `<li class="${r.rank <= 3 ? `m${r.rank}` : ''}${r.name === myName ? ' me' : ''}">${badge(r.rank)}<span class="n"><b>${seenDot(r.on)}${esc(r.name)}${r.name === myName ? ' <span class="youtag">You</span>' : ''}</b>${ttl(r.title)}<span class="d">${esc(detail(b.kind, r.detail))}${b.kind === 'night' && typeof r.detail.run === 'string' && /^[0-9a-f-]{36}$/.test(r.detail.run) ? ` &middot; <a class="race" href="/play?race=${r.detail.run}">Race their ghost</a>` : ''}</span></span><span class="v"><span>${v(r.value)}</span>${seg(Math.max(0, r.value) / best)}</span></li>`).join('')}</ol>`;
   const legend = b.rows.some((r) => r.on) ? `<p class="seen-key">${seenDot('online')}Online now <span>${seenDot('today')}Active today</span></p>` : '';
   return `${me}${pod}${rows}${legend}${rules(b)}`;
 }
@@ -405,7 +417,7 @@ export const profile: Page = {
           <div class="muted" data-k="since" style="font-size:13px;margin-top:4px">&nbsp;</div>
           <form data-k="name"${me.name ? ' hidden' : ''}><input name="name" maxlength="20" placeholder="Pick a name others see" value="${esc(me.name ?? '')}" aria-label="Name" autocomplete="off" /><button class="btn sm" type="submit">Save</button>${me.name ? '<button class="btn ghost sm" type="button" data-k="cancel">Cancel</button>' : ''}</form>
           <div class="err" data-k="nameerr" style="font-size:14px;min-height:1.2em;margin-top:4px"></div>
-          <div class="pstats"><span><small>Checked runs</small><b data-k="pruns">&mdash;</b></span><span><small>Best lately</small><b data-k="pbest">&mdash;</b></span><span><small>Kills lately</small><b data-k="pkills">&mdash;</b></span></div>
+          <div class="pstats pstats2"><span><small>Checked runs</small><b data-k="pruns">&mdash;</b></span><span><small>Best lately</small><b data-k="pbest">&mdash;</b></span><span><small>Kills lately</small><b data-k="pkills">&mdash;</b></span></div>
         </div>
         <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
           <button class="btn sm" type="button" data-play="solo" disabled>Play now</button>
@@ -413,11 +425,11 @@ export const profile: Page = {
         </div>
       </div>
       <div>
-        <div class="status" data-k="bank" style="margin-bottom:20px"><span class="k">Bank</span><span class="muted">&hellip;</span><a class="btn ghost sm" href="/armoury" style="margin-left:auto">Armoury</a></div>
+        <div class="pbank" data-k="bank"><i class="coin">Z</i><span class="k">Bank</span><span class="muted">&hellip;</span><a class="btn ghost sm" href="/armoury">Armoury</a></div>
         <div class="kicker">Standing</div>
-        <div class="boxes" data-k="boxes" style="margin:8px 0 26px">${(Object.keys(BOARD_NAMES) as Kind[]).map((k) => `<div class="box" data-box="${k}"><div class="k">${BOARD_NAMES[k]}</div><b>&mdash;</b><small>&nbsp;</small></div>`).join('')}</div>
+        <div class="boxes2" data-k="boxes">${(Object.keys(BOARD_NAMES) as Kind[]).map((k) => `<a class="box2" href="/ranks" data-box="${k}"><span class="k"><span class="bi">${BOARD_ICON[k]}</span>${BOARD_NAMES[k]}</span><span class="hex"><b>&mdash;</b></span><span class="bt">&nbsp;</span><small>&nbsp;</small></a>`).join('')}</div>
         <div class="kicker">Last nights</div>
-        <ul class="runs" data-k="runs" style="margin-top:8px"><li><span class="body muted">Loading&hellip;</span></li></ul>
+        <ul class="runs runs2" data-k="runs" style="margin-top:8px"><li><span class="body muted">Loading&hellip;</span></li></ul>
       </div>
     </div>
   </div>`;
@@ -449,13 +461,15 @@ export const profile: Page = {
       btn.disabled = true;
       void setName(v).then((err) => { btn.disabled = false; if (err) errBox.textContent = err; else ctx.refresh(); });
     });
+    root.querySelectorAll<HTMLElement>('[data-box]').forEach((el) => el.addEventListener('click', () => { try { sessionStorage.setItem('zp.board', el.dataset.box!); } catch { /* fine */ } }));
     for (const k of Object.keys(BOARD_NAMES) as Kind[]) {
       void board(k).then((b) => {
         const box = root.querySelector(`[data-box=${k}]`);
         if (!box || !b) return;
-        box.querySelector('b')!.textContent = b.me ? `#${b.me.rank}` : '—';
-        if (b.me && b.me.rank <= 3) box.classList.add(`m${b.me.rank}`);
-        box.querySelector('small')!.textContent = b.me ? `${b.me.title} · ${fmt(b.me.value)} ${unitOf(b, b.me.value)}` : k === 'rooms' ? 'Three rounds to be listed' : 'Not on it yet';
+        box.querySelector('.hex b')!.textContent = b.me ? String(b.me.rank) : '—';
+        if (b.me && b.me.rank <= 3) { box.classList.add(`m${b.me.rank}`); box.querySelector('.hex')!.classList.add(`m${b.me.rank}`); }
+        box.querySelector('.bt')!.innerHTML = b.me ? ttl(b.me.title) : '';
+        box.querySelector('small')!.textContent = b.me ? `${fmt(b.me.value)} ${unitOf(b, b.me.value)}` : k === 'rooms' ? 'Three rounds to be listed' : 'Not on it yet';
       });
     }
     void import('./kit').then((k) => k.armoury()).then((a) => {
@@ -476,8 +490,8 @@ export const profile: Page = {
       list.innerHTML = m.runs.length ? m.runs.map((r) => {
         const won = r.outcome === 'won';
         const what = won ? `Got out with ${Math.round(r.secondsLeft)}s left` : `${r.lossReason === 'caught' ? 'Caught' : 'Turned'} in district ${r.chapter + 1}`;
-        return `<li class="${won ? 'won' : ''}"><span class="body"><b>${what}</b> <span class="tag ${won ? 'g' : 'r'}">${won ? 'Escaped' : 'Lost'}</span><small>${r.kills} kills &middot; ${ago(r.createdAt)}</small></span>`
-          + `<span class="v">${r.replayOk ? `${fmt(r.score)} pts<small>&#10003; verified</small>` : '<small style="color:#ff7a6b">not verified</small>'}</span></li>`;
+        return `<li class="${won ? 'won' : 'lost'}"><span class="ri">${won ? '&#10003;' : '&#9760;'}</span><span class="body"><b>${what}</b><small>${won ? 'Escaped' : 'Lost'} &middot; ${r.kills} kills &middot; ${ago(r.createdAt)}</small></span>`
+          + `<span class="v">${r.replayOk ? `<span>${fmt(r.score)} <small>pts</small></span><em class="stamp">Verified</em>` : '<em class="stamp bad">Not verified</em>'}</span></li>`;
       }).join('') : '<li><span class="body muted">No nights yet. Play now\'s city and it shows up here.</span></li>';
     });
   },
@@ -589,6 +603,12 @@ export const admin: Page = {
 
 export const notFound: Page = {
   title: 'Not found',
-  html: () => `<div class="wrap page">${head('404', 'Nothing here', 'Whatever was on this street is gone.')}<a class="btn" href="/">Back home</a></div>`,
+  html: () => `<div class="wrap page"><div class="lost">
+    <span class="lk"><i></i>Signal lost &middot; ${esc(location.pathname.slice(0, 40))}</span>
+    <b class="l404" aria-hidden="true">404</b>
+    <h1>Nothing here</h1>
+    <p>Whatever was on this street is gone. Turn back before they hear you.</p>
+    <div class="lacts"><a class="btn" href="/">Back home</a><a class="btn red" href="/play">Play</a><a class="btn ghost" href="/ranks">Ranks</a></div>
+  </div></div>`,
 };
 
