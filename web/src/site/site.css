@@ -1315,3 +1315,34 @@ kbd { min-width: 1.6em; padding: 3px 8px; border-radius: 6px; border-bottom-widt
 .keys2 div:first-child { grid-column: span 2; }
 @media (max-width: 460px) { .keys2 div:first-child { grid-column: auto; } }
 @media (max-width: 760px) { .obj2 { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: start; padding: 14px; } .obj2 .hex { grid-row: span 3; } .obj2 .ok { margin-top: 0; } .obj2 p { grid-column: 2; } }
+
+/* ── about: a case file ── */
+.abhero.ab2 { position: relative; border-radius: 0; border-color: rgba(132,204,22,.35); box-shadow: inset 0 1px 0 rgba(132,204,22,.35), 0 0 40px -20px rgba(132,204,22,.5); overflow: hidden; }
+.abhero.ab2::before, .abhero.ab2::after { content: ''; position: absolute; z-index: 3; width: 18px; height: 18px; border: 2px solid #84cc16; pointer-events: none; }
+.abhero.ab2::before { top: 8px; left: 8px; border-right: 0; border-bottom: 0; } .abhero.ab2::after { bottom: 8px; right: 8px; border-left: 0; border-top: 0; }
+.abstamp { position: absolute; z-index: 3; top: 22px; right: 22px; padding: 4px 12px; font: 400 22px/1 'VT323', monospace; letter-spacing: .3em; text-transform: uppercase; color: #e0483a;
+  border: 2px solid #e0483a; transform: rotate(8deg); opacity: .85; text-shadow: 0 0 8px rgba(224,72,58,.6); box-shadow: inset 0 0 10px rgba(224,72,58,.25); }
+.abimg { position: relative; min-height: 260px; }
+.abimg img { width: 100%; height: 100%; display: block; }
+.abimg::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 1px, transparent 1px 3px); }
+.abrec { position: absolute; z-index: 2; left: 34%; bottom: 14px; display: inline-flex; align-items: center; gap: 6px; font: 14px 'VT323', monospace; letter-spacing: .24em; text-transform: uppercase; color: #ff7a6b; }
+.abrec i { width: 8px; height: 8px; border-radius: 50%; background: #e0483a; box-shadow: 0 0 8px #e0483a; animation: lostblink 1.2s steps(2) infinite; }
+.ab2 .abfacts span { border-radius: 0; position: relative; background: linear-gradient(180deg, #121b0f, #090d08); border: 1px solid rgba(132,204,22,.3); box-shadow: inset 0 1px 0 rgba(132,204,22,.3);
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); }
+.ab2 .abfacts b { color: #b6e04a; text-shadow: 0 0 12px rgba(132,204,22,.45); }
+.abcard.ab2 { --ac: #84cc16; border-radius: 0; border-color: color-mix(in srgb, var(--ac) 35%, transparent); border-top: 2px solid var(--ac);
+  background: radial-gradient(ellipse 60% 70% at 0% 0%, color-mix(in srgb, var(--ac) 12%, transparent), transparent 70%), linear-gradient(180deg, #0f160e, #080c08);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); }
+.abcard.ab2.y { --ac: #f2b630; } .abcard.ab2.b { --ac: #4f9dff; } .abcard.ab2.r { --ac: #e0483a; }
+.abcard.ab2::after { content: attr(data-n); position: absolute; top: 10px; right: 16px; font: 400 44px/1 'VT323', monospace; color: color-mix(in srgb, var(--ac) 22%, transparent); }
+.abcard.ab2 .abico { border-radius: 0; border: 0; width: 48px; height: 54px; color: var(--ac); background: color-mix(in srgb, var(--ac) 16%, #080c08); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); filter: drop-shadow(0 0 8px color-mix(in srgb, var(--ac) 40%, transparent)); }
+.abcard.ab2 .dk { color: var(--ac); }
+.abcontact.ab2 { border-radius: 0; border-color: rgba(242,182,48,.4); background: radial-gradient(ellipse 40% 160% at 0% 50%, rgba(242,182,48,.1), transparent 65%), linear-gradient(180deg, #13170b, #0a0d07); }
+.abcontact.ab2 .dk { display: inline-flex; align-items: center; gap: 8px; color: #f2b630; }
+.abcontact.ab2 .sig { width: 8px; height: 8px; border-radius: 50%; background: #84cc16; box-shadow: 0 0 8px #84cc16; animation: lostblink 1.6s steps(2) infinite; }
+.abcontact.ab2 .btn { border-radius: 0; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); padding-left: 22px; padding-right: 22px; }
+@media (prefers-reduced-motion: reduce) { .abrec i, .abcontact.ab2 .sig { animation: none; } }
+@media (max-width: 760px) { .abimg { min-height: 160px; } .abrec { left: 16px; } .abstamp { top: 14px; right: 14px; font-size: 17px; } }
+.abimg img { min-height: 260px; max-height: 420px; object-fit: cover; filter: grayscale(.85) sepia(.35) hue-rotate(50deg) saturate(1.3) brightness(.62) contrast(1.15);
+  mask-image: linear-gradient(90deg, transparent, #000 35%); -webkit-mask-image: linear-gradient(90deg, transparent, #000 35%); }
+@media (max-width: 760px) { .abimg { order: -1; } .abimg img { min-height: 160px; max-height: 200px; mask-image: linear-gradient(180deg, transparent, #000 40%); -webkit-mask-image: linear-gradient(180deg, transparent, #000 40%); } }

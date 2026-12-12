@@ -18,20 +18,20 @@ export const about: Page = {
   title: 'About',
   html: () => `
   <div class="wrap page about">
-    <div class="abhero">
-      <div class="abtext"><div class="kicker">About</div><h1 class="ph1">Zombie Plague</h1>
+    <div class="abhero ab2"><span class="abstamp">Outbreak</span>
+      <div class="abtext"><div class="kicker">Case file &middot; About</div><h1 class="ph1">Zombie Plague</h1>
         <p>A survival horror game in your browser. You were bitten, and the clock is your infection: do each district's jobs, find the doses and get out before you turn. Three cities, each harder than the last, and a ranked night every day with the same streets for everyone.</p>
         <div class="abfacts"><span><b>3</b><small>cities</small></span><span><b>9</b><small>chapters</small></span><span><b>2&ndash;8</b><small>players a room</small></span><span><b>100%</b><small>runs replayed</small></span></div>
       </div>
-      <img src="/intro/bg-zombie-portrait.webp" alt="" loading="lazy" />
+      <div class="abimg"><img src="/intro/bg-zombie-portrait.webp" alt="" loading="lazy" /><span class="abrec"><i></i>Subject 0</span></div>
     </div>
     <div class="abgrid">
-      <div class="abcard"><span class="abico">${ICON.users}</span><span class="dk">Who runs it</span><h3>An independent team</h3><p>Made and run by ${OPERATOR}. It is <b>not</b> made by, run by or affiliated with Opera, MiniPay, Celo or any wallet it works in. Those are places it can be played from; questions about the game come to us.</p></div>
-      <div class="abcard"><span class="abico">${ICON.coin}</span><span class="dk">Free to play</span><h3>No money needed</h3><p>Scrap (found during a night) and ZP (banked between nights, spent in the Armoury) are game currencies: not money, never withdrawn. Optional: buying ZP with a stablecoin, and staked rooms where those who get out split the pot.</p></div>
-      <div class="abcard"><span class="abico">${ICON.play}</span><span class="dk">Getting in</span><h3>Press Play</h3><p>In MiniPay you are signed in with one free signature. Elsewhere, sign in with Google, a passkey or a wallet. The <a href="/how-to-play">field manual</a> has the controls and the rules.</p></div>
-      <div class="abcard"><span class="abico">${ICON.shield}</span><span class="dk">Fair play</span><h3>Every score is replayed</h3><p>A run is sent as the inputs that made it, and the server plays it again before it counts. What is on the board is what really happened.</p></div>
+      <div class="abcard ab2 g" data-n="01"><span class="abico">${ICON.users}</span><span class="dk">Who runs it</span><h3>An independent team</h3><p>Made and run by ${OPERATOR}. It is <b>not</b> made by, run by or affiliated with Opera, MiniPay, Celo or any wallet it works in. Those are places it can be played from; questions about the game come to us.</p></div>
+      <div class="abcard ab2 y" data-n="02"><span class="abico">${ICON.coin}</span><span class="dk">Free to play</span><h3>No money needed</h3><p>Scrap (found during a night) and ZP (banked between nights, spent in the Armoury) are game currencies: not money, never withdrawn. Optional: buying ZP with a stablecoin, and staked rooms where those who get out split the pot.</p></div>
+      <div class="abcard ab2 b" data-n="03"><span class="abico">${ICON.play}</span><span class="dk">Getting in</span><h3>Press Play</h3><p>In MiniPay you are signed in with one free signature. Elsewhere, sign in with Google, a passkey or a wallet. The <a href="/how-to-play">field manual</a> has the controls and the rules.</p></div>
+      <div class="abcard ab2 r" data-n="04"><span class="abico">${ICON.shield}</span><span class="dk">Fair play</span><h3>Every score is replayed</h3><p>A run is sent as the inputs that made it, and the server plays it again before it counts. What is on the board is what really happened.</p></div>
     </div>
-    <div class="abcontact"><span class="dk">Contact</span><a class="btn" href="mailto:${SUPPORT}">${SUPPORT}</a><span class="ablinks"><a href="/privacy">Privacy</a> &middot; <a href="/terms">Terms</a></span></div>
+    <div class="abcontact ab2"><span class="dk"><i class="sig"></i>Comms channel</span><a class="btn" href="mailto:${SUPPORT}">${SUPPORT}</a><span class="ablinks"><a href="/privacy">Privacy</a> &middot; <a href="/terms">Terms</a></span></div>
   </div>`,
 };
 
