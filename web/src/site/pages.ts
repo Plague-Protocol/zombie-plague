@@ -44,13 +44,6 @@ const DISTRICTS = `
   <div class="card"><img class="art" src="/intro/bg-horror.webp" alt="" loading="lazy" /><div class="ph">02 &middot; The docks</div><h3>Across the tracks</h3><p>Work through the yards to the gate in the army barricade. Cars and bikes get you there faster, but every engine is heard.</p></div>
   <div class="card"><img class="art" src="/intro/bg-patient-zero.webp" alt="" loading="lazy" /><div class="ph">03 &middot; The edge</div><h3>The last helicopter</h3><p>The landing zone is the only way out of Port Halden. Get there before the infection reaches zero.</p></div>`;
 
-const THREATS = `
-  <div class="card"><div class="ph">The clock</div><h3>It is your infection</h3><p>Every bite jumps it forward. Antiviral doses hold it back. When it runs out, you are one of them.</p></div>
-  <div class="card"><div class="ph">People</div><h3>Survivors, and who is bitten</h3><p>People ask for help and some will follow you. Someone coughing may already be bitten: check them, and decide whether to leave them.</p></div>
-  <div class="card"><div class="ph">Stealth</div><h3>Light and noise</h3><p>Your light shows you the street and shows you to them. Kill it, throw a bottle to pull them away, and listen for screamers.</p></div>
-  <div class="card"><div class="ph">Loot</div><h3>Houses and stores</h3><p>Search houses for doses, scrap and rounds, but a red X means something is inside. Spend what you find at weapon stores.</p></div>
-  <div class="card"><div class="ph">Wheels</div><h3>Cars and bikes</h3><p>Faster than running, with seats for the people you saved. Watch the fuel, and shake off what grabs on.</p></div>
-  <div class="card"><div class="ph">Memory</div><h3>Your last self</h3><p>Where you fell, you wait, still carrying what you carried. Put it down to take your gear back.</p></div>`;
 
 // ---------------------------------------------------------------- home
 
@@ -492,44 +485,74 @@ export const profile: Page = {
 
 // ---------------------------------------------------------------- how to play
 
+const MANUAL = [['mission', 'Mission'], ['threats', 'Threats'], ['controls', 'Controls'], ['scoring', 'Scoring'], ['faq', 'FAQ']] as const;
+/** The threats, as intel cards: an icon, what it is, what to do about it. */
+const INTEL: Array<[string, string, string, string]> = [
+  ['&#9763;', 'The clock', 'It is your infection', 'Every bite jumps it forward. Antiviral doses hold it back. When it runs out, you are one of them.'],
+  ['&#9888;', 'People', 'Who is bitten?', 'Some will follow you. Someone coughing may already be bitten: check them, and decide whether to leave them.'],
+  ['&#9681;', 'Stealth', 'Light and noise', 'Your light shows them where you are. Kill it, throw a bottle to pull them away, listen for screamers.'],
+  ['&#10006;', 'Loot', 'Houses and stores', 'Search houses for doses, scrap and rounds. A red X means something is inside. Spend scrap at weapon stores.'],
+  ['&#9881;', 'Wheels', 'Cars and bikes', 'Faster than running, with seats for the people you saved. Every engine is heard. Watch the fuel.'],
+  ['&#9760;', 'Memory', 'Your last self', 'Where you fell, you wait, still carrying what you carried. Put it down to take your gear back.'],
+];
 export const how: Page = {
   title: 'How to play',
   html: () => `
-  <div class="wrap page">
-    ${head('Field manual', 'How to play', 'You were bitten in Port Halden. The quarantine is closing district by district, and one last helicopter leaves tonight from the far side of the city.')}
-    <div class="split">
-      <div class="card"><div class="ph">The goal</div><h3>Get out before you turn</h3>
-        <ol class="steps"><li><b>Do the district's jobs.</b> The yellow arrow and the ring on your map show the next one.</li><li><b>Find the way out.</b> It opens once the required jobs are done: the subway, the barricade gate, the landing zone.</li><li><b>Watch the clock.</b> It is your infection. Bites take time off; antiviral doses put it back.</li></ol></div>
-      <div class="card"><div class="ph">Every day</div><h3>A new city, the same for everyone</h3><p>Today's streets, houses and stores are laid out the same for every player, so the board is a fair fight. A random city is new every time and does not count.</p></div>
-    </div>
-    <div class="sec"><div class="kicker">The night</div><h2 class="ph2">Three districts</h2><div class="grid three">${DISTRICTS}</div></div>
-    <div class="sec"><div class="kicker">What is out there</div><h2 class="ph2">The city plays back</h2><div class="grid three">${THREATS}</div></div>
-    <div class="sec">
-      <div class="kicker">Controls</div><h2 class="ph2">Pick it up in a minute</h2>
-      <div class="card only-touch"><div class="ph">On a phone</div><h3>Thumbs</h3><p style="margin-bottom:14px">Drag anywhere on the screen to move. The buttons sit on the right, under your thumb:</p>
-        <div class="pads"><div><span>FIRE</span>Shoot, or swing the baton</div><div><span>USE</span>Search, talk, drive, open (shows up when there is something)</div><div><span>&#8635;</span>Reload</div><div><span>SWAP</span>Change weapon</div><div><span>THROW</span>A bottle, to pull them away</div><div><span>LIGHT</span>Your flashlight on or off</div></div>
-        <p style="margin-top:14px">Tap the minimap for the full city map. <button class="linkish" type="button" data-toggle="show-keys">Show keyboard controls</button></p></div>
-      <div class="card only-keys"><div class="ph">On a keyboard</div><h3>Keys</h3>
-        <div class="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>Move</span><span><kbd>Space</kbd></span><span>Fire</span><span><kbd>E</kbd></span><span>Use: search, talk, drive, open</span>
-          <span><kbd>R</kbd></span><span>Reload</span><span><kbd>Q</kbd></span><span>Swap weapon</span><span><kbd>F</kbd></span><span>Flashlight</span><span><kbd>G</kbd></span><span>Throw a bottle</span><span><kbd>M</kbd></span><span>Full map</span></div>
-        <p style="margin-top:14px">The mouse is not needed. <button class="linkish" type="button" data-toggle="show-touch">Show phone controls</button></p></div>
-    </div>
-    <div class="sec split">
-      <div><div class="kicker">Scoring</div><h2 class="ph2">What counts</h2><ul class="steps" data-k="rules"><li class="muted">Loading the rules&hellip;</li></ul></div>
-      <div class="card"><div class="ph">Multiplayer</div><h3>Rooms</h3><p>2 to 8 players on the same streets, one exit with seats for half of you. Join a public room puts you with whoever is waiting; a private room is joined by its code or an invite link. Rooms need a sign-in, and three rounds put you on the rooms board.</p></div>
-    </div>
-    <div class="sec faq"><div class="kicker">Questions</div><h2 class="ph2">Before you ask</h2>
-      <details><summary>Do I need a wallet?</summary><p>No. Sign in with Google or a passkey, and a wallet is made for you. MiniPay and other wallet browsers can sign in with the wallet they already have.</p></details>
-      <details><summary>Is it free?</summary><p>Yes. Guests get about three minutes before the game asks for a (free) sign-in (in MiniPay you just play). Scrap (what you find and spend during a night) and ZP (what you bank between nights) are game currencies: neither is money and neither can be withdrawn. Stablecoin staked rooms, when they open, are the only part that uses real money, and they are optional.</p></details>
-      <details><summary>Why do I have to turn my phone?</summary><p>The streets need the width, and the controls need both thumbs. The site itself works upright; only the game asks you to turn.</p></details>
-      <details><summary>How do I get full screen on iPhone?</summary><p>Safari will not let a web page hide its bars. Tap Share, then Add to Home Screen, and play from the new icon: it opens full screen.</p></details>
-      <details><summary>What is the Armoury?</summary><p>Where you spend the ZP your nights and rounds bank: weapons, gear and supplies you keep, upgrades, and survivors with perks. You choose a loadout for ranked nights (everyone gets the same 8 points, so it is choice, not power) and one for random cities. Rooms use your ranked loadout. You can borrow kit for a night, and deposit a stablecoin (USDT, USDC or USDm) where it is open. ZP stays in the game: it is never paid out.</p></details>
+  <div class="wrap page manual">
+    ${head('Field manual', 'How to play', 'Bitten. The clock is your infection. Get out before you turn.', ICON.book)}
+    <div class="seg mtabs" role="tablist">${MANUAL.map(([k, n], i) => `<button type="button" role="tab" data-m="${k}"${i ? '' : ' class="on"'}>${n}</button>`).join('')}</div>
+
+    <section data-mp="mission">
+      <div class="objs">
+        <div class="obj"><span class="on">01</span><b>Do the jobs</b><p>The yellow arrow and the ring on your map show the next one.</p></div>
+        <div class="obj"><span class="on">02</span><b>Find the way out</b><p>It opens once the jobs are done: a subway, a gate, a boat, a helicopter.</p></div>
+        <div class="obj"><span class="on">03</span><b>Beat the clock</b><p>Bites take time off. Doses put it back. Zero and you turn.</p></div>
+      </div>
+      <div class="dk" style="margin:22px 0 10px">The campaign &middot; each city harder</div>
+      <div class="mcities">${CITY_CARDS.map((c, i) => `<div class="mcity"><span class="mn">${i + 1}</span><span><b>${esc(c.name)}</b><small>${c.chapters} chapters</small></span><span class="threat">${Array.from({ length: 3 }, (_, k) => `<i class="${k <= c.threat ? 'on' : ''}">&#9760;</i>`).join('')}</span><p>${esc(c.blurb)}</p></div>`).join('')}</div>
+      <div class="mnote"><b>Today's ranked night</b> is in Port Halden, with the same streets for everyone, so the board is fair. Campaign nights are new streets every time.</div>
+    </section>
+
+    <section data-mp="threats" hidden>
+      <div class="intel">${INTEL.map(([ico, k, t, p]) => `<div class="icard"><span class="iico">${ico}</span><div><span class="dk">${k}</span><b>${t}</b><p>${p}</p></div></div>`).join('')}</div>
+    </section>
+
+    <section data-mp="controls" hidden>
+      <div class="only-touch"><div class="dk" style="margin-bottom:12px">On a phone &middot; drag anywhere to move</div>
+        <div class="pads"><div><span>FIRE</span>Shoot, or swing</div><div><span>USE</span>Search, talk, drive, open</div><div><span>&#8635;</span>Reload</div><div><span>SWAP</span>Change weapon</div><div><span>THROW</span>Bottle, grenade or molotov</div><div><span>LIGHT</span>Flashlight on or off</div></div>
+        <p class="mfoot">Tap the minimap for the full map. <button class="linkish" type="button" data-toggle="show-keys">Keyboard controls</button></p></div>
+      <div class="only-keys"><div class="dk" style="margin-bottom:12px">On a keyboard</div>
+        <div class="keys2"><div><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>Move</div><div><span><kbd>Space</kbd></span>Fire</div><div><span><kbd>E</kbd></span>Use</div><div><span><kbd>R</kbd></span>Reload</div>
+          <div><span><kbd>Q</kbd></span>Swap weapon</div><div><span><kbd>F</kbd></span>Flashlight</div><div><span><kbd>G</kbd></span>Throw</div><div><span><kbd>T</kbd></span>What you throw</div><div><span><kbd>M</kbd></span>Full map</div></div>
+        <p class="mfoot">No mouse needed. <button class="linkish" type="button" data-toggle="show-touch">Phone controls</button></p></div>
+    </section>
+
+    <section data-mp="scoring" hidden>
+      <div class="split">
+        <div class="card"><div class="ph">What counts</div><ul class="steps" data-k="rules"><li class="muted">Loading the rules&hellip;</li></ul></div>
+        <div class="card"><div class="ph">Multiplayer</div><h3>Rooms</h3><p>2 to 8 players on the same streets, one exit with seats for half of you. Public rooms put you with whoever is waiting; private rooms are joined by code. Three rounds signed in put you on the rooms board.</p></div>
+      </div>
+    </section>
+
+    <section data-mp="faq" class="faq" hidden>
+      <details><summary>Do I need a wallet?</summary><p>No. Sign in with Google or a passkey, and a wallet is made for you. MiniPay and other wallet browsers sign in with the wallet they already have.</p></details>
+      <details><summary>Is it free?</summary><p>Yes. Guests get about three minutes before a free sign-in (in MiniPay you just play). Scrap (found during a night) and ZP (banked between nights) are game currencies: not money, never withdrawn. Staked rooms are the only optional part that uses real money.</p></details>
+      <details><summary>Why turn my phone?</summary><p>The streets need the width, and the controls need both thumbs. The site works upright; only the game turns.</p></details>
+      <details><summary>Full screen on iPhone?</summary><p>Tap Share, then Add to Home Screen, and play from the new icon.</p></details>
+      <details><summary>What is the Armoury?</summary><p>Where you spend ZP: weapons, gear and supplies you keep, upgrades, and survivors with perks. One loadout for ranked nights (everyone gets the same 8 points: choice, not power) and one for the campaign, with no limit. ZP is never paid out.</p></details>
       <details><summary>Can someone fake a score?</summary><p>Every run is sent as the inputs that made it, and the server plays it again before it counts. A run that does not replay to the same result is not on the board.</p></details>
-      <details><summary>Where is my progress kept?</summary><p>Signed in, on the server: your runs, your standing and your last self. As a guest, only on this device.</p></details>
-    </div>
+      <details><summary>Where is my progress kept?</summary><p>Signed in, on the server: your runs, standing, cities and last self. As a guest, only on this device.</p></details>
+    </section>
   </div>`,
   mount(root) {
     root.querySelectorAll<HTMLButtonElement>('[data-toggle]').forEach((b) => b.addEventListener('click', () => document.documentElement.classList.toggle(b.dataset.toggle!)));
+    const pick = (k: string) => {
+      root.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => { const on = b.dataset.m === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+      root.querySelectorAll<HTMLElement>('[data-mp]').forEach((x) => { x.hidden = x.dataset.mp !== k; });
+    };
+    root.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => b.addEventListener('click', () => { pick(b.dataset.m!); history.replaceState(null, '', `#${b.dataset.m}`); }));
+    const h = location.hash.slice(1);
+    if (MANUAL.some(([k]) => k === h)) pick(h);
     void board('night').then((b) => {
       const ul = root.querySelector('[data-k=rules]');
       if (ul) ul.innerHTML = b?.rules.length ? b.rules.map((r) => `<li>${esc(r)}</li>`).join('') : '<li>Clearing districts, getting out and the time you have left count most; kills, people helped and a clean run add to it; bites and doses cost a little. Only your best run of the night counts.</li>';

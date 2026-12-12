@@ -1,31 +1,38 @@
 // About, Privacy and Terms: the pages MiniPay (and anyone else) expects a game that touches money to have. Plain
 // words, and only what the game really does: when the game changes what it keeps or how money moves, change these too.
 import type { Page } from './pages';
+import { ICON } from './kit';
 
 /** Who runs the game, as these pages and the footer name it. */
 export const OPERATOR = 'the Zombie Plague team';
 export const SUPPORT = 'support@zplague.xyz';
 const UPDATED = '11 December 2026';
 
-const page = (kicker: string, title: string, body: string) => `
+const page = (kicker: string, title: string, body: string, icon = ICON.shield) => `
   <div class="wrap page legal">
-    <div class="kicker">${kicker}</div><h1 class="ph1">${title}</h1>
-    <p class="muted" style="font-size:14px">Last updated ${UPDATED}.</p>
+    <div class="phead"><span class="pico">${icon}</span><div><div class="kicker">${kicker}</div><h1 class="ph1">${title}</h1><p class="sub">Last updated ${UPDATED}.</p></div></div>
     ${body}
   </div>`;
 
 export const about: Page = {
   title: 'About',
-  html: () => page('About', 'Zombie Plague', `
-    <div class="card"><p>Zombie Plague is a survival horror game that runs in the browser. You were bitten in Port Halden, and the clock is your infection: do the district's jobs and reach the last helicopter before you turn. Every day the city is the same for everyone, so the leaderboards are fair.</p></div>
-    <div class="sec"><h2 class="ph2">Who runs it</h2>
-      <p>Zombie Plague is made and run by ${OPERATOR}. It is <b>not</b> made by, run by or affiliated with Opera, MiniPay, Celo or any wallet it works in. Those are the places it can be played from; questions about the game come to us.</p></div>
-    <div class="sec"><h2 class="ph2">Free to play</h2>
-      <p>The game is free. Scrap (found during a night) and ZP (banked between nights, spent in the Armoury) are game currencies: they are not money and cannot be withdrawn. Two things are optional and use real money: buying ZP with a stablecoin in the Armoury (a deposit, which cannot be withdrawn), and staked rooms, where players stake the same amount of a stablecoin and those who get out split the pot.</p></div>
-    <div class="sec"><h2 class="ph2">How to use it</h2>
-      <p>Open the game and press Play. In MiniPay you are signed in with one free signature the first time; elsewhere, sign in with Google, a passkey or a wallet. The <a href="/how-to-play">How to play</a> page has the controls and the rules.</p></div>
-    <div class="sec"><h2 class="ph2">Contact</h2>
-      <p>Write to <a href="mailto:${SUPPORT}">${SUPPORT}</a>. See also the <a href="/privacy">Privacy</a> and <a href="/terms">Terms</a> pages.</p></div>`),
+  html: () => `
+  <div class="wrap page about">
+    <div class="abhero">
+      <div class="abtext"><div class="kicker">About</div><h1 class="ph1">Zombie Plague</h1>
+        <p>A survival horror game in your browser. You were bitten, and the clock is your infection: do each district's jobs, find the doses and get out before you turn. Three cities, each harder than the last, and a ranked night every day with the same streets for everyone.</p>
+        <div class="abfacts"><span><b>3</b><small>cities</small></span><span><b>9</b><small>chapters</small></span><span><b>2&ndash;8</b><small>players a room</small></span><span><b>100%</b><small>runs replayed</small></span></div>
+      </div>
+      <img src="/intro/bg-zombie-portrait.webp" alt="" loading="lazy" />
+    </div>
+    <div class="abgrid">
+      <div class="abcard"><span class="abico">${ICON.users}</span><span class="dk">Who runs it</span><h3>An independent team</h3><p>Made and run by ${OPERATOR}. It is <b>not</b> made by, run by or affiliated with Opera, MiniPay, Celo or any wallet it works in. Those are places it can be played from; questions about the game come to us.</p></div>
+      <div class="abcard"><span class="abico">${ICON.coin}</span><span class="dk">Free to play</span><h3>No money needed</h3><p>Scrap (found during a night) and ZP (banked between nights, spent in the Armoury) are game currencies: not money, never withdrawn. Optional: buying ZP with a stablecoin, and staked rooms where those who get out split the pot.</p></div>
+      <div class="abcard"><span class="abico">${ICON.play}</span><span class="dk">Getting in</span><h3>Press Play</h3><p>In MiniPay you are signed in with one free signature. Elsewhere, sign in with Google, a passkey or a wallet. The <a href="/how-to-play">field manual</a> has the controls and the rules.</p></div>
+      <div class="abcard"><span class="abico">${ICON.shield}</span><span class="dk">Fair play</span><h3>Every score is replayed</h3><p>A run is sent as the inputs that made it, and the server plays it again before it counts. What is on the board is what really happened.</p></div>
+    </div>
+    <div class="abcontact"><span class="dk">Contact</span><a class="btn" href="mailto:${SUPPORT}">${SUPPORT}</a><span class="ablinks"><a href="/privacy">Privacy</a> &middot; <a href="/terms">Terms</a></span></div>
+  </div>`,
 };
 
 export const privacy: Page = {
