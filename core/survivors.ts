@@ -29,12 +29,12 @@ export const TRAIT_STEP = {
 type Points = readonly [fight: number, stealth: number, survive: number, supply: number];
 export const SURVIVORS: Record<SurvivorId, { name: string; skin: string; perk: PerkKind; at: readonly [number, number, number, number]; traits: Points }> = {
   sam: { name: 'Sam', skin: 'humanMaleA', perk: 'reload', at: [0, 0.08, 0.16, 0.24], traits: [3, 1, 2, 2] }, // the classic hero: no perk yet at level 0
-  ama: { name: 'Mara', skin: 'humanFemaleA', perk: 'search', at: [0.1, 0.2, 0.3, 0.4], traits: [1, 2, 2, 3] },
+  ama: { name: 'Abigail', skin: 'humanFemaleA', perk: 'search', at: [0.1, 0.2, 0.3, 0.4], traits: [1, 2, 2, 3] },
   kola: { name: 'Cole', skin: 'survivorMaleB', perk: 'bite', at: [0.08, 0.16, 0.24, 0.32], traits: [2, 1, 3, 2] },
   zara: { name: 'Zara', skin: 'survivorFemaleA', perk: 'speed', at: [0.03, 0.06, 0.09, 0.12], traits: [1, 2, 3, 2] },
   rook: { name: 'Rook', skin: 'criminalMaleA', perk: 'quiet', at: [0.1, 0.2, 0.3, 0.4], traits: [2, 3, 1, 2] },
   vex: { name: 'Vex', skin: 'cyborgFemaleA', perk: 'melee', at: [0.08, 0.16, 0.24, 0.32], traits: [3, 2, 2, 1] },
-  tayo: { name: 'Theo', skin: 'skaterMaleA', perk: 'funds', at: [15, 30, 45, 60], traits: [2, 1, 2, 3] },
+  tayo: { name: 'Mikey', skin: 'skaterMaleA', perk: 'funds', at: [15, 30, 45, 60], traits: [2, 1, 2, 3] },
   mimi: { name: 'Mimi', skin: 'skaterFemaleA', perk: 'bottles', at: [1, 2, 3, 4], traits: [2, 2, 1, 3] },
 };
 /** A survivor's points in a trait. */
