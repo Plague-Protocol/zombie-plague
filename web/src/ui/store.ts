@@ -3,6 +3,7 @@ import type { Command } from '../../../core/replay';
 import {
   ANTIVIRAL_SECONDS, BOOTS, FIRE_SECONDS, GEAR, GLOVES, GRENADE_RADIUS, GUNS, JERRYCAN_FUEL, MEDKIT_HEAL, MELEE, PLAYER_HEALTH,
   UPGRADE_EFFECT, UPGRADE_MAX, upgradesFor, WEAPON_NAMES,
+  MELEE_FALLOFF,
 } from '../../../core/config';
 import type { GearKind, GunKind, MeleeKind, Store, StoreItem, UpgradeKind, WeaponKind } from '../../../core/types';
 
@@ -27,7 +28,7 @@ const BLURB: Record<WeaponKind, string> = {
   crossbow: 'Silent. One bolt drops most of them. Reload after every shot.',
   baton: 'Quick and quiet. Keeps them off you.',
   bat: 'A wide swing that hits three at once.',
-  machete: 'Quiet, and hits hard.',
+  machete: 'Quiet and quick: out-cuts the axe.',
   axe: 'Heavy and quiet. Shoves them back.',
   sledge: 'Slow, but knocks three of them flat.',
   chainsaw: 'Cuts through anything. Everyone nearby hears it.',
@@ -179,16 +180,16 @@ export class StorePage {
         const owned = a.owned.includes(w);
         let stats: string, tags: string;
         if (isGun(w)) {
-          const g = gunStats(a, w), dps = (g.damage * g.pellets) / g.interval;
+          const g = gunStats(a, w), dps = (g.damage * g.pellets * g.mag) / (g.mag * g.interval + g.reload); // reloads counted in
           stats = bar('Damage', (g.damage * g.pellets) / 140, String(Math.round(g.damage * g.pellets)))
             + bar('Per sec', dps / 420, String(Math.round(dps)))
             + bar('Range', g.range / 40, `${Math.round(g.range)} m`)
             + bar('Magazine', g.mag / 45, String(g.mag));
           tags = noiseTag(g.noise) + (owned ? `<span>${a.mag[w] ?? 0} + ${a.ammo[w] ?? 0} rounds</span>` : '');
         } else {
-          const m = meleeStats(a, w), dps = (m.damage * m.cleave) / m.interval;
+          const m = meleeStats(a, w), dps = (m.damage * MELEE_FALLOFF.slice(0, m.cleave).reduce((x, y) => x + y, 0)) / m.interval; // into a crowd
           stats = bar('Damage', m.damage / 115, String(Math.round(m.damage)))
-            + bar('Per sec', dps / 420, String(Math.round(m.damage / m.interval)))
+            + bar('Per sec', dps / 420, String(Math.round(dps)))
             + bar('Reach', m.range / 2.8, `${m.range} m`)
             + bar('Hits at once', m.cleave / 3, String(m.cleave));
           tags = noiseTag(m.noise) + (MELEE[w].knock > 1 ? '<span>Knocks them down</span>' : '') + '<span>No ammo</span>';

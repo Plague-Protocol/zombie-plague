@@ -6,7 +6,7 @@ import { command, hashState, quantize, Recorder, replay, STEP } from '../../core
 import { content } from '../../core/content';
 import { cellOf } from '../../core/map';
 import {
-  BOOTS, FIRE_SECONDS, GLOVES, GRENADE_RADIUS, GUNS, MELEE, UPGRADE_EFFECT, UPGRADE_MAX, WEAPON_PRICES, ZOMBIE_HEALTH, upgradesFor,
+  BOOTS, FIRE_SECONDS, GLOVES, GRENADE_RADIUS, GUNS, MELEE, MELEE_FALLOFF, MELEE_TIRE, UPGRADE_EFFECT, UPGRADE_MAX, WEAPON_PRICES, ZOMBIE_HEALTH, upgradesFor,
 } from '../../core/config';
 import { KIT, loadoutPoints, loadoutProblem, RANKED_POINTS, upgradePrice, type Owned } from '../../core/armoury';
 import { ALL_WEAPONS } from '../../core/loadout';
@@ -231,5 +231,50 @@ describe('the armoury catalogue', () => {
     const w: GunKind | MeleeKind = 'pistol';
     expect(upgradePrice(w, 'damage', 3)).toBeGreaterThan(upgradePrice(w, 'damage', 2));
     expect(UPGRADE_MAX.quiet).toBe(1);
+  });
+});
+
+// What a weapon is worth, on the counts a player feels, so a dearer one (in ZP, or in scrap at a store) never loses
+// to a cheaper one of its kind on every count. Holds for any weapon added later: add it to GUNS or MELEE and KIT.
+describe('price and worth', () => {
+  const loud = (n: number) => (n <= 7 ? 0 : n <= 30 ? 1 : 2); // silent, heard nearby, heard down the street
+  const worth = (w: string): number[] => {
+    if (w in GUNS) {
+      const g = GUNS[w as GunKind], hit = g.damage * g.pellets, dps = (hit * g.mag) / (g.mag * g.interval + g.reload);
+      return [hit, dps, dps, g.range, -loud(g.noise), 0];
+    }
+    const m = MELEE[w as MeleeKind], share = MELEE_FALLOFF.slice(0, m.cleave).reduce((x, y) => x + y, 0);
+    const rate = swingsIn(w as MeleeKind, 20) / 20; // a fight, not one swing: tiring counted in
+    return [m.damage, m.damage * rate, m.damage * share * rate, m.range, -loud(m.noise), m.knock];
+  };
+  /** Swings in a fight of `secs`, swinging as fast as the rules allow (the same sums as swingMelee). */
+  const swingsIn = (w: MeleeKind, secs: number): number => {
+    let t = 0, cd = 0, tire = 0, n = 0;
+    while (t < secs) {
+      if (cd <= 0) {
+        const tired = w === 'chainsaw' ? 0 : Math.min(MELEE_TIRE.most, MELEE_TIRE.slow * Math.max(0, tire - MELEE_TIRE.free));
+        cd += MELEE[w].interval * (1 + tired);
+        if (w !== 'chainsaw') tire = Math.min(MELEE_TIRE.cap, tire + 1);
+        n++;
+      }
+      const dt = Math.min(cd, 0.01); cd -= dt; t += dt; tire = Math.max(0, tire - MELEE_TIRE.recover * dt);
+    }
+    return n;
+  };
+  const zp = (w: string) => KIT.find((k) => k.id === w)?.price ?? 0;
+  for (const family of [Object.keys(GUNS), Object.keys(MELEE)]) {
+    for (const a of family) for (const b of family) {
+      for (const [price, what] of [[zp, 'ZP'], [(w: string) => WEAPON_PRICES[w as GunKind], 'scrap']] as const) {
+        if (price(a) <= price(b)) continue;
+        it(`the ${a} (${price(a)} ${what}) beats the ${b} (${price(b)} ${what}) on something`, () => {
+          const wa = worth(a), wb = worth(b);
+          expect(wa.some((x, i) => x > wb[i]!)).toBe(true);
+        });
+      }
+    }
+  }
+  it('tiring has a ceiling: after a long fight a short breather is enough', () => {
+    expect(MELEE_TIRE.cap).toBe(MELEE_TIRE.free + MELEE_TIRE.most / MELEE_TIRE.slow);
+    expect(MELEE_TIRE.cap / MELEE_TIRE.recover).toBeLessThan(7);
   });
 });

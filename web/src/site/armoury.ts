@@ -37,16 +37,18 @@ const PERK_SHORT: Record<string, (v: number) => string> = {
   reload: pc('reload'), melee: pc('melee'), quiet: pc('quiet'), bite: pc('bite'), speed: pc('speed'), search: pc('search'),
   funds: (v) => `+${v} scrap`, bottles: (v) => `+${v} bottle${v === 1 ? '' : 's'}`,
 };
-/** A weapon's numbers as bars (the base weapon, before upgrades). */
+/** A weapon's numbers as bars (the base weapon, before upgrades), on one scale for guns and blades so they compare:
+ *  damage a hit (a blade that cuts several says how many), the real rate (a gun's reloads counted in), reach, noise. */
 function statBars(id: string): string {
   const bar = (k: string, frac: number, v: string, cls = '') => `<div class="sb${cls}"><span>${k}</span><i><b style="width:${Math.round(Math.max(0.05, Math.min(1, frac)) * 100)}%"></b></i><em>${v}</em></div>`;
+  const noise = (n: number) => bar('NOISE', n / 45, n <= 5 ? 'silent' : String(n), ' r');
   if (id in GUNS) {
-    const g = GUNS[id as keyof typeof GUNS], hit = g.damage * g.pellets;
-    return `<div class="bars">${bar('DMG', hit / 140, String(hit))}${bar('RATE', (1 / g.interval) / 14, `${(1 / g.interval).toFixed(1)}/s`, ' y')}${bar('RANGE', g.range / 44, `${g.range}m`, ' b')}${bar('NOISE', g.noise / 45, g.noise <= 5 ? 'silent' : String(g.noise), ' r')}</div>`;
+    const g = GUNS[id as keyof typeof GUNS], hit = g.damage * g.pellets, rate = g.mag / (g.mag * g.interval + g.reload);
+    return `<div class="bars">${bar('DMG', hit / 140, String(hit))}${bar('RATE', rate / 9, `${rate.toFixed(1)}/s`, ' y')}${bar('RANGE', g.range / 36, `${g.range}m`, ' b')}${noise(g.noise)}</div>`;
   }
   if (id in MELEE) {
     const m = MELEE[id as keyof typeof MELEE];
-    return `<div class="bars">${bar('DMG', m.damage / 115, String(m.damage))}${bar('RATE', (1 / m.interval) / 8, `${(1 / m.interval).toFixed(1)}/s`, ' y')}${bar('REACH', m.range / 2.8, `${m.range}m`, ' b')}${bar('NOISE', m.noise / 45, m.noise <= 5 ? 'silent' : String(m.noise), ' r')}</div>`;
+    return `<div class="bars">${bar('DMG', m.damage / 140, m.cleave > 1 ? `${m.damage}&times;${m.cleave}` : String(m.damage))}${bar('RATE', (1 / m.interval) / 9, `${(1 / m.interval).toFixed(1)}/s`, ' y')}${bar('REACH', m.range / 2.8, `${m.range}m`, ' b')}${noise(m.noise)}</div>`;
   }
   return '';
 }

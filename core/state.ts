@@ -8,7 +8,7 @@ import {
   ZOMBIE_ACTIVE_RADIUS, ZOMBIE_CAP, ZOMBIE_RADIUS, ZOMBIE_SPAWN_MIN_DIST, ZOMBIES_PER_BLOCK,
   AIM_CONE, ALERT_SECONDS, BITE_SECONDS, BODY, BODY_SLOW, CLIMB_SECONDS, CORPSES_KEPT, CROUCH_SIGHT, CROUCH_SPEED, HIDE_FOUND, HIDE_LEAVE, HIDE_REACH, HIDE_SEEN,
   LADDER_REACH, ROOF_RANGE, STALKER_FINDS, ZOMBIE_CLIMB_SECONDS, SEATS, SWARM, SWARM_EVERY, SWARM_SPEED, BREACH_AT, CHASE, CHASE_ALERT, GUARD_CHANCE, GUARDS, BREACH_DAMAGE, ENGINE_NOISE, ENGINE_NOISE_EVERY, LATCH_DAMAGE, LATCH_DRAG, LATCH_EVERY, LATCH_GRIP,
-  LATCH_MAX, LATCH_SHAKE_SPEED, AMMO_PRICES, GUNS, KILL_REWARD, MEDKIT_PRICE, MELEE, MELEE_FALLOFF, MELEE_TIRE, PICKUP_RADIUS,
+  LATCH_MAX, LATCH_SHAKE_SPEED, AMMO_PRICES, GUNS, KILL_REWARD, MEDKIT_PRICE, MELEE, MELEE_FALLOFF, MELEE_TIRE, FAR_SHARE, FAR_DAMAGE, PRECISE_GUNS, PICKUP_RADIUS,
   SAFE_AFTER, STAGGER_SECONDS, START_AMMO, START_FUNDS, STORE_DOOR_RADIUS, UPGRADE_BASE, UPGRADE_EFFECT, UPGRADE_FACTOR,
   UPGRADE_MAX, upgradesFor, WEAPON_PRICES, ZOMBIE_HEALTH, BOOTS, GLOVES, GRENADE_DAMAGE, GRENADE_NOISE, GRENADE_PRICE, GRENADE_RADIUS,
   FIRE_DPS, FIRE_LURE, FIRE_RADIUS, FIRE_SECONDS, MOLOTOV_PRICE,
@@ -613,7 +613,7 @@ function addZombie(s: GameState, kind: ZombieKind, pos0: Vec2, rising: boolean, 
 
 // ---------------------------------------------------------------- the plague: infection, light, pacing, the other infected
 
-const byChapter = <T>(list: readonly T[], s: GameState): T => list[Math.min(s.depth, list.length - 1)]!;
+const byChapter = <T>(list: readonly T[], s: GameState): T => list[Math.min(s.depth, list.length - 1)]!; // depth is 0..2 however many chapters a city has (chapterDepth)
 
 /** How far the infection has gone, 0 (the dose is fresh) to 1 (you turn). It is the clock. */
 export function infection(s: GameState): number {
@@ -950,7 +950,7 @@ function callOut(s: GameState, z: Zombie): void {
 /** The city's resting population: denser downtown, thin in the outskirts, none near the start. */
 function populate(s: GameState): void {
   const cap = ZOMBIE_CAP - 16 - INTERIORS * INTERIOR_DEAD[1]; // leave room for the waves, and the ones lying in the walk-ins
-  const runners = CHAPTER_RUNNERS[Math.min(s.depth, CHAPTER_RUNNERS.length - 1)]! + THREAT_RUNNERS * (s.threat ?? 0); // deeper in, some of them run
+  const runners = byChapter(CHAPTER_RUNNERS, s) + THREAT_RUNNERS * (s.threat ?? 0); // deeper in, some of them run
   for (const b of s.map.blocks) {
     const rate = ZOMBIES_PER_BLOCK[b.district];
     const n = Math.floor(rate + next(s.rng));
@@ -1006,7 +1006,7 @@ function guardCurrent(s: GameState): void {
 
 /** They heard the engine: runners come out of the side streets ahead of you and to the sides, to cut you off. */
 function releaseSwarm(s: GameState, v: Vehicle): void {
-  const n = SWARM[Math.min(s.depth, SWARM.length - 1)]!;
+  const n = byChapter(SWARM, s);
   const ahead = { x: v.pos.x + dcos(v.heading) * 20, y: v.pos.y + dsin(v.heading) * 20 };
   const ring = s.map.points.filter((p) => { const d = dist(p, v.pos); return d >= 18 && d <= 40 && dist(p, ahead) < 30; });
   let k = 0;
@@ -1020,7 +1020,7 @@ function releaseSwarm(s: GameState, v: Vehicle): void {
 
 /** The way out is shown: a pack comes hunting from all round, and keeps coming for a while. */
 function releaseChase(s: GameState): void {
-  const c = CHASE[Math.min(s.depth, CHASE.length - 1)]!;
+  const c = byChapter(CHASE, s);
   const kinds: ZombieKind[] = [...Array<ZombieKind>(c.runner).fill('runner'), ...Array<ZombieKind>(c.walker).fill('walker')];
   const ring = s.map.points.filter((p) => { const d = dist(p, s.player.pos); return d >= 24 && d <= 40; });
   let n = 0;
@@ -1036,7 +1036,7 @@ function releaseChase(s: GameState): void {
 
 function spawnWave(s: GameState, tier: number): void {
   const wave = SPAWNS_BY_TIER[tier]!;
-  const more = CHAPTER_WAVES[Math.min(s.depth, CHAPTER_WAVES.length - 1)]! * (1 + THREAT_WAVES * (s.threat ?? 0));
+  const more = byChapter(CHAPTER_WAVES, s) * (1 + THREAT_WAVES * (s.threat ?? 0));
   const kinds: ZombieKind[] = [
     ...Array<ZombieKind>(Math.round(wave.runner * more)).fill('runner'), ...Array<ZombieKind>(Math.round(wave.walker * more)).fill('walker'),
   ];
@@ -2165,9 +2165,10 @@ function updateWeapons(s: GameState, input: Input, dt: number): void {
     }
     const vic = s.mode === 'room' ? playerOnRay(s, p, dx, dy, hitT) : null; // in a room the first thing on the line may be a person
     if (vic) { hit = null; hitT = vic.t; }
-    const dmg = spec.damage * (hitT > far * 0.6 ? 0.7 : 1);
+    const precise = PRECISE_GUNS.includes(w);
+    const dmg = spec.damage * (hitT > far * FAR_SHARE && !precise ? FAR_DAMAGE : 1);
     if (vic) hurtOther(s, s.cur, vic.who, dmg);
-    else if (hit) hurtZombie(s, hit, dmg, dx, dy, STAGGER_SECONDS, 0.25, true);
+    else if (hit) hurtZombie(s, hit, dmg, dx, dy, STAGGER_SECONDS, 0.25, !precise);
     if (k === 0) s.events.push({ type: 'shot', weapon: w, from: { ...p }, to: { x: p.x + dx * hitT, y: p.y + dy * hitT }, hit: hit?.id ?? null });
   }
 
@@ -2196,7 +2197,7 @@ function swingMelee(s: GameState, w: MeleeKind, input: Input): void {
   if (target) s.player.heading = datan2(target.pos.y - p.y, target.pos.x - p.x);
   const tired = w === 'chainsaw' ? 0 : Math.min(MELEE_TIRE.most, MELEE_TIRE.slow * Math.max(0, (a.tire ?? 0) - MELEE_TIRE.free));
   a.fireCd = spec.interval * (1 + tired);
-  if (w !== 'chainsaw') a.tire = (a.tire ?? 0) + 1;
+  if (w !== 'chainsaw') a.tire = Math.min(MELEE_TIRE.cap, (a.tire ?? 0) + 1);
   a.swing++;
   const inArc = s.zombies
     .filter((z) => z.action !== 'dead' && (z.roof ?? null) === s.player.roof) // only the ones on your level

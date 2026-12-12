@@ -17,7 +17,7 @@ export { applyLoadout, ALL_WEAPONS, STANDARD, weaponsOf, type KitId, type Loadou
 export interface KitDef { id: KitId; name: string; group: 'weapon' | 'gear' | 'supply'; price: number; points: number; blurb: string }
 export const KIT: readonly KitDef[] = [
   { id: 'bat', name: 'Baseball bat', group: 'weapon', price: 100, points: 1, blurb: 'Wide swings that hit up to three at once.' },
-  { id: 'machete', name: 'Machete', group: 'weapon', price: 300, points: 2, blurb: 'Quiet and brutal: the hardest-hitting blade.' },
+  { id: 'machete', name: 'Machete', group: 'weapon', price: 300, points: 2, blurb: 'Quiet and quick: cuts faster than the axe, two at a time.' },
   { id: 'shotgun', name: 'Shotgun', group: 'weapon', price: 800, points: 4, blurb: 'Six pellets a shot. Clears a doorway, wakes the street.' },
   { id: 'rifle', name: 'Assault rifle', group: 'weapon', price: 1600, points: 6, blurb: 'Thirty rounds, long reach, very loud.' },
   { id: 'axe', name: 'Fire axe', group: 'weapon', price: 250, points: 2, blurb: 'Heavy, quiet, shoves them back.' },

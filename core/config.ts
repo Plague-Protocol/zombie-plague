@@ -105,7 +105,7 @@ export const GUNS = {
 export const MELEE = {
   baton: { name: 'Police baton', damage: 30, range: 2.3, arc: 1.5, cleave: 1, interval: 0.42, noise: 4, stagger: 0.24, knock: 0.6 },
   bat: { name: 'Baseball bat', damage: 40, range: 2.6, arc: 1.8, cleave: 3, interval: 0.62, noise: 5, stagger: 0.36, knock: 0.7 },
-  machete: { name: 'Machete', damage: 60, range: 2.4, arc: 1.4, cleave: 2, interval: 0.5, noise: 3, stagger: 0.26, knock: 0.5 },
+  machete: { name: 'Machete', damage: 64, range: 2.4, arc: 1.4, cleave: 2, interval: 0.42, noise: 3, stagger: 0.24, knock: 0.5 }, // the quick blade: it out-cuts the axe, the axe out-shoves it
   axe: { name: 'Fire axe', damage: 70, range: 2.5, arc: 1.5, cleave: 2, interval: 0.62, noise: 4, stagger: 0.36, knock: 0.9 },
   sledge: { name: 'Sledgehammer', damage: 95, range: 2.7, arc: 1.9, cleave: 3, interval: 1.0, noise: 7, stagger: 0.6, knock: 1.8 },
   chainsaw: { name: 'Chainsaw', damage: 24, range: 2.3, arc: 1.3, cleave: 2, interval: 0.14, noise: 26, stagger: 0.1, knock: 0.2 },
@@ -114,7 +114,7 @@ export const MELEE = {
 export const MELEE_FALLOFF = [1, 0.5, 0.25] as const;
 /** Swinging tires you: each swing adds 1, and it wears off at `recover` a second. Past `free`, each point more slows the
  *  next swing by `slow` (up to `most` slower): a handful of quick swings, then heavier arms. Not the chainsaw. */
-export const MELEE_TIRE = { free: 3, slow: 0.2, most: 0.8, recover: 1.1 } as const;
+export const MELEE_TIRE = { free: 3, slow: 0.2, most: 0.8, recover: 1.1, cap: 3 + 0.8 / 0.2 } as const; // cap: no more than it takes to be slowest, so a breather always works
 export const WEAPON_NAMES: Record<keyof typeof GUNS | keyof typeof MELEE, string> = {
   pistol: GUNS.pistol.name, shotgun: GUNS.shotgun.name, rifle: GUNS.rifle.name, smg: GUNS.smg.name, hunting: GUNS.hunting.name, crossbow: GUNS.crossbow.name,
   baton: MELEE.baton.name, bat: MELEE.bat.name, machete: MELEE.machete.name, axe: MELEE.axe.name, sledge: MELEE.sledge.name, chainsaw: MELEE.chainsaw.name,
@@ -125,6 +125,11 @@ export const STAGGER_SECONDS = 0.3;
 export const MELEE_KNOCKBACK = 0.7; // a solid hit shoves the zombie back this far
 export const ALERT_SECONDS = 7;
 export const KILL_REWARD = 5;
+/** Past this share of its range a shot has lost some bite (it does FAR_DAMAGE)... */
+export const FAR_SHARE = 0.6;
+export const FAR_DAMAGE = 0.7;
+/** ...except from these: built to kill at a distance, they hit as hard far off, and never only take the legs. */
+export const PRECISE_GUNS: readonly string[] = ['hunting'];
 export const AIM_CONE = 1.3; // radians either side of facing that aim assist will snap to
 export const PICKUP_RADIUS = 1.6;
 
