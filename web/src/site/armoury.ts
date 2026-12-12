@@ -72,17 +72,12 @@ export function mountArmoury(root: HTMLElement): void {
 
   function draw(): void {
     if (!v) return;
-    const l = draft[slot], pts = loadoutPoints(l), over = slot === 'ranked' && pts > RANKED_POINTS;
-    const avail = KIT.filter((k) => has(k.id));
     const ids = Object.keys(SURVIVORS) as SurvivorId[];
-    const mine = ids.filter((id) => svLevel(v!.owned, id) > 0), who = l.survivor ?? 'sam', grit = l.grit ?? 0;
-    const brings = weaponsOf(l);
-    const upRows = brings.flatMap((w) => upgradable(w).map((u) => [w, u, v!.owned.ups[`${w}.${u}` as UpId] ?? 0] as const)).filter(([, , n]) => n > 0);
     const sale = v.sale;
     const saleWhat: Record<SaleScope, string> = { all: 'everything', weapon: 'weapons', gear: 'gear', supply: 'supplies', upgrade: 'upgrades', survivor: 'survivors and perks' };
     root.innerHTML = `
     ${sale ? `<div class="salebar"><span class="tag r">🏷️ Sale</span> <b>${esc(sale.title)}</b> <span>${sale.discount}% off ${saleWhat[sale.scope]} until ${new Date(sale.endsAt).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</span></div>` : ''}
-    <div class="status" style="margin-bottom:14px">
+    <div class="status"${tab === 'bank' ? ' hidden' : ''} style="margin-bottom:14px">
       <span class="k">Bank</span><span><b style="${v.cash < 0 ? 'color:#ff7a6b' : ''}">${fmt(v.cash)}</b> <span class="muted">ZP</span></span>
       <span class="muted">Earned today <b style="font-size:20px">${fmt(v.earnedToday)}</b> of ${fmt(v.dailyCap)}</span>
       ${v.cash < 0 ? '<span class="tag r">You owe from a loan: your next nights pay it back</span>' : ''}
@@ -97,33 +92,7 @@ export function mountArmoury(root: HTMLElement): void {
     <div class="grid shopgrid">${KIT.filter((k) => k.group === group).sort((a, b) => a.points - b.points || a.price - b.price).map((k) => shopCard(k.id)).join('')}</div>
     <p class="sub" style="margin-top:14px;font-size:14px">Buy to keep, or borrow for a few days (from the armoury, or another player for less). What you own you can lend out and bank ${Math.round(lenderCut(100))}% of the fee.</p>` : ''}
     ${tab === 'upgrades' ? bench() : ''}
-    ${tab === 'loadout' ? `
-      <div class="card" style="max-width:720px">
-        <div class="ph">Loadout</div>
-        <h3>What you carry in</h3>
-        <div class="seg" style="grid-template-columns:1fr 1fr;margin:10px 0 14px">
-          <button type="button" data-a="slot:ranked" class="${slot === 'ranked' ? 'on' : ''}">Ranked &middot; ${loadoutPoints(draft.ranked)}/${RANKED_POINTS} pts</button>
-          <button type="button" data-a="slot:open" class="${slot === 'open' ? 'on' : ''}">Campaign &middot; no limit</button>
-        </div>
-        <p class="slotnote">${slot === 'ranked'
-          ? `<b>Used for solo (today's city) and multiplayer rooms</b>, the nights that count on the leaderboard. To keep it fair, everyone gets the same ${RANKED_POINTS} points to spend on what they own: owning more gives you choice, not more power.`
-          : '<b>Used for the campaign</b>: the cities you have opened, each harder than the one before. Not on the leaderboard, so bring anything you own, with no points limit. Campaign nights bank half the ZP.'}</p>
-        <div class="ph">Survivor</div>
-        <div class="who">${mine.map((id) => `<button type="button" class="face${who === id ? ' on' : ''}" data-a="sv:${id}" title="${esc(ROSTER[id].perk)}"><img src="/survivors/${id}.webp" alt="" width="60" height="72" /><span>${SURVIVORS[id].name}</span></button>`).join('')}</div>
-        <label class="ups" style="margin:8px 0 14px">${SURVIVORS[who].name}'s perk<select data-a="grit">${Array.from({ length: svLevel(v.owned, who) }, (_, k) => `<option value="${k}"${grit === k ? ' selected' : ''}>${k ? `Level ${k}: ${perkAt(who, k)} (${k} pt${k > 1 ? 's' : ''})` : `Base: ${perkAt(who, 0)}`}</option>`).join('')}</select></label>
-        <div class="ph">Kit</div>
-        <p class="pickhint">Tick what goes into the night with you. The pistol and baton always come.</p>
-        <div class="pick">${[...STANDARD.map((w) => `<span class="chip2 on fixed" role="checkbox" aria-checked="true" aria-disabled="true" title="Always carried"><span class="tick" aria-hidden="true"></span><img src="${itemArt(w)}" alt="" />${WEAPON_NAMES[w]}</span>`), ...avail.map((k) => { const on = l.kit.includes(k.id); return `<button type="button" class="chip2${on ? ' on' : ''}" role="checkbox" aria-checked="${on}" data-a="kit:${k.id}" title="${on ? 'Packed: tap to leave it behind' : 'Tap to take it in'}"><span class="tick" aria-hidden="true"></span><img src="${itemArt(k.id)}" alt="" />${esc(k.name)} <i>${k.points} pt${k.points > 1 ? 's' : ''}</i>${v!.owned.kit.includes(k.id) ? '' : ' <span class="tag">Borrowed</span>'}</button>`; })].join('')}</div>
-        ${avail.length ? '' : '<p class="muted" style="font-size:14px">You start with the pistol and baton. Buy or borrow kit below to bring more.</p>'}
-        ${upRows.length ? `<div class="ph" style="margin-top:14px">Upgrades</div><div class="ups">${upRows.map(([w, u, n]) => `<label>${WEAPON_NAMES[w]} &middot; ${UPGRADE_NAMES[u]}<select data-a="up:${w}.${u}">${Array.from({ length: n + 1 }, (_, k) => `<option value="${k}"${(l.ups[`${w}.${u}` as UpId] ?? 0) === k ? ' selected' : ''}>${k ? `Level ${k} (${k} pt${k > 1 ? 's' : ''})` : 'Off'}</option>`).join('')}</select></label>`).join('')}</div>` : ''}
-        <label class="ups" style="margin-top:12px">In hand at the start<select data-a="hand">${brings.map((w) => `<option value="${w}"${(l.hand ?? 'pistol') === w ? ' selected' : ''}>${WEAPON_NAMES[w]}</option>`).join('')}</select></label>
-        <div class="meter${over ? ' over' : ''}" style="margin-top:14px"><i style="width:${slot === 'ranked' ? Math.min(100, (pts / RANKED_POINTS) * 100) : 100}%"></i></div>
-        <p style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0 0">
-          <button class="btn sm" type="button" data-a="save"${!dirty || over || busy ? ' disabled' : ''}>Save loadouts</button>
-          <span class="${over ? 'err' : 'muted'}" style="font-size:14px">${over ? `${pts} points: ${pts - RANKED_POINTS} over the ranked budget` : dirty ? 'Not saved yet' : 'Saved. The game uses it from your next night.'}</span>
-        </p>
-      </div>
-` : ''}
+    ${tab === 'loadout' ? kitOut() : ''}
     ${tab === 'survivors' ? `
     <div class="sec"><p class="sub">Who you play. Each has one perk that grows over three levels; a level brought into a ranked night costs a loadout point.</p>
       <div class="grid roster">${ids.map((id) => {
@@ -138,18 +107,7 @@ export function mountArmoury(root: HTMLElement): void {
     </div>
 
 ` : ''}
-    ${tab === 'bank' ? `
-    <p class="sub" style="margin:0 0 14px">Every verified night banks a share of its score (random cities half), the first night of the day adds ${DAILY_RATION}, and a multiplayer round pays ${ROUND_PAY.played}, plus ${ROUND_PAY.escaped} if you get out.</p>
-    <div style="max-width:720px">
-      <div class="card">
-        <div class="ph">Loans &middot; ${v.loans.length} of ${MAX_LOANS}</div>
-        <h3>Borrowed kit</h3>
-        <p style="margin-bottom:12px">Borrow for 1, 3 or 7 days; the fee is paid when you borrow. Give it back any time to free a place. Kept past its due time, it costs a late fee for each day started, and after ${LATE_DAYS} days it goes back by itself.</p>
-        ${v.loans.length ? `<ul class="loans">${v.loans.map((x) => `<li class="${x.overdue ? 'late' : ''}"><img src="${itemArt(x.item)}" alt="" /><span class="body"><b>${esc(kitDef(x.item as KitId).name)}</b><small>${x.lender ? `from ${esc(x.lender)}` : 'from the armoury'} &middot; ${due(x.dueAt)}</small>${x.overdue ? `<small class="err">Overdue: ${fmt(x.lateFee)} a day until it is back</small>` : ''}</span><button class="btn ghost sm" type="button" data-a="return:${x.id}"${busy ? ' disabled' : ''}>Return</button></li>`).join('')}</ul>` : '<p class="muted" style="font-size:14px">Nothing borrowed. Every item in the shop can be borrowed.</p>'}
-        ${v.listings.length ? `<div class="ph" style="margin-top:18px">Lent out</div><ul class="loans">${v.listings.map((x) => `<li><img src="${itemArt(x.item)}" alt="" /><span class="body"><b>${esc(kitDef(x.item as KitId).name)}</b><small>${x.status === 'lent' ? `with ${esc(x.borrower ?? 'someone')} &middot; ${due(x.dueAt!)}` : `on the rack at ${x.rate === 100 ? 'the armoury’s price' : `${x.rate}% of the armoury’s price`}`}</small></span>${x.status === 'open' ? `<button class="btn ghost sm" type="button" data-a="unlist:${x.id}"${busy ? ' disabled' : ''}>Take back</button>` : '<span class="tag">Out</span>'}</li>`).join('')}</ul>` : ''}
-        ${topupCard()}
-      </div>
-    </div>` : ''}`;
+    ${tab === 'bank' ? vault() : ''}`;
   }
 
   /** What buying costs now (a sale may take some off), and that price as shown (the old one struck through). */
@@ -208,6 +166,91 @@ export function mountArmoury(root: HTMLElement): void {
       <div class="buy">${actions}</div></div>`;
   }
 
+  /** The kit-out: ranked or campaign; the survivor in a lit case with their perk; what you carry as slots (rarity by points),
+   *  the points as pips (ranked has a budget), upgrades and what is in hand; save. */
+  function kitOut(): string {
+    const l = draft[slot], pts = loadoutPoints(l), over = slot === 'ranked' && pts > RANKED_POINTS;
+    const avail = KIT.filter((k) => has(k.id));
+    const ids = Object.keys(SURVIVORS) as SurvivorId[];
+    const mine = ids.filter((id) => svLevel(v!.owned, id) > 0), who = l.survivor ?? 'sam', grit = l.grit ?? 0;
+    const brings = weaponsOf(l);
+    const upRows = brings.flatMap((w) => upgradable(w).map((u) => [w, u, v!.owned.ups[`${w}.${u}` as UpId] ?? 0] as const)).filter(([, , n]) => n > 0);
+    const pips = slot === 'ranked'
+      ? `<span class="kpips">${Array.from({ length: Math.max(RANKED_POINTS, pts) }, (_, k) => `<em class="${k < pts ? (k >= RANKED_POINTS ? 'x' : 'on') : ''}"></em>`).join('')}</span><b>${pts}/${RANKED_POINTS}</b>`
+      : `<b>${pts} pts</b><span class="muted">no limit</span>`;
+    const kslot = (id: string, name: string, on: boolean, fixed: boolean, extra = '') => {
+      const p = fixed ? 0 : pointsOf(id), r = rarity(fixed ? 1 : p);
+      const attrs = fixed ? 'role="checkbox" aria-checked="true" aria-disabled="true" title="Always carried"' : `role="checkbox" aria-checked="${on}" data-a="kit:${id}" title="${on ? 'Packed: tap to leave it behind' : 'Tap to take it in'}"`;
+      const tag = fixed ? 'span' : 'button';
+      return `<${tag}${fixed ? '' : ' type="button"'} class="kslot r${r}${on ? ' on' : ''}${fixed ? ' fixed' : ''}" ${attrs}><span class="tick" aria-hidden="true"></span><img src="${itemArt(id)}" alt="" /><b>${esc(name)}</b><small>${fixed ? 'Always' : `${p} pt${p > 1 ? 's' : ''}`}</small>${extra}</${tag}>`;
+    };
+    return `<div class="kitout">
+      <div class="kmode" role="tablist">
+        <button type="button" role="tab" data-a="slot:ranked" class="${slot === 'ranked' ? 'on' : ''}" aria-selected="${slot === 'ranked'}"><b>Ranked</b><small>Solo today &middot; rooms &middot; ${loadoutPoints(draft.ranked)}/${RANKED_POINTS} pts</small></button>
+        <button type="button" role="tab" data-a="slot:open" class="${slot === 'open' ? 'on' : ''}" aria-selected="${slot === 'open'}"><b>Campaign</b><small>Your cities &middot; no limit</small></button>
+      </div>
+      <p class="slotnote">${slot === 'ranked'
+        ? `<b>The nights that count on the leaderboard.</b> Everyone gets the same ${RANKED_POINTS} points to spend on what they own: owning more gives you choice, not more power.`
+        : '<b>The campaign:</b> the cities you have opened, each harder than the one before. Not ranked, so bring anything you own. Campaign nights bank half the ZP.'}</p>
+      <div class="kgrid">
+        <section class="kpanel kop">
+          <div class="kh">Survivor</div>
+          <div class="kportrait"><span class="lbl">${esc(ROSTER[who].role)}</span><img src="/survivors/${who}.webp" alt="" width="150" height="180" /><i class="cn"></i></div>
+          <h2>${SURVIVORS[who].name}</h2>
+          <p class="kperk"><b>${esc(ROSTER[who].perk)}</b> ${perkAt(who, grit)}</p>
+          <label class="ksel">Perk level<select data-a="grit">${Array.from({ length: svLevel(v!.owned, who) }, (_, k) => `<option value="${k}"${grit === k ? ' selected' : ''}>${k ? `Level ${k}: ${perkAt(who, k)} (${k} pt${k > 1 ? 's' : ''})` : `Base: ${perkAt(who, 0)}`}</option>`).join('')}</select></label>
+          <div class="kfaces">${mine.map((id) => `<button type="button" class="kface${who === id ? ' on' : ''}" data-a="sv:${id}" title="${esc(ROSTER[id].perk)}"><img src="/survivors/${id}.webp" alt="" width="60" height="72" /><span>${SURVIVORS[id].name}</span></button>`).join('')}</div>
+          ${mine.length < ids.length ? '<p class="fine">More survivors in <a href="#survivors" data-a="tab:survivors">Survivors</a>.</p>' : ''}
+        </section>
+        <section class="kpanel kkit">
+          <div class="kpts${over ? ' over' : ''}"><span class="kh">Loadout points</span>${pips}</div>
+          <div class="kh">Kit</div>
+          <div class="kslots">${STANDARD.map((w) => kslot(w, WEAPON_NAMES[w], true, true)).join('')}${avail.map((k) => kslot(k.id, k.name, l.kit.includes(k.id), false, v!.owned.kit.includes(k.id) ? '' : '<span class="kbor">Borrowed</span>')).join('')}</div>
+          ${avail.length ? '' : '<p class="fine">You start with the pistol and baton. Buy or borrow kit in the <a href="#shop" data-a="tab:shop">Shop</a> to bring more.</p>'}
+          ${upRows.length ? `<div class="kh">Upgrades</div><div class="kups">${upRows.map(([w, u, n]) => { const on = l.ups[`${w}.${u}` as UpId] ?? 0; return `<label class="ksel"><span><b>${WEAPON_NAMES[w]}</b> ${UPGRADE_NAMES[u]} <span class="pips">${Array.from({ length: n }, (_, k) => `<em class="${k < on ? 'on' : ''}"></em>`).join('')}</span></span><select data-a="up:${w}.${u}">${Array.from({ length: n + 1 }, (_, k) => `<option value="${k}"${on === k ? ' selected' : ''}>${k ? `Level ${k} (${k} pt${k > 1 ? 's' : ''})` : 'Off'}</option>`).join('')}</select></label>`; }).join('')}</div>` : ''}
+          <label class="ksel khand"><span>In hand at the start</span><select data-a="hand">${brings.map((w) => `<option value="${w}"${(l.hand ?? 'pistol') === w ? ' selected' : ''}>${WEAPON_NAMES[w]}</option>`).join('')}</select></label>
+          <div class="ksave">
+            <button class="btn" type="button" data-a="save"${!dirty || over || busy ? ' disabled' : ''}>Save loadouts</button>
+            <span class="${over ? 'err' : dirty ? 'warn' : 'muted'}">${over ? `${pts - RANKED_POINTS} over the ranked budget: leave something behind` : dirty ? 'Not saved yet' : 'Saved. Used from your next night.'}</span>
+          </div>
+        </section>
+      </div>
+    </div>`;
+  }
+
+  /** The vault: the balance and today's earning, how ZP is earned, loans and what is lent out as slots, and the deposit packs. */
+  function vault(): string {
+    const frac = Math.min(1, v!.earnedToday / Math.max(1, v!.dailyCap));
+    const loanSlot = (x: ArmouryView['loans'][number]) => `<li class="vslot r${rarity(pointsOf(x.item))}${x.overdue ? ' late' : ''}"><span class="vimg"><img src="${itemArt(x.item)}" alt="" /></span><span class="body"><b>${esc(kitDef(x.item as KitId).name)}</b><small>${x.lender ? `from ${esc(x.lender)}` : 'from the armoury'} &middot; ${due(x.dueAt)}</small>${x.overdue ? `<small class="err">Overdue: ${fmt(x.lateFee)} ZP a day until it is back</small>` : ''}</span><button class="btn ghost sm" type="button" data-a="return:${x.id}"${busy ? ' disabled' : ''}>Return</button></li>`;
+    const free = Math.max(0, MAX_LOANS - v!.loans.length);
+    return `<div class="vault">
+      <div class="vhero${v!.cash < 0 ? ' debt' : ''}">
+        <div class="vcoin" aria-hidden="true">ZP</div>
+        <div class="vbal"><span class="kh">Bank</span><b>${fmt(v!.cash)}<small>ZP</small></b>${v!.cash < 0 ? '<span class="tag r">You owe from a loan: your next nights pay it back</span>' : ''}</div>
+        <div class="vday"><span class="kh">Earned today</span><div class="vdbar"><i style="width:${Math.round(frac * 100)}%"></i></div><small><b>${fmt(v!.earnedToday)}</b> of ${fmt(v!.dailyCap)}${frac >= 1 ? ' &middot; capped until tomorrow' : ''}</small></div>
+      </div>
+      <div class="vearn">
+        <div><i class="ve1" aria-hidden="true"></i><b>Share of score</b><small>Each night that passes its replay check (campaign nights half)</small></div>
+        <div><i class="ve2" aria-hidden="true"></i><b>+${fmt(DAILY_RATION)}</b><small>Your first night of the day</small></div>
+        <div><i class="ve3" aria-hidden="true"></i><b>+${fmt(ROUND_PAY.played)} &middot; +${fmt(ROUND_PAY.escaped)}</b><small>A room round, and more if you get out</small></div>
+      </div>
+      <div class="vgrid">
+        <section class="kpanel">
+          <div class="vhead"><span class="kh">Borrowed kit</span><span class="kpips">${Array.from({ length: MAX_LOANS }, (_, k) => `<em class="${k < v!.loans.length ? 'on' : ''}"></em>`).join('')}</span><small>${v!.loans.length} of ${MAX_LOANS}</small></div>
+          <ul class="vslots">${v!.loans.map(loanSlot).join('')}${Array.from({ length: free }, () => '<li class="vslot empty"><span>Free loan place</span><a href="#shop" data-a="tab:shop">Borrow from the shop</a></li>').join('')}</ul>
+          <p class="fine">Borrow for 1, 3 or 7 days; the fee is paid when you borrow. Give it back any time to free a place. Kept past its due time it costs a late fee for each day started, and after ${LATE_DAYS} days it goes back by itself.</p>
+        </section>
+        <section class="kpanel">
+          <div class="vhead"><span class="kh">Lent out</span><small>${v!.listings.length || 'none'}</small></div>
+          ${v!.listings.length ? `<ul class="vslots">${v!.listings.map((x) => `<li class="vslot r${rarity(pointsOf(x.item))}"><span class="vimg"><img src="${itemArt(x.item)}" alt="" /></span><span class="body"><b>${esc(kitDef(x.item as KitId).name)}</b><small>${x.status === 'lent' ? `with ${esc(x.borrower ?? 'someone')} &middot; ${due(x.dueAt!)}` : `on the rack at ${x.rate === 100 ? 'the armoury’s price' : `${x.rate}% of the armoury’s price`}`}</small></span>${x.status === 'open' ? `<button class="btn ghost sm" type="button" data-a="unlist:${x.id}"${busy ? ' disabled' : ''}>Take back</button>` : '<span class="tag">Out</span>'}</li>`).join('')}</ul>`
+            : '<ul class="vslots"><li class="vslot empty"><span>Nothing on the rack</span><a href="#shop" data-a="tab:shop">Lend kit you own</a></li></ul>'}
+          <p class="fine">Lend what you own from the Shop and bank ${Math.round(lenderCut(100))}% of every fee. It comes off your loadouts while it is out.</p>
+        </section>
+      </div>
+      ${topupCard()}
+    </div>`;
+  }
+
   /** The stablecoin deposit: packs, paid from the signed-in wallet; a paid transaction is kept until the server has counted it. */
   /** Small amounts first: a first deposit should cost a few hundred naira. */
   const TOPUPS = [0.2, 0.5, 1, 3];
@@ -215,17 +258,18 @@ export function mountArmoury(root: HTMLElement): void {
   let short = false;
   function topupCard(): string {
     const t = v!.topup;
-    if (!t) return '<div class="card" style="margin-top:16px;border-style:dashed"><div class="ph">Stablecoins</div><h3>Deposit <span class="tag">Coming soon</span></h3><p>Buy ZP with a stablecoin (USDT, USDC or USDm), for players who would rather not wait. Earning by playing stays the main way in.</p></div>';
+    if (!t) return '<section class="kpanel vdep soon"><div class="vhead"><span class="kh">Deposit</span><span class="tag">Coming soon</span></div><p>Buy ZP with a stablecoin (USDT, USDC or USDm), for players who would rather not wait. Earning by playing stays the main way in.</p></section>';
     const wallet = !!(window as unknown as { ethereum?: unknown }).ethereum;
     const owed = pendingTx();
     const names = (t.tokens ?? [t]).map((x) => x.symbol), dollars = names.length > 1;
     const label = (n: number) => (dollars ? `$${n}` : `${n} ${esc(t.symbol)}`);
-    return `<div class="card" style="margin-top:16px"><div class="ph">${esc(names.join(' · '))} on Celo</div><h3>Deposit</h3>
+    const zpFor = (n: number) => Math.floor(n * t.rate) * (t.firstBonus ? 2 : 1) + Math.floor((Math.floor(n * t.rate) * (t.deal?.bonus ?? 0)) / 100);
+    return `<section class="kpanel vdep"><div class="vhead"><span class="kh">Deposit</span><small>${esc(names.join(' · '))} on Celo</small></div>
       ${t.firstBonus || t.deal ? `<p>${t.firstBonus ? '<span class="tag g">First deposit: double ZP</span> ' : ''}${t.deal ? `<span class="tag g">⚡ ${esc(t.deal.title)}: +${t.deal.bonus}% ZP until ${new Date(t.deal.endsAt).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : ''}</p>` : ''}
-      <p>${fmt(t.rate)} ZP for each ${dollars ? `dollar, paid in ${esc(names.join(', ').replace(/, ([^,]*)$/, ' or $1'))} (whichever your wallet holds)` : esc(t.symbol)}, sent from the wallet you signed in with, plus a network fee of under $0.01. The server checks the payment on the chain before it adds the ZP. ZP is for the armoury and ZP rooms: it cannot be withdrawn.</p>
-      ${owed ? `<p class="err" style="margin-top:10px">A payment is waiting to be counted.</p><div class="buy"><button class="btn sm" type="button" data-a="topup-retry"${busy ? ' disabled' : ''}>Count my payment</button></div>` : ''}
-      <div class="buy">${TOPUPS.map((n) => `<button class="btn ghost sm" type="button" data-a="topup:${n}"${!wallet || busy || owed ? ' disabled' : ''}>${label(n)} &rarr; ${fmt(Math.floor(n * t.rate) * (t.firstBonus ? 2 : 1) + Math.floor((Math.floor(n * t.rate) * (t.deal?.bonus ?? 0)) / 100))} ZP</button>`).join('')}</div>
-      ${wallet ? '' : '<p class="muted" style="font-size:14px;margin-top:8px">Paying needs a wallet in the browser: open the game in MiniPay or a wallet app.</p>'}</div>`;
+      ${owed ? `<p class="err">A payment is waiting to be counted.</p><div class="buy"><button class="btn sm" type="button" data-a="topup-retry"${busy ? ' disabled' : ''}>Count my payment</button></div>` : ''}
+      <div class="vpacks">${TOPUPS.map((n, i) => `<button type="button" class="vpack r${i + 2}" data-a="topup:${n}"${!wallet || busy || owed ? ' disabled' : ''}><span class="vcoin sm" aria-hidden="true">ZP</span><b>${fmt(zpFor(n))}</b><small>ZP</small><span class="vprice">${label(n)}</span></button>`).join('')}</div>
+      <p class="fine">${fmt(t.rate)} ZP for each ${dollars ? `dollar, paid in ${esc(names.join(', ').replace(/, ([^,]*)$/, ' or $1'))} (whichever your wallet holds)` : esc(t.symbol)}, sent from the wallet you signed in with, plus a network fee of under $0.01. The server checks the payment on the chain before it adds the ZP. ZP is for the armoury and ZP rooms: it cannot be withdrawn.</p>
+      ${wallet ? '' : '<p class="muted" style="font-size:14px">Paying needs a wallet in the browser: open the game in MiniPay or a wallet app.</p>'}</section>`;
   }
   const PENDING = 'zp.topup.pending';
   const pendingTx = (): string | null => { try { return localStorage.getItem(PENDING); } catch { return null; } };
