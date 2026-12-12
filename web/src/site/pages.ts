@@ -40,9 +40,9 @@ function carrying(slot: 'ranked' | 'open'): string {
 }
 
 const DISTRICTS = `
-  <div class="card"><img class="art" src="/intro/bg-game.webp" alt="" loading="lazy" /><div class="ph">01 &middot; Downtown</div><h3>Where it started</h3><p>Scavenge, help who you can and find the parts you need, then get down into the subway before the streets close in.</p></div>
-  <div class="card"><img class="art" src="/intro/bg-horror.webp" alt="" loading="lazy" /><div class="ph">02 &middot; The docks</div><h3>Across the tracks</h3><p>Work through the yards to the gate in the army barricade. Cars and bikes get you there faster, but every engine is heard.</p></div>
-  <div class="card"><img class="art" src="/intro/bg-patient-zero.webp" alt="" loading="lazy" /><div class="ph">03 &middot; The edge</div><h3>The last helicopter</h3><p>The landing zone is the only way out of Port Halden. Get there before the infection reaches zero.</p></div>`;
+  <div class="card dist"><img class="art" src="/intro/bg-game.webp" alt="" loading="lazy" /><span class="hex"><b>1</b></span><div class="ph">Chapter 01 &middot; Downtown</div><h3>Where it started</h3><p>Scavenge, help who you can and find the parts you need, then get down into the subway before the streets close in.</p></div>
+  <div class="card dist"><img class="art" src="/intro/bg-horror.webp" alt="" loading="lazy" /><span class="hex"><b>2</b></span><div class="ph">Chapter 02 &middot; The docks</div><h3>Across the tracks</h3><p>Work through the yards to the gate in the army barricade. Cars and bikes get you there faster, but every engine is heard.</p></div>
+  <div class="card dist last"><img class="art" src="/intro/bg-patient-zero.webp" alt="" loading="lazy" /><span class="hex"><b>3</b></span><div class="ph">Chapter 03 &middot; The edge</div><h3>The last helicopter</h3><p>The landing zone is the only way out of Port Halden. Get there before the infection reaches zero.</p></div>`;
 
 
 // ---------------------------------------------------------------- home
@@ -52,7 +52,7 @@ export const home: Page = {
   html: () => {
     const me = account();
     return `
-  <section class="hero"><div class="wrap">
+  <section class="hero hero2"><div class="wrap">
     <span class="badge">Survival horror &middot; A new night every day</span>
     <h1><span>BITTEN.</span><span class="red">GET OUT.</span></h1>
     <p class="lede">You were bitten in Port Halden, and the infection is your clock. Cross three districts, find the doses that hold it back, and reach the last evacuation helicopter before you turn.</p>
@@ -70,8 +70,8 @@ export const home: Page = {
       <a class="stat" href="/ranks" data-board="rooms" title="Signed-in players who got out of a multiplayer room"><b data-k="escapes">&mdash;</b><span>Room escapes</span></a>
     </div>
   </div></section>
-  <div class="ticker" aria-hidden="true"><div>THE CLOCK IS YOUR INFECTION  |  FIND THE DOSES  |  CHECK WHO IS COUGHING  |  KILL THE LIGHT  |  MIND THE RED X  |  REACH THE HELICOPTER  |  THE CLOCK IS YOUR INFECTION  |  FIND THE DOSES  |  CHECK WHO IS COUGHING  |  KILL THE LIGHT  |  MIND THE RED X  |  REACH THE HELICOPTER  |  </div></div>
-  <div class="wrap page">
+  <div class="ticker ticker2" aria-hidden="true"><div>THE CLOCK IS YOUR INFECTION  |  FIND THE DOSES  |  CHECK WHO IS COUGHING  |  KILL THE LIGHT  |  MIND THE RED X  |  REACH THE HELICOPTER  |  THE CLOCK IS YOUR INFECTION  |  FIND THE DOSES  |  CHECK WHO IS COUGHING  |  KILL THE LIGHT  |  MIND THE RED X  |  REACH THE HELICOPTER  |  </div></div>
+  <div class="wrap page home2">
     <div class="deck">
       ${me ? `<div class="hcard" data-k="hcard">
         <div class="hc-art"></div>
@@ -105,9 +105,9 @@ export const home: Page = {
           <p class="sub" style="margin-bottom:16px">The same streets with up to seven others in them, and one exit with seats for half of you. The server runs the round, so what happens is what happened.</p>
           <a class="btn red" href="/play#rooms">Find a room</a>
         </div>
-        <img class="mpart" src="/intro/bg-zombie-portrait.webp" alt="" loading="lazy" style="width:100%;border-radius:12px;aspect-ratio:4/3;object-fit:cover;filter:saturate(.8) brightness(.8)" />
+        <div class="mpwrap"><img class="mpart" src="/intro/bg-zombie-portrait.webp" alt="" loading="lazy" /><span class="mptag"><i></i>Up to 8 players</span></div>
       </div>
-      <div class="panel">
+      <div class="panel top5p">
         <h3 data-k="toph">Top of today</h3>
         <ol id="top5"><li class="msg">Loading the board&hellip;</li></ol>
         <a class="btn ghost sm" href="/ranks">All rankings</a>
@@ -158,7 +158,7 @@ export const home: Page = {
       if (!list) return;
       const a = await all;
       if (!b && !a) { list.innerHTML = '<li class="msg">The board is not reachable right now. You can still play.</li>'; return; }
-      const row = (rank: number, name: string, value: number) => `<li><span><i>#${rank}</i>${esc(name)}</span><span>${fmt(value)} pts</span></li>`;
+      const row = (rank: number, name: string, value: number) => `<li class="${rank <= 3 ? `m${rank}` : ''}"><span><span class="hex${rank <= 3 ? ` m${rank}` : ''}"><b>${rank}</b></span>${esc(name)}</span><span>${fmt(value)} <small>pts</small></span></li>`;
       // today's top five once anyone has played today's city; until then, the best of all time
       if (b?.rows.length) list.innerHTML = b.rows.slice(0, 5).map((r) => row(r.rank, r.name, r.value)).join('');
       else if (a?.top.length) {
