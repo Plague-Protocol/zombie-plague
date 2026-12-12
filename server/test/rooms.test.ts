@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { Hub, AUTO_START_AT, AUTO_START_SECONDS, type Conn, type RoundResult } from '../src/rooms.ts';
 import { ContentRegistry } from '../src/content.ts';
+import { survivorPerks } from '../../core/survivors.ts';
 import { replayRoom, hashState, type RoomLog } from '../../core/replay.ts';
 import { gunzipSync } from 'node:zlib';
 import { CONTENT_DIR } from './helpers.ts';
@@ -277,9 +278,10 @@ describe('loadouts in rooms', () => {
     expect(begin.sv).toEqual(['rook', null]);
     expect(last(b, 'begin')!.sv).toEqual(['rook', null]);
     expect(room.game!.players[0]!.arsenal.owned).toContain('shotgun');
-    expect(room.game!.players[0]!.arsenal.perks).toEqual({ quiet: 0.3 });
+    expect(room.game!.players[0]!.arsenal.perks).toEqual(survivorPerks('rook', 2).perks);
+    expect(room.game!.players[1]!.arsenal.perks).toEqual(survivorPerks('sam', 0).perks); // brought nothing: Sam, like everyone has someone
     expect(room.game!.players[1]!.arsenal.owned).toEqual(['pistol', 'baton']);
-    expect(room.rec!.log().loadouts).toEqual([a.loadout, null]);
+    expect(room.rec!.log().loadouts).toEqual([a.loadout, { kit: [], ups: {} }]);
   });
 
   it('with no loadouts the round and its log are the classic ones', () => {

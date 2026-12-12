@@ -1,4 +1,5 @@
 // Rooms: several players in one district at once.
+import { survivorPerks } from '../../core/survivors';
 import { describe, expect, it } from 'vitest';
 import { createRoom, currentTask, eventSeat, interactionFor, isRevealed, predictVehicle, roomCity, roomProgress, step, type GameState } from '../../core/state';
 import { content } from '../../core/content';
@@ -599,7 +600,7 @@ describe('a round can be written down and played again', () => {
     const fresh = createRoom(11, 3, kits.map((l) => l ?? undefined));
     expect(fresh.players[0]!.arsenal.owned).toContain('shotgun');
     expect(fresh.players[0]!.arsenal.weapon).toBe('shotgun');
-    expect(fresh.players[0]!.arsenal.perks).toEqual({ speed: 0.06 });
+    expect(fresh.players[0]!.arsenal.perks).toEqual(survivorPerks('zara', 1).perks);
     expect(fresh.players[1]!.arsenal.owned).toEqual(['pistol', 'baton']);
     expect(fresh.players[1]!.arsenal.perks).toBeUndefined();
     expect(fresh.players[2]!.arsenal.owned).toContain('bat');

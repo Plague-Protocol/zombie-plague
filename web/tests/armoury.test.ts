@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { applyLoadout, earnedFor, loadoutPoints, loadoutProblem, RANKED_POINTS, type Loadout, type Owned } from '../../core/armoury';
-import { createGame, gunStats, meleeStats, step } from '../../core/state';
+import { createGame, gunStats, meleeStats, sightScale, step } from '../../core/state';
 import { content } from '../../core/content';
-import { SURVIVORS } from '../../core/survivors';
+import { SURVIVORS, survivorPerks, traitOf, TRAIT_STEP, TRAITS, TRAIT_TOTAL, TRAIT_MAX, TRAIT_OF, type SurvivorId } from '../../core/survivors';
 import { setHero, intro, HERO } from '../../core/story';
 import { GEAR, GUNS, START_FUNDS } from '../../core/config';
 import { hashState, quantize, Recorder, replay, STEP } from '../../core/replay';
@@ -21,7 +21,7 @@ describe('the armoury', () => {
     expect(a.ammo.shotgun).toBe(GUNS.shotgun.ammoPack * 2); // its own pack and the belt's
     expect(a.upgrades.shotgun.damage).toBe(2);
     expect(a.gear.vest).toBe(GEAR.vest.durability);
-    expect(g.player.funds).toBe(START_FUNDS + 50);
+    expect(g.player.funds).toBe(START_FUNDS + 50 + survivorPerks('sam', 0).funds); // no one picked: Sam, his supply too
     const plain = createGame(5);
     expect(plain.arsenal.owned).toEqual(['pistol', 'baton']);
     expect(plain.player.funds).toBe(START_FUNDS);
@@ -76,14 +76,15 @@ describe('the armoury', () => {
     const plain = createGame(5).arsenal;
     expect(plain.perks).toBeUndefined();
     const zara = createGame(5, undefined, { loadout: { kit: [], ups: {}, survivor: 'zara', grit: 2 } }).arsenal;
-    expect(zara.perks).toEqual({ speed: SURVIVORS.zara.at[2] });
+    expect(zara.perks).toEqual(survivorPerks('zara', 2).perks);
+    expect(zara.perks!.speed).toBeCloseTo(traitOf('zara', 'survive') * TRAIT_STEP.survive.speed + SURVIVORS.zara.at[2]); // her traits, the perk on top
     const rook = createGame(5, undefined, { loadout: { kit: [], ups: {}, survivor: 'rook' } }).arsenal;
     expect(gunStats(rook, 'pistol').noise).toBeLessThan(gunStats(plain, 'pistol').noise);
     const vex = createGame(5, undefined, { loadout: { kit: [], ups: {}, survivor: 'vex', grit: 3 } }).arsenal;
-    expect(meleeStats(vex, 'baton').damage).toBeCloseTo(meleeStats(plain, 'baton').damage * 1.32);
-    expect(createGame(5, undefined, { loadout: { kit: [], ups: {}, survivor: 'tayo', grit: 1 } }).player.funds).toBe(START_FUNDS + 30);
+    expect(meleeStats(vex, 'baton').damage).toBeCloseTo(meleeStats(plain, 'baton').damage * (1 + traitOf('vex', 'fight') * TRAIT_STEP.fight.melee + 0.32));
+    expect(createGame(5, undefined, { loadout: { kit: [], ups: {}, survivor: 'tayo', grit: 1 } }).player.funds).toBe(START_FUNDS + 30 + traitOf('tayo', 'supply') * TRAIT_STEP.supply.funds);
     expect(createGame(5, undefined, { loadout: { kit: [], ups: {}, survivor: 'mimi' } }).arsenal.bottles).toBe(plain.bottles + 1);
-    expect(createGame(5, undefined, { loadout: { kit: [], ups: {}, survivor: 'sam' } }).arsenal.perks).toEqual({ reload: 0 }); // the classic hero, plain
+    expect(createGame(5, undefined, { loadout: { kit: [], ups: {}, survivor: 'sam' } }).arsenal.perks).toEqual(survivorPerks('sam', 0).perks); // the classic hero: traits, no perk yet
     expect(loadoutPoints({ kit: ['shotgun'], ups: {}, survivor: 'zara', grit: 3 })).toBe(7);
     const owns: Owned = { kit: [], ups: { 'sv.zara': 2 } }; // unlocked, perk level 1
     expect(loadoutProblem({ kit: [], ups: {}, survivor: 'zara', grit: 1 }, owns, false)).toBeNull();
@@ -152,5 +153,37 @@ describe('bodies on the ground', () => {
     expect(body.over).toBeGreaterThan(0); // you crossed it
     expect(body.x).toBeGreaterThan(2.5); // and got past it
     expect(body.x).toBeLessThan(free.x - 0.2); // but it cost you
+  });
+});
+
+describe('survivors: a bit of everything', () => {
+  const ids = Object.keys(SURVIVORS) as SurvivorId[];
+  it('everyone has the same points, some in every trait, the most in the one their perk grows', () => {
+    for (const id of ids) {
+      const pts = TRAITS.map((t) => traitOf(id, t));
+      expect(pts.reduce((a, b) => a + b, 0)).toBe(TRAIT_TOTAL);
+      expect(Math.min(...pts)).toBeGreaterThan(0);
+      expect(Math.max(...pts)).toBeLessThanOrEqual(TRAIT_MAX);
+      expect(traitOf(id, TRAIT_OF[SURVIVORS[id].perk])).toBe(Math.max(...pts));
+    }
+  });
+  it('no two are the same shape', () => {
+    expect(new Set(ids.map((id) => SURVIVORS[id].traits.join())).size).toBe(ids.length);
+  });
+  it('the traits reach the night: reloads, blows, noise, being seen, bites, speed, searching, scrap', () => {
+    const plain = createGame(5);
+    const as = (id: SurvivorId) => createGame(5, undefined, { loadout: { kit: [], ups: {}, survivor: id } });
+    const rook = as('rook'), vex = as('vex'), sam = as('sam');
+    expect(gunStats(sam.arsenal, 'pistol').reload).toBeLessThan(gunStats(plain.arsenal, 'pistol').reload);
+    expect(meleeStats(sam.arsenal, 'baton').damage).toBeGreaterThan(meleeStats(plain.arsenal, 'baton').damage);
+    expect(meleeStats(vex.arsenal, 'baton').damage).toBeGreaterThan(meleeStats(sam.arsenal, 'baton').damage);
+    expect(gunStats(rook.arsenal, 'pistol').noise).toBeLessThan(gunStats(sam.arsenal, 'pistol').noise);
+    expect(sightScale(rook)).toBeLessThan(sightScale(sam));
+    expect(sightScale(sam)).toBeLessThan(sightScale(plain));
+    for (const id of ids) {
+      const p = survivorPerks(id, 0).perks;
+      for (const k of ['reload', 'melee', 'quiet', 'sight', 'bite', 'speed', 'search'] as const) expect(p[k]).toBeGreaterThan(0);
+      expect(as(id).player.funds).toBeGreaterThan(plain.player.funds);
+    }
   });
 });

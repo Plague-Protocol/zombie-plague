@@ -62,19 +62,20 @@ function wear(l: Loadout | undefined): void {
   void view.setHeroSkin(sv.skin as SkinName);
 }
 /** What the player chose in the armoury for this night (signed in only): the ranked loadout for tonight's city, the open one
- * for any other. The site keeps the server's copy on this device. Nothing chosen is the standard kit. */
+ * for any other. The site keeps the server's copy on this device. Nothing chosen (or signed out) is the standard kit, as Sam. */
 /** What the night just started carries, by name (the site keeps the names with the loadouts), to say so at the start. */
 let carried: string[] | null = null;
-function loadoutFor(night: number): Loadout | undefined {
+function loadoutFor(night: number): Loadout {
   carried = null;
+  const none: Loadout = { kit: [], ups: {} }; // still someone: Sam, with his traits
   try {
     const me = JSON.parse(localStorage.getItem('zp.account') ?? 'null') as { address: string } | null;
     const a = JSON.parse(localStorage.getItem('zp.armoury') ?? 'null') as { address: string; loadouts: { ranked: Loadout; open: Loadout }; carry?: { ranked: string[]; open: string[] } } | null;
-    if (!me || !a || a.address !== me.address) return undefined;
+    if (!me || !a || a.address !== me.address) return none;
     carried = (night === tonight ? a.carry?.ranked : a.carry?.open) ?? null;
     const l = night === tonight ? a.loadouts.ranked : a.loadouts.open;
-    return l.kit.length || l.hand || l.survivor || Object.values(l.ups).some(Boolean) ? l : undefined;
-  } catch { return undefined; }
+    return l.kit.length || l.hand || l.survivor || Object.values(l.ups).some(Boolean) ? l : none;
+  } catch { return none; }
 }
 // the task content (what each step is, says and looks like) comes as data, before the first night
 setContent(await fetch('/content/tasks.json').then((r) => r.json() as Promise<Content>));

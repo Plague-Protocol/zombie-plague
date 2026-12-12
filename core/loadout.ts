@@ -31,7 +31,8 @@ export const weaponsOf = (l: Loadout): WeaponKind[] => [...STANDARD, ...l.kit.fi
 
 /** Start a night's arsenal (and funds) from a loadout. Assumes it was checked. */
 export function applyLoadout(a: Arsenal, funds: number, l: Loadout | undefined): number {
-  if (!l) return funds;
+  if (!l) return funds; // the bare rules (a staked room's standard kit): no one in particular
+  funds = applySurvivor(a, funds, l.survivor ?? 'sam', l.survivor ? l.grit ?? 0 : 0); // with a loadout, everyone plays someone: Sam if no one is picked
   for (const w of l.kit.filter(kitWeapon)) if (!a.owned.includes(w)) a.owned.push(w);
   for (const [key, n] of Object.entries(l.ups)) {
     const [w, u] = key.split('.') as [WeaponKind, UpgradeKind];
@@ -52,6 +53,5 @@ export function applyLoadout(a: Arsenal, funds: number, l: Loadout | undefined):
   if (l.kit.includes('boots')) a.boots = true;
   if (l.kit.includes('gloves')) a.gloves = true;
   if (l.hand) a.weapon = l.hand;
-  if (l.survivor) funds = applySurvivor(a, funds, l.survivor, l.grit ?? 0);
   return funds + (l.kit.includes('cash') ? 50 : 0);
 }

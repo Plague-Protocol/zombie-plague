@@ -647,7 +647,7 @@ export function sightScale(s: GameState): number {
   const inf = infection(s);
   if (inf > 0.5) k *= 1 - INFECTED_CAMO * (inf - 0.5) * 2;
   if (s.inFallen) k *= FALLEN_SIGHT;
-  return k;
+  return k * (1 - (s.arsenal.perks?.sight ?? 0)); // a quiet survivor has to be nearer to be seen
 }
 
 /** The blocks that have fallen so far (indices into map.blocks). */

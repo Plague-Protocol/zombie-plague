@@ -7,6 +7,7 @@ import WebSocket from 'ws';
 import { Hub, type RoundResult } from '../src/rooms.ts';
 import { attachWs, MAX_FRAME_BYTES } from '../src/ws.ts';
 import { makeServer, wallet, type Server } from './helpers.ts';
+import { survivorPerks } from '../../core/survivors.ts';
 import { replayRoom, hashState, type RoomLog } from '../../core/replay.ts';
 import { viewFor } from '../../core/view.ts';
 import { ROOM_DT, type ClientMsg, type ServerMsg } from '../../core/protocol.ts';
@@ -159,7 +160,8 @@ describe('sockets', () => {
     expect(cs[1]!.last('begin')!.sv).toEqual(['zara', null]);
     const g = gameOf(b, code);
     expect(g.players[0]!.arsenal.weapon).toBe('shotgun');
-    expect(g.players[0]!.arsenal.perks).toEqual({ speed: 0.03 });
+    expect(g.players[0]!.arsenal.perks).toEqual(survivorPerks('zara', 0).perks);
+    expect(g.players[1]!.arsenal.perks).toEqual(survivorPerks('sam', 0).perks); // the guest brought nothing: Sam
     expect(g.players[1]!.arsenal.owned).toEqual(['pistol', 'baton']);
   });
 

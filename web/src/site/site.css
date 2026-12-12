@@ -954,12 +954,20 @@ kbd { min-width: 1.6em; padding: 3px 8px; border-radius: 6px; border-bottom-widt
 .svbars .sb, .shopgrid .card.shop .svbars .sb { grid-template-columns: 54px 1fr 76px; gap: 8px; font-size: 13px; }
 .shopgrid .card.shop .svbars { grid-template-columns: 1fr; gap: 7px; }
 .svbars .sb em { font-size: 13px; letter-spacing: .04em; white-space: nowrap; }
-.svbars .sb i { position: relative; height: 8px; border-radius: 1px; overflow: hidden; }
-.svbars .sb i s { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(255,255,255,.14); text-decoration: none; }
-.svbars .sb i b { position: relative; border-radius: 0; }
-.svbars .sb i u { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #060906; }
 .svbars .sb.off { opacity: .35; } .svbars .sb.off em { color: #6d8264; }
 .svblurb { margin: 10px 0 0; font-size: 13px; color: #8fa785; font-style: italic; }
 .roster2 .sv2 .buy { margin-top: auto; padding-top: 12px; } .roster2 .sv2 .buy .btn { width: 100%; }
 @media (max-width: 560px) { .svcase { height: 150px; } .svcase img { max-height: 140px; } .svbars .sb, .shopgrid .card.shop .svbars .sb { grid-template-columns: 56px 1fr 84px; font-size: 13px; } .svbars .sb em { font-size: 12.5px; } }
 @media (max-width: 560px) { .shopgrid .card.shop.sv2 > .svblurb, .shopgrid .card.shop.sv2 > .buy { grid-column: 1 / -1; } .svcase .inuse { font-size: 11px; bottom: 4px; } }
+
+/* survivors: traits as segments, the perk's levels stacked on the best one */
+.svbars .sb i.seg { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; height: 9px; background: none; border-radius: 0; overflow: visible; }
+.svbars .sb i.seg u { display: block; height: 9px; text-decoration: none; }
+.svbars .sb i.seg u { background: rgba(255,255,255,.07); border-radius: 1px; }
+.svbars .sb i.seg u.f { background: #e0483a; } .svbars .sb.b i.seg u.f { background: #4f9dff; } .svbars .sb.r i.seg u.f { background: #84cc16; } .svbars .sb.y i.seg u.f { background: #f2b630; }
+.svbars .sb i.seg u.p { background: #fff3c4; box-shadow: 0 0 6px rgba(255,236,170,.7); }
+.svbars .sb i.seg u.n { background: transparent; outline: 1px dashed rgba(255,243,196,.55); outline-offset: -1px; }
+.svbars .sb.spec span { color: #f4ecd2; } .svbars .sb.spec em { color: #fff3c4; }
+.svkey { display: block; margin-top: 6px; font-size: 13px; color: #7d9a72; } .svkey b { color: #c6e69a; font-weight: 600; }
+.svbars .sb i.seg { padding: 0; border: 0; margin: 0; box-shadow: none; }
+.svbars .sb { padding: 0; min-height: 0; }

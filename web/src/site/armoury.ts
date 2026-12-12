@@ -6,6 +6,7 @@ import {
   STANDARD, UPGRADE_NAMES, upgradable, upgradePrice, weaponsOf, type KitId, type LendRate, type LoanDays, type Loadout, type UpId,
   MAX_GRIT, perkAt, ROSTER, salePrice, SURVIVORS, svLevel, svPrice, type SurvivorId, type SaleScope,
 } from '../../../core/armoury';
+import { survivorPerks, TRAIT_MAX, TRAIT_OF, TRAIT_STEP, traitOf, type Trait } from '../../../core/survivors';
 import { GUNS, MELEE, UPGRADE_MAX, WEAPON_NAMES } from '../../../core/config';
 import type { WeaponKind } from '../../../core/types';
 import { armoury, armouryPost, esc, fmt, inMiniPay, itemArt, type ArmouryView } from './kit';
@@ -29,14 +30,10 @@ const CLASS: Record<string, string> = {
 const classOf = (id: string) => CLASS[id] ?? (KIT.find((k) => k.id === id)?.group === 'gear' ? 'Gear' : 'Supply');
 /** A display case: the picture lit on its shelf, corner marks, and what it is. */
 const showcase = (id: string, cls = '') => `<div class="case${cls ? ` ${cls}` : ''}"><span class="lbl">${esc(classOf(id))}</span><img src="${itemArt(id)}" alt="" loading="lazy" width="320" height="200" /><i class="cn"></i></div>`;
-/** The four things a survivor can be better at, as bars (the shop's colours), and which a perk counts toward. */
-const CATS: Array<[string, string, string]> = [['fight', 'FIGHT', ''], ['stealth', 'STEALTH', ' b'], ['survive', 'SURVIVE', ' r'], ['supply', 'SUPPLY', ' y']];
-const PERK_CAT: Record<string, string> = { reload: 'fight', melee: 'fight', quiet: 'stealth', bite: 'survive', speed: 'survive', search: 'supply', funds: 'supply', bottles: 'supply' };
-const pc = (what: string) => (v: number) => (v ? `+${Math.round(v * 100)}% ${what}` : 'none yet');
-const PERK_SHORT: Record<string, (v: number) => string> = {
-  reload: pc('reload'), melee: pc('melee'), quiet: pc('quiet'), bite: pc('bite'), speed: pc('speed'), search: pc('search'),
-  funds: (v) => `+${v} scrap`, bottles: (v) => `+${v} bottle${v === 1 ? '' : 's'}`,
-};
+/** The four traits as bars, in the shop's colours, and what each does, in words, for a bar's tooltip. */
+const CATS: Array<[Trait, string, string]> = [['fight', 'FIGHT', ''], ['stealth', 'STEALTH', ' b'], ['survive', 'SURVIVE', ' r'], ['supply', 'SUPPLY', ' y']];
+const TRAIT_WORDS: Record<Trait, string> = { fight: 'quicker reloads, harder melee', stealth: 'quieter gunfire, harder to spot', survive: 'a bite costs less clock, a touch quicker', supply: 'quicker searching, more scrap to start' };
+const PERK_WORD: Record<string, string> = { reload: 'reload', melee: 'melee', quiet: 'quiet', bite: 'bite', speed: 'speed', search: 'search' };
 /** A weapon's numbers as bars (the base weapon, before upgrades), on one scale for guns and blades so they compare:
  *  damage a hit (a blade that cuts several says how many), the real rate (a gun's reloads counted in), reach, noise. */
 function statBars(id: string): string {
@@ -168,14 +165,19 @@ export function mountArmoury(root: HTMLElement): void {
   function roster(ids: SurvivorId[]): string {
     const tierOf = (id: SurvivorId) => (ROSTER[id].price === 0 ? 1 : ROSTER[id].price <= 200 ? 2 : ROSTER[id].price <= 400 ? 3 : 4);
     const bars = (id: SurvivorId, lv: number) => {
-      const sv = SURVIVORS[id], cat = PERK_CAT[sv.perk], at = Math.max(0, lv - 1), top = sv.at[MAX_GRIT]!;
+      const sv = SURVIVORS[id], mine = TRAIT_OF[sv.perk], grit = Math.max(0, lv - 1), got = survivorPerks(id, grit);
+      const pct = (x: number) => `+${Math.round(x * 100)}%`;
       return `<div class="bars svbars">${CATS.map(([k, label, cls]) => {
-        if (k !== cat) return `<div class="sb${cls} off"><span>${label}</span><i></i><em>&ndash;</em></div>`;
-        const now = sv.at[at]! / top, next = lv && at < MAX_GRIT ? sv.at[at + 1]! / top : now;
-        return `<div class="sb${cls}"><span>${label}</span><i><s style="width:${Math.round(next * 100)}%"></s><b style="width:${Math.round(Math.max(now, 0.02) * 100)}%"></b>${Array.from({ length: MAX_GRIT }, (_, k) => `<u style="left:${Math.round(((k + 1) / (MAX_GRIT + 1)) * 100)}%"></u>`).join('')}</i><em>${(PERK_SHORT[sv.perk] ?? String)(sv.at[at]!)}</em></div>`;
+        const pts = traitOf(id, k), spec = k === mine, perk = spec ? grit : 0, next = spec && lv && grit < MAX_GRIT ? 1 : 0;
+        const cells = Array.from({ length: TRAIT_MAX + MAX_GRIT }, (_, c) => `<u class="${c < pts ? 'f' : c < pts + perk ? 'p' : c < pts + perk + next ? 'n' : ''}"></u>`).join('');
+        const step = Object.entries(TRAIT_STEP[k])[0]!;
+        const value = !spec ? pct((step[1] as number) * pts)
+          : sv.perk === 'funds' ? `+${got.funds} scrap` : sv.perk === 'bottles' ? `+${got.bottles} bottle${got.bottles === 1 ? '' : 's'}`
+          : `${pct(got.perks[sv.perk as keyof typeof got.perks] ?? 0)} ${PERK_WORD[sv.perk]}`;
+        return `<div class="sb${cls}${spec ? ' spec' : ''}" title="${label}: ${TRAIT_WORDS[k]}"><span>${label}</span><i class="seg">${cells}</i><em>${value}</em></div>`;
       }).join('')}</div>`;
     };
-    return `<p class="sub" style="margin:0 0 14px">Who you play. Each has one perk that grows over three levels; a level brought into a ranked night costs a loadout point.</p>
+    return `<p class="sub" style="margin:0 0 14px">Who you play. Everyone has a bit of everything (the same eight points, spread their own way) and one perk that grows their best trait over three levels; a level brought into a ranked night costs a loadout point. <span class=\"svkey\"><b>Fight</b> reloads, melee &middot; <b>Stealth</b> gunfire noise, how near they must be to see you &middot; <b>Survive</b> clock lost to a bite, speed &middot; <b>Supply</b> searching, scrap at the start</span></p>
       <div class="grid shopgrid roster2">${ids.map((id) => {
         const lv = svLevel(v!.owned, id), next = lv + 1, base = next <= MAX_GRIT + 1 ? svPrice(id, next) : 0, price = cost(base, 'survivor'), r = tierOf(id);
         const inUse = (draft.ranked.survivor ?? 'sam') === id || (draft.open.survivor ?? 'sam') === id;

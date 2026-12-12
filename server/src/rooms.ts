@@ -186,7 +186,7 @@ export class Room {
     this.seed = this.hub.seed();
     // a free room: each seat brings its ranked loadout (the same budget for everyone); a staked one: the standard kit
     const loadouts = this.staked ? undefined : this.seats.map((s) => s.conn?.loadout);
-    const any = loadouts?.some(Boolean) ? loadouts.map((l) => l ?? null) : undefined;
+    const any = loadouts?.some(Boolean) ? loadouts.map((l) => l ?? { kit: [], ups: {} }) : undefined; // a seat that brought nothing plays Sam, as the rest play someone
     this.game = createRoom(this.seed, this.seats.length, any?.map((l) => l ?? undefined));
     this.rec = new RoomRecorder(this.seed, this.seats.length, this.hub.opts.contentVersion(), ROOM_DT, any);
     const sv = this.seats.map((_, i) => (any?.[i]?.survivor ?? null));
