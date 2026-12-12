@@ -943,3 +943,23 @@ kbd { min-width: 1.6em; padding: 3px 8px; border-radius: 6px; border-bottom-widt
   .kmode b { font-size: 22px; }
 }
 @media (max-width: 420px) { .kslots { grid-template-columns: repeat(3, 1fr); gap: 6px; } .kslot img { width: 70px; height: 38px; } .kslot b { font-size: 14px; } .vpacks { grid-template-columns: repeat(2, 1fr); } }
+
+/* armoury: survivors as cards compared on four bars */
+.roster2 .sv2 { display: flex; flex-direction: column; }
+.svcase { height: 200px; align-items: flex-end; }
+.svcase img { max-height: 188px; max-width: 70%; filter: brightness(1.12) drop-shadow(0 10px 14px rgba(0,0,0,.75)); }
+.card.shop.sv2:hover .svcase img { transform: scale(1.04); }
+.svcase .inuse { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); font: 13px/1 'VT323', monospace; letter-spacing: .14em; text-transform: uppercase; padding: 3px 7px 2px; color: #160d02; background: #f2b630; white-space: nowrap; }
+.svperk { margin: 2px 0 0; font-size: 13.5px; color: #c6e69a; } .svperk b { color: var(--rc); font-weight: 600; margin-right: 4px; } .svperk .nx { color: #7d9a72; }
+.svbars .sb, .shopgrid .card.shop .svbars .sb { grid-template-columns: 54px 1fr 76px; gap: 8px; font-size: 13px; }
+.shopgrid .card.shop .svbars { grid-template-columns: 1fr; gap: 7px; }
+.svbars .sb em { font-size: 13px; letter-spacing: .04em; white-space: nowrap; }
+.svbars .sb i { position: relative; height: 8px; border-radius: 1px; overflow: hidden; }
+.svbars .sb i s { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(255,255,255,.14); text-decoration: none; }
+.svbars .sb i b { position: relative; border-radius: 0; }
+.svbars .sb i u { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #060906; }
+.svbars .sb.off { opacity: .35; } .svbars .sb.off em { color: #6d8264; }
+.svblurb { margin: 10px 0 0; font-size: 13px; color: #8fa785; font-style: italic; }
+.roster2 .sv2 .buy { margin-top: auto; padding-top: 12px; } .roster2 .sv2 .buy .btn { width: 100%; }
+@media (max-width: 560px) { .svcase { height: 150px; } .svcase img { max-height: 140px; } .svbars .sb, .shopgrid .card.shop .svbars .sb { grid-template-columns: 56px 1fr 84px; font-size: 13px; } .svbars .sb em { font-size: 12.5px; } }
+@media (max-width: 560px) { .shopgrid .card.shop.sv2 > .svblurb, .shopgrid .card.shop.sv2 > .buy { grid-column: 1 / -1; } .svcase .inuse { font-size: 11px; bottom: 4px; } }

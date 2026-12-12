@@ -100,14 +100,21 @@ export const GUNS = {
 } as const;
 /** Melee: `range` is reach, `arc` the swing's width (radians), `cleave` how many it can hit at once, `knock` how far
  * a hit shoves them back. */
+// A hit staggers for less than the gap to the next swing, so a crowd still gets its bites in: melee holds a door, it
+// does not mow a street (it used to stun for longer than the gap, and a bat cleared six in two swings).
 export const MELEE = {
-  baton: { name: 'Police baton', damage: 30, range: 2.3, arc: 1.5, cleave: 1, interval: 0.42, noise: 4, stagger: 0.5, knock: 0.7 },
-  bat: { name: 'Baseball bat', damage: 40, range: 2.6, arc: 1.8, cleave: 3, interval: 0.62, noise: 5, stagger: 0.7, knock: 0.7 },
-  machete: { name: 'Machete', damage: 60, range: 2.4, arc: 1.4, cleave: 2, interval: 0.5, noise: 3, stagger: 0.4, knock: 0.7 },
-  axe: { name: 'Fire axe', damage: 70, range: 2.5, arc: 1.5, cleave: 2, interval: 0.62, noise: 4, stagger: 0.6, knock: 0.9 },
-  sledge: { name: 'Sledgehammer', damage: 95, range: 2.7, arc: 1.9, cleave: 3, interval: 1.0, noise: 7, stagger: 1.0, knock: 1.8 },
-  chainsaw: { name: 'Chainsaw', damage: 24, range: 2.3, arc: 1.3, cleave: 2, interval: 0.14, noise: 26, stagger: 0.25, knock: 0.2 },
+  baton: { name: 'Police baton', damage: 30, range: 2.3, arc: 1.5, cleave: 1, interval: 0.42, noise: 4, stagger: 0.24, knock: 0.6 },
+  bat: { name: 'Baseball bat', damage: 40, range: 2.6, arc: 1.8, cleave: 3, interval: 0.62, noise: 5, stagger: 0.36, knock: 0.7 },
+  machete: { name: 'Machete', damage: 60, range: 2.4, arc: 1.4, cleave: 2, interval: 0.5, noise: 3, stagger: 0.26, knock: 0.5 },
+  axe: { name: 'Fire axe', damage: 70, range: 2.5, arc: 1.5, cleave: 2, interval: 0.62, noise: 4, stagger: 0.36, knock: 0.9 },
+  sledge: { name: 'Sledgehammer', damage: 95, range: 2.7, arc: 1.9, cleave: 3, interval: 1.0, noise: 7, stagger: 0.6, knock: 1.8 },
+  chainsaw: { name: 'Chainsaw', damage: 24, range: 2.3, arc: 1.3, cleave: 2, interval: 0.14, noise: 26, stagger: 0.1, knock: 0.2 },
 } as const;
+/** Behind the first one a swing meets, the rest take less: the swing has spent itself. */
+export const MELEE_FALLOFF = [1, 0.5, 0.25] as const;
+/** Swinging tires you: each swing adds 1, and it wears off at `recover` a second. Past `free`, each point more slows the
+ *  next swing by `slow` (up to `most` slower): a handful of quick swings, then heavier arms. Not the chainsaw. */
+export const MELEE_TIRE = { free: 3, slow: 0.2, most: 0.8, recover: 1.1 } as const;
 export const WEAPON_NAMES: Record<keyof typeof GUNS | keyof typeof MELEE, string> = {
   pistol: GUNS.pistol.name, shotgun: GUNS.shotgun.name, rifle: GUNS.rifle.name, smg: GUNS.smg.name, hunting: GUNS.hunting.name, crossbow: GUNS.crossbow.name,
   baton: MELEE.baton.name, bat: MELEE.bat.name, machete: MELEE.machete.name, axe: MELEE.axe.name, sledge: MELEE.sledge.name, chainsaw: MELEE.chainsaw.name,

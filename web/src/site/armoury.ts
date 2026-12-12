@@ -29,6 +29,14 @@ const CLASS: Record<string, string> = {
 const classOf = (id: string) => CLASS[id] ?? (KIT.find((k) => k.id === id)?.group === 'gear' ? 'Gear' : 'Supply');
 /** A display case: the picture lit on its shelf, corner marks, and what it is. */
 const showcase = (id: string, cls = '') => `<div class="case${cls ? ` ${cls}` : ''}"><span class="lbl">${esc(classOf(id))}</span><img src="${itemArt(id)}" alt="" loading="lazy" width="320" height="200" /><i class="cn"></i></div>`;
+/** The four things a survivor can be better at, as bars (the shop's colours), and which a perk counts toward. */
+const CATS: Array<[string, string, string]> = [['fight', 'FIGHT', ''], ['stealth', 'STEALTH', ' b'], ['survive', 'SURVIVE', ' r'], ['supply', 'SUPPLY', ' y']];
+const PERK_CAT: Record<string, string> = { reload: 'fight', melee: 'fight', quiet: 'stealth', bite: 'survive', speed: 'survive', search: 'supply', funds: 'supply', bottles: 'supply' };
+const pc = (what: string) => (v: number) => (v ? `+${Math.round(v * 100)}% ${what}` : 'none yet');
+const PERK_SHORT: Record<string, (v: number) => string> = {
+  reload: pc('reload'), melee: pc('melee'), quiet: pc('quiet'), bite: pc('bite'), speed: pc('speed'), search: pc('search'),
+  funds: (v) => `+${v} scrap`, bottles: (v) => `+${v} bottle${v === 1 ? '' : 's'}`,
+};
 /** A weapon's numbers as bars (the base weapon, before upgrades). */
 function statBars(id: string): string {
   const bar = (k: string, frac: number, v: string, cls = '') => `<div class="sb${cls}"><span>${k}</span><i><b style="width:${Math.round(Math.max(0.05, Math.min(1, frac)) * 100)}%"></b></i><em>${v}</em></div>`;
@@ -93,20 +101,7 @@ export function mountArmoury(root: HTMLElement): void {
     <p class="sub" style="margin-top:14px;font-size:14px">Buy to keep, or borrow for a few days (from the armoury, or another player for less). What you own you can lend out and bank ${Math.round(lenderCut(100))}% of the fee.</p>` : ''}
     ${tab === 'upgrades' ? bench() : ''}
     ${tab === 'loadout' ? kitOut() : ''}
-    ${tab === 'survivors' ? `
-    <div class="sec"><p class="sub">Who you play. Each has one perk that grows over three levels; a level brought into a ranked night costs a loadout point.</p>
-      <div class="grid roster">${ids.map((id) => {
-        const lv = svLevel(v!.owned, id), next = lv + 1, base = next <= MAX_GRIT + 1 ? svPrice(id, next) : 0, price = cost(base, 'survivor');
-        return `<div class="card sv${lv ? ' own' : ''}">
-          <div class="svart"><img src="/survivors/${id}.webp" alt="" loading="lazy" width="150" height="180" />${lv ? `<span class="tag g">${lv > 1 ? `Perk ${lv - 1}` : 'Yours'}</span>` : ''}</div>
-          <div class="ph">${esc(ROSTER[id].role)}</div><h3>${SURVIVORS[id].name}</h3>
-          <p>${esc(ROSTER[id].blurb)}</p>
-          <p class="perk"><b>${esc(ROSTER[id].perk)}</b>${lv ? perkAt(id, lv - 1) : perkAt(id, 0)}${next <= MAX_GRIT + 1 && lv ? ` &rarr; ${perkAt(id, lv)}` : ''}</p>
-          <div class="buy">${next > MAX_GRIT + 1 ? '<span class="tag g">Fully upgraded</span>' : `<button class="btn${lv ? ' ghost' : ''} sm" type="button" data-a="buy:sv.${id}"${v!.cash < price || busy ? ' disabled' : ''}>${lv ? `Perk ${lv}` : 'Unlock'} &middot; ${priced(base, price)}</button>`}</div></div>`;
-      }).join('')}</div>
-    </div>
-
-` : ''}
+    ${tab === 'survivors' ? roster(ids) : ''}
     ${tab === 'bank' ? vault() : ''}`;
   }
 
@@ -164,6 +159,32 @@ export function mountArmoury(root: HTMLElement): void {
     return `<div class="card shop r${r}${own ? ' own' : ''}"><span class="rar">${RARITY[r]}</span>${showcase(id)}<h3>${esc(k.name)} ${tag}</h3><p>${esc(k.blurb)}</p>
       ${statBars(id)}<div class="pr"><b>${priced(k.price, price)} <small>ZP</small></b><span>${k.points} PT${k.points > 1 ? 'S' : ''}</span></div>
       <div class="buy">${actions}</div></div>`;
+  }
+
+  /** The survivors as cards, each in a lit case, compared on the same four bars (fight, stealth, survive, supply): a
+   *  perk fills its bar to the level you have, the next level shown faint, so who does what reads at a glance. */
+  function roster(ids: SurvivorId[]): string {
+    const tierOf = (id: SurvivorId) => (ROSTER[id].price === 0 ? 1 : ROSTER[id].price <= 200 ? 2 : ROSTER[id].price <= 400 ? 3 : 4);
+    const bars = (id: SurvivorId, lv: number) => {
+      const sv = SURVIVORS[id], cat = PERK_CAT[sv.perk], at = Math.max(0, lv - 1), top = sv.at[MAX_GRIT]!;
+      return `<div class="bars svbars">${CATS.map(([k, label, cls]) => {
+        if (k !== cat) return `<div class="sb${cls} off"><span>${label}</span><i></i><em>&ndash;</em></div>`;
+        const now = sv.at[at]! / top, next = lv && at < MAX_GRIT ? sv.at[at + 1]! / top : now;
+        return `<div class="sb${cls}"><span>${label}</span><i><s style="width:${Math.round(next * 100)}%"></s><b style="width:${Math.round(Math.max(now, 0.02) * 100)}%"></b>${Array.from({ length: MAX_GRIT }, (_, k) => `<u style="left:${Math.round(((k + 1) / (MAX_GRIT + 1)) * 100)}%"></u>`).join('')}</i><em>${(PERK_SHORT[sv.perk] ?? String)(sv.at[at]!)}</em></div>`;
+      }).join('')}</div>`;
+    };
+    return `<p class="sub" style="margin:0 0 14px">Who you play. Each has one perk that grows over three levels; a level brought into a ranked night costs a loadout point.</p>
+      <div class="grid shopgrid roster2">${ids.map((id) => {
+        const lv = svLevel(v!.owned, id), next = lv + 1, base = next <= MAX_GRIT + 1 ? svPrice(id, next) : 0, price = cost(base, 'survivor'), r = tierOf(id);
+        const inUse = (draft.ranked.survivor ?? 'sam') === id || (draft.open.survivor ?? 'sam') === id;
+        return `<div class="card shop sv2 r${r}${lv ? ' own' : ''}"><span class="rar">${lv ? (lv > 1 ? `Perk ${lv - 1} of ${MAX_GRIT}` : 'Yours') : RARITY[r]}</span>
+          <div class="case big svcase"><span class="lbl">${esc(ROSTER[id].role)}</span><img src="/survivors/${id}.webp" alt="" loading="lazy" width="150" height="180" /><i class="cn"></i>${inUse ? '<span class="inuse">In a loadout</span>' : ''}</div>
+          <h3>${SURVIVORS[id].name}</h3>
+          <p class="svperk"><b>${esc(ROSTER[id].perk)}</b> ${lv ? perkAt(id, lv - 1) : perkAt(id, 0)}${next <= MAX_GRIT + 1 && lv ? ` <span class="nx">&rarr; ${perkAt(id, lv)}</span>` : ''}</p>
+          ${bars(id, lv)}
+          <p class="svblurb">${esc(ROSTER[id].blurb)}</p>
+          <div class="buy">${next > MAX_GRIT + 1 ? '<span class="tag g">Fully upgraded</span>' : `<button class="btn${lv ? ' ghost' : ''} sm" type="button" data-a="buy:sv.${id}"${v!.cash < price || busy ? ' disabled' : ''}>${lv ? `Perk ${lv}` : 'Unlock'} &middot; ${priced(base, price)} ZP</button>`}</div></div>`;
+      }).join('')}</div>`;
   }
 
   /** The kit-out: ranked or campaign; the survivor in a lit case with their perk; what you carry as slots (rarity by points),

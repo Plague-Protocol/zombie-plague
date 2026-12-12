@@ -62,6 +62,41 @@ describe('the bigger arsenal', () => {
     expect(g.arsenal.mag.crossbow).toBe(0); // one bolt, then a reload
   });
 
+  it('six bunched in front of a fully upgraded bat is a fight, not a mow: the swing spends itself, they still bite, arms tire', () => {
+    const g = openGame();
+    buy(g, { kind: 'weapon', weapon: 'bat' });
+    for (let i = 0; i < 3; i++) buy(g, { kind: 'upgrade', weapon: 'bat', upgrade: 'damage' });
+    equip(g, 'bat');
+    for (let i = 0; i < 20; i++) step(g, IDLE, DT);
+    const p = g.player.pos;
+    const ring = Array.from({ length: 6 }, (_, k) => zombie(g, 'walker', { x: p.x + 1.6 + (k % 2) * 0.7, y: p.y + (Math.floor(k / 2) - 1) * 0.8 })); // bunched in front
+    for (const z of ring) z.alertT = 99;
+    const health = g.player.health;
+    let swings = 0, last = g.arsenal.swing;
+    const dead = () => ring.filter((z) => z.action === 'dead').length;
+    let afterTwo = -1;
+    for (let i = 0; i < 30 * 20 && dead() < 6 && g.phase === 'playing'; i++) {
+      step(g, { dx: 0, dy: 0, fire: true }, DT);
+      if (g.arsenal.swing !== last) { last = g.arsenal.swing; swings++; if (swings === 2) afterTwo = dead(); }
+    }
+    expect(afterTwo).toBeLessThanOrEqual(2); // was all six, untouched: three one-shot per swing
+    expect(g.player.health).toBeLessThan(health); // no stun-lock: some of them got their bites in
+    expect(swings).toBeGreaterThanOrEqual(5);
+  });
+
+  it('quick swings in a row tire you; a breather and they are fresh again', () => {
+    const g = openGame();
+    equip(g, 'baton');
+    for (let i = 0; i < 20; i++) step(g, IDLE, DT);
+    const gap = () => { const t0 = g.arsenal.swing; let n = 0; while (g.arsenal.swing === t0) { step(g, { dx: 0, dy: 0, fire: true }, DT); n++; } return n; };
+    gap();
+    const fresh = gap();
+    for (let i = 0; i < 6; i++) gap();
+    expect(gap()).toBeGreaterThan(fresh); // heavier arms
+    for (let i = 0; i < 30 * 8; i++) step(g, IDLE, DT);
+    expect(g.arsenal.tire ?? 0).toBe(0);
+  });
+
   it('the chainsaw cuts fast and loud, the sledgehammer shoves them far', () => {
     const g = openGame();
     buy(g, { kind: 'weapon', weapon: 'chainsaw' });

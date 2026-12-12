@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, BoxGeometry, CylinderGeometry, type Material, CanvasTexture, Color, ConeGeometry, DoubleSide, Group, InstancedMesh, Mesh,
+  AdditiveBlending, BoxGeometry, BufferGeometry, Float32BufferAttribute, CylinderGeometry, type Material, CanvasTexture, Color, ConeGeometry, DoubleSide, Group, InstancedMesh, Mesh,
   MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, PointLight, Scene, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace,
   Vector3,
 } from 'three';
@@ -905,8 +905,12 @@ export class Effects {
   private tmp = new Object3D();
   private nextTracer = 0;
   private col = new Color();
+  /** Swing trails: a flat crescent swept over the arc, drawn on as the swing goes round, then fading. */
+  private slashes: Array<{ mesh: Mesh; t: number; sweep: number; life: number; segs: number }> = [];
+  private scene: Scene;
 
   constructor(scene: Scene) {
+    this.scene = scene;
     this.tracers = new InstancedMesh(
       new BoxGeometry(1, 0.05, 0.05).translate(0.5, 0, 0),
       new MeshBasicMaterial({ color: 0xffe6a0, transparent: true, opacity: 0.8, blending: AdditiveBlending, depthWrite: false }),
@@ -954,6 +958,55 @@ export class Effects {
     this.flashLife = 0.05;
   }
 
+  /**
+   * A melee swing's trail: a crescent at hand height around `at`, over `arc` either side of `heading`, out to `range`,
+   * swept from one side to the other (`dir` 1 or -1: forehand or backhand) over `sweep` seconds, then gone. A heavy
+   * weapon leaves a wider, slower one.
+   */
+  slash(at: Vector3, heading: number, arc: number, range: number, dir: 1 | -1, sweep: number, color = 0xf4ecd8, heavy = false): void {
+    const segs = 14, inner = range * (heavy ? 0.42 : 0.55), outer = range * 0.98, y = heavy ? 1.0 : 1.15;
+    const pos: number[] = [], alpha: number[] = [], idx: number[] = [];
+    for (let i = 0; i <= segs; i++) {
+      const f = i / segs, a = heading + dir * (f - 0.5) * arc; // world: x = cos, z = sin (the game's y is the scene's z)
+      const w = Math.sin(f * Math.PI) * (heavy ? 1 : 0.85); // thick in the middle, thin at both ends
+      const r0 = outer - (outer - inner) * w;
+      pos.push(at.x + Math.cos(a) * r0, y - 0.1 * (1 - f), at.z + Math.sin(a) * r0, at.x + Math.cos(a) * outer, y + 0.05 * f, at.z + Math.sin(a) * outer);
+      alpha.push(f, f);
+      if (i < segs) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+    }
+    const g = new BufferGeometry();
+    g.setAttribute('position', new Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.setDrawRange(0, 0);
+    const mesh = new Mesh(g, new MeshBasicMaterial({ color, transparent: true, opacity: heavy ? 0.42 : 0.32, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }));
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 3;
+    this.scene.add(mesh);
+    if (this.slashes.length > 4) this.dropSlash(0);
+    this.slashes.push({ mesh, t: 0, sweep, life: sweep + 0.16, segs });
+  }
+  private dropSlash(i: number): void {
+    const x = this.slashes[i]!;
+    this.scene.remove(x.mesh);
+    x.mesh.geometry.dispose();
+    (x.mesh.material as Material).dispose();
+    this.slashes.splice(i, 1);
+  }
+
+  /** Blood thrown one way (where a blow drove it), with a few drops falling short. */
+  spray(at: Vector3, dirX: number, dirZ: number, color: number, count: number, speed: number): void {
+    for (let k = 0; k < count; k++) {
+      if (this.parts.length >= 48) this.parts.shift();
+      const sp = speed * (0.45 + Math.random() * 0.75), side = (Math.random() - 0.5) * 0.9;
+      this.parts.push({
+        p: at.clone(),
+        v: new Vector3((dirX - dirZ * side) * sp, (0.2 + Math.random() * 0.6) * speed * 0.6, (dirZ + dirX * side) * sp),
+        life: 0.3 + Math.random() * 0.35,
+        color,
+      });
+    }
+  }
+
   burst(at: Vector3, color: number, count: number, speed: number): void {
     for (let k = 0; k < count; k++) {
       if (this.parts.length >= 48) this.parts.shift();
@@ -967,6 +1020,14 @@ export class Effects {
   }
 
   update(dt: number): void {
+    for (let i = this.slashes.length - 1; i >= 0; i--) {
+      const x = this.slashes[i]!;
+      x.t += dt;
+      if (x.t >= x.life) { this.dropSlash(i); continue; }
+      const drawn = Math.min(1, x.t / x.sweep); // drawn on round the arc, then it fades
+      x.mesh.geometry.setDrawRange(0, Math.ceil(drawn * x.segs) * 6);
+      if (x.t > x.sweep) (x.mesh.material as MeshBasicMaterial).opacity *= Math.max(0, 1 - dt * 9);
+    }
     for (let i = 0; i < 12; i++) {
       if (this.tracerLife[i]! <= 0) continue;
       this.tracerLife[i]! -= dt;

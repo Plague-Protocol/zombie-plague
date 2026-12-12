@@ -8,7 +8,7 @@ import {
   ZOMBIE_ACTIVE_RADIUS, ZOMBIE_CAP, ZOMBIE_RADIUS, ZOMBIE_SPAWN_MIN_DIST, ZOMBIES_PER_BLOCK,
   AIM_CONE, ALERT_SECONDS, BITE_SECONDS, BODY, BODY_SLOW, CLIMB_SECONDS, CORPSES_KEPT, CROUCH_SIGHT, CROUCH_SPEED, HIDE_FOUND, HIDE_LEAVE, HIDE_REACH, HIDE_SEEN,
   LADDER_REACH, ROOF_RANGE, STALKER_FINDS, ZOMBIE_CLIMB_SECONDS, SEATS, SWARM, SWARM_EVERY, SWARM_SPEED, BREACH_AT, CHASE, CHASE_ALERT, GUARD_CHANCE, GUARDS, BREACH_DAMAGE, ENGINE_NOISE, ENGINE_NOISE_EVERY, LATCH_DAMAGE, LATCH_DRAG, LATCH_EVERY, LATCH_GRIP,
-  LATCH_MAX, LATCH_SHAKE_SPEED, AMMO_PRICES, GUNS, KILL_REWARD, MEDKIT_PRICE, MELEE, PICKUP_RADIUS,
+  LATCH_MAX, LATCH_SHAKE_SPEED, AMMO_PRICES, GUNS, KILL_REWARD, MEDKIT_PRICE, MELEE, MELEE_FALLOFF, MELEE_TIRE, PICKUP_RADIUS,
   SAFE_AFTER, STAGGER_SECONDS, START_AMMO, START_FUNDS, STORE_DOOR_RADIUS, UPGRADE_BASE, UPGRADE_EFFECT, UPGRADE_FACTOR,
   UPGRADE_MAX, upgradesFor, WEAPON_PRICES, ZOMBIE_HEALTH, BOOTS, GLOVES, GRENADE_DAMAGE, GRENADE_NOISE, GRENADE_PRICE, GRENADE_RADIUS,
   FIRE_DPS, FIRE_LURE, FIRE_RADIUS, FIRE_SECONDS, MOLOTOV_PRICE,
@@ -2110,6 +2110,7 @@ function startReload(s: GameState, w: GunKind): void {
 function updateWeapons(s: GameState, input: Input, dt: number): void {
   const a = s.arsenal;
   a.fireCd = Math.max(0, a.fireCd - dt);
+  if (a.tire) { const t = a.tire - MELEE_TIRE.recover * dt; if (t > 0) a.tire = t; else delete a.tire; }
   if (input.swap && a.owned.length > 1) {
     const i = a.weapon ? a.owned.indexOf(a.weapon) : -1;
     a.weapon = a.owned[(i + 1) % a.owned.length]!;
@@ -2193,7 +2194,9 @@ function swingMelee(s: GameState, w: MeleeKind, input: Input): void {
   const p = s.player.pos;
   const target = aimTarget(s, w);
   if (target) s.player.heading = datan2(target.pos.y - p.y, target.pos.x - p.x);
-  a.fireCd = spec.interval;
+  const tired = w === 'chainsaw' ? 0 : Math.min(MELEE_TIRE.most, MELEE_TIRE.slow * Math.max(0, (a.tire ?? 0) - MELEE_TIRE.free));
+  a.fireCd = spec.interval * (1 + tired);
+  if (w !== 'chainsaw') a.tire = (a.tire ?? 0) + 1;
   a.swing++;
   const inArc = s.zombies
     .filter((z) => z.action !== 'dead' && (z.roof ?? null) === s.player.roof) // only the ones on your level
@@ -2201,11 +2204,12 @@ function swingMelee(s: GameState, w: MeleeKind, input: Input): void {
     .filter(({ z, d }) => d < spec.range + ZOMBIE_RADIUS && (d < 0.8 || Math.abs(wrap(datan2(z.pos.y - p.y, z.pos.x - p.x) - s.player.heading)) < spec.arc / 2))
     .sort((x, y) => x.d - y.d)
     .slice(0, spec.cleave);
-  for (const { z, d } of inArc) {
+  inArc.forEach(({ z, d }, i) => {
     const dx = d > 1e-6 ? (z.pos.x - p.x) / d : dcos(s.player.heading);
     const dy = d > 1e-6 ? (z.pos.y - p.y) / d : dsin(s.player.heading);
-    hurtZombie(s, z, spec.damage, dx, dy, spec.stagger, spec.knock);
-  }
+    const share = MELEE_FALLOFF[Math.min(i, MELEE_FALLOFF.length - 1)]!;
+    hurtZombie(s, z, spec.damage * share, dx, dy, spec.stagger * share, spec.knock * share);
+  });
   let hits = inArc.length;
   if (s.mode === 'room') {
     for (const o of s.players) {

@@ -525,6 +525,8 @@ export interface Arsenal {
   fireCd: number;
   reloadT: number; // seconds left on a reload (0 = not reloading)
   swing: number; // counts swings, so the renderer can alternate them
+  /** How tired your arms are from swinging (absent: fresh). See MELEE_TIRE. */
+  tire?: number;
   bottles: number; // to throw as a distraction
   /** Grenades and molotovs carried (absent: none), and what the Throw button throws (absent: bottles). */
   grenades?: number;

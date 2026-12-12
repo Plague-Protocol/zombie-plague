@@ -201,6 +201,9 @@ export class GameView {
   private static readonly TURN = { fall: 1.1, fit: 1.6, still: 0.6 };
   private lastShot = -10;
   private lastSwing = -10;
+  /** A blow landing freezes the fight for a few frames (hit-stop), and you step into a swing (lunge): only drawn. */
+  private hitStop = 0;
+  private swingStep = { t: -10, amt: 0, dur: 0.2 };
   /** 0 = wide establishing shot, 1 = gameplay camera. Driven by the intro. */
   cinematic = 1;
 
@@ -767,6 +770,7 @@ export class GameView {
 
   /** Visual reactions to this frame's events (tracers, blood, crashes). */
   react(s: GameState, events: readonly GameEvent[]): void {
+    const swung = events.find((e): e is Extract<GameEvent, { type: 'swing' }> => e.type === 'swing');
     for (const e of events) {
       switch (e.type) {
         case 'shot': {
@@ -782,7 +786,13 @@ export class GameView {
         }
         case 'zombie-hurt': case 'zombie-killed': {
           const z = s.zombies.find((q) => q.id === e.id);
-          if (z) this.effects.burst(new Vector3(z.pos.x, 1.4, z.pos.y), 0x7a0a0a, e.type === 'zombie-killed' ? 12 : 6, 4);
+          if (!z) break;
+          const at = new Vector3(z.pos.x, 1.4, z.pos.y);
+          if (swung && swung.weapon !== 'chainsaw') { // a blow: blood thrown the way it drove, and a dull puff where it landed
+            const dx = z.pos.x - s.player.pos.x, dy = z.pos.y - s.player.pos.y, d = Math.hypot(dx, dy) || 1;
+            this.effects.spray(at, dx / d, dy / d, 0x6e0808, e.type === 'zombie-killed' ? 14 : 8, swung.weapon === 'sledge' || swung.weapon === 'bat' || swung.weapon === 'axe' ? 6 : 4.5);
+            this.effects.burst(at, 0xb9a890, 3, 1.5);
+          } else this.effects.burst(at, 0x7a0a0a, e.type === 'zombie-killed' ? 12 : 6, 4);
           break;
         }
         case 'vehicle-crash': {
@@ -852,9 +862,20 @@ export class GameView {
         case 'swing': {
           // alternate forehand and backhand; speed the clip up to fit the weapon's swing time
           this.lastSwing = this.time;
-          const clip = s.arsenal.swing % 2 ? 'SwingUpper' : 'Swing2Upper';
-          this.player.setUpper(clip, { restart: true, timeScale: Math.max(1, (clip === 'SwingUpper' ? 0.433 : 0.533) / MELEE[e.weapon].interval) });
-          if (e.hits > 0) this.shake(e.weapon === 'sledge' ? 0.3 : e.weapon === 'bat' || e.weapon === 'axe' ? 0.18 : e.weapon === 'chainsaw' ? 0.06 : 0.12);
+          const back = s.arsenal.swing % 2 === 0;
+          const clip = back ? 'Swing2Upper' : 'SwingUpper';
+          const spec = MELEE[e.weapon], heavy = e.weapon === 'sledge' || e.weapon === 'bat' || e.weapon === 'axe';
+          this.player.setUpper(clip, { restart: true, timeScale: Math.max(1, (clip === 'SwingUpper' ? 0.433 : 0.533) / spec.interval) });
+          if (e.weapon !== 'chainsaw') {
+            // the weapon's path through the air, round the way the arm goes; you put your weight into it
+            const p = s.player.pos;
+            this.effects.slash(new Vector3(p.x, 0, p.y), s.player.heading, spec.arc, spec.range, back ? -1 : 1, Math.min(0.16, spec.interval * 0.32), e.weapon === 'machete' || e.weapon === 'axe' ? 0xffe9d0 : 0xf0ead8, heavy);
+            this.swingStep = { t: this.time, amt: e.weapon === 'sledge' ? 0.34 : heavy ? 0.26 : 0.18, dur: Math.min(0.3, spec.interval * 0.45) };
+          }
+          if (e.hits > 0) {
+            this.shake(e.weapon === 'sledge' ? 0.3 : e.weapon === 'bat' || e.weapon === 'axe' ? 0.18 : e.weapon === 'chainsaw' ? 0.06 : 0.12);
+            if (e.weapon !== 'chainsaw') this.hitStop = e.weapon === 'sledge' ? 0.12 : heavy ? 0.085 : 0.06; // the blow lands: a beat of stillness
+          }
           break;
         }
         default: break;
@@ -864,6 +885,9 @@ export class GameView {
 
   render(s: GameState, dt: number): void {
     this.time += dt;
+    // hit-stop: the fighters' animation all but stops for a beat when a blow lands (the world and the camera go on)
+    const adt = this.hitStop > 0 ? dt * 0.08 : dt;
+    this.hitStop = Math.max(0, this.hitStop - dt);
     if (s.seed !== this.seed) {
       this.seed = s.seed;
       this.rebuild(s);
@@ -968,7 +992,9 @@ export class GameView {
     } else {
       this.player.crouch(!car && !caught && s.player.crouched && s.player.hide === null && playerSpeed(s) >= 0.3); // a low creep, knees bent
       const on = this.jobAt(s); // at work: turned to the thing being worked on
-      this.player.update(p.x, p.y, on && (on.x - p.x) ** 2 + (on.y - p.y) ** 2 > 0.04 ? Math.atan2(on.y - p.y, on.x - p.x) : s.player.heading, dt, true);
+      // into a swing: a short step forward along your facing, and back
+      const sw = (this.time - this.swingStep.t) / this.swingStep.dur, lean = sw >= 0 && sw < 1 && !car ? this.swingStep.amt * Math.sin(sw * Math.PI) : 0;
+      this.player.update(p.x + Math.cos(s.player.heading) * lean, p.y + Math.sin(s.player.heading) * lean, on && (on.x - p.x) ** 2 + (on.y - p.y) ** 2 > 0.04 ? Math.atan2(on.y - p.y, on.x - p.x) : s.player.heading, adt, true);
     }
     this.player.root.position.y = this.liftOf(s);
     // stepping over a body: high steps, lifted over it
@@ -1225,7 +1251,7 @@ export class GameView {
           zz = { ...z, pos: { x: goingUp.foot.x - goingUp.out.x * 0.55, y: goingUp.foot.y - goingUp.out.y * 0.55 }, heading: Math.atan2(-goingUp.out.y, -goingUp.out.x) };
           pose.clip = 'ZWalk'; pose.o = { rate: 0.8 };
         }
-        const drawn = this.crowd.draw(z.id, zz.pos.x, zz.pos.y, zz.heading, pose.clip, dt, { ...pose.o, hunch, ...look, near: close, y: zy });
+        const drawn = this.crowd.draw(z.id, zz.pos.x, zz.pos.y, zz.heading, pose.clip, adt, { ...pose.o, hunch, ...look, near: close, y: zy });
         // what grows out of it is rooted on the body as drawn (turned and leaning as the body is), not where the game has it
         if (drawn && z.kind === 'lasher' && z.action !== 'dead') this.lash(z);
         else if (drawn && shape?.grow && z.action !== 'dead' && z.action !== 'dormant' && z.action !== 'rise') this.growths(z, shape.grow);
