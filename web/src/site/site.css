@@ -1346,3 +1346,32 @@ kbd { min-width: 1.6em; padding: 3px 8px; border-radius: 6px; border-bottom-widt
 .abimg img { min-height: 260px; max-height: 420px; object-fit: cover; filter: grayscale(.85) sepia(.35) hue-rotate(50deg) saturate(1.3) brightness(.62) contrast(1.15);
   mask-image: linear-gradient(90deg, transparent, #000 35%); -webkit-mask-image: linear-gradient(90deg, transparent, #000 35%); }
 @media (max-width: 760px) { .abimg { order: -1; } .abimg img { min-height: 160px; max-height: 200px; mask-image: linear-gradient(180deg, transparent, #000 40%); -webkit-mask-image: linear-gradient(180deg, transparent, #000 40%); } }
+
+/* ── privacy and terms: documents in the game look ── */
+.dochead { position: relative; }
+.docstamp { position: absolute; top: 18px; right: 22px; padding: 4px 12px; font: 400 18px/1 'VT323', monospace; letter-spacing: .26em; text-transform: uppercase; color: #84cc16;
+  border: 2px solid #84cc16; transform: rotate(6deg); opacity: .8; box-shadow: inset 0 0 10px rgba(132,204,22,.2); }
+.docgrid { display: grid; grid-template-columns: 240px 1fr; gap: 20px; align-items: start; }
+.doctoc { position: sticky; top: 84px; padding: 14px; background: linear-gradient(180deg, #10170e, #080c08); border: 1px solid rgba(132,204,22,.28); box-shadow: inset 0 1px 0 rgba(132,204,22,.3);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%); }
+.doctoc .dk { display: block; margin-bottom: 8px; color: #6b8e23; }
+.doctoc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.doctoc a { display: flex; gap: 10px; align-items: baseline; padding: 6px 8px; font-size: 14px; color: #a0bb94; text-decoration: none; border-left: 2px solid transparent; }
+.doctoc a b { font: 400 16px 'VT323', monospace; color: #6b8e23; }
+.doctoc a:hover { color: #f3ecd8; background: rgba(132,204,22,.07); border-left-color: #84cc16; } .doctoc a:hover b { color: #b6e04a; }
+.docbody > .card:first-child { margin-top: 0; }
+.docsum { position: relative; border-radius: 0; border-color: rgba(242,182,48,.4); border-left: 3px solid #f2b630; background: radial-gradient(ellipse 40% 140% at 0% 50%, rgba(242,182,48,.1), transparent 65%), #0b0f08; }
+.docsum .dk { display: block; margin-bottom: 4px; color: #f2b630; }
+.docsum p { color: #e0d8c2; font-size: 16px; }
+.legal2 .sec.doc { position: relative; border-radius: 0; scroll-margin-top: 80px; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); border-color: rgba(132,204,22,.22); }
+.legal2 .sec.doc:first-of-type { margin-top: 18px; }
+.legal2 .sec .ph2 { display: flex; align-items: center; gap: 12px; }
+.legal2 .sec .ph2::before { display: none; }
+.legal2 .sec .ph2 .hex { --hx: #84cc16; width: 34px; height: 38px; } .legal2 .sec .ph2 .hex b { font-size: 18px; color: #b6e04a; }
+.legal2 .totop { position: absolute; top: 16px; right: 22px; font-size: 16px; color: #4a6b2a; text-decoration: none; } .legal2 .totop:hover { color: #84cc16; }
+.legal2 ul.steps { list-style: none; padding-left: 0; }
+.legal2 ul.steps li { position: relative; padding-left: 22px; }
+.legal2 ul.steps li::before { content: ''; position: absolute; left: 2px; top: .55em; width: 8px; height: 8px; background: #84cc16; transform: skewX(-18deg); box-shadow: 0 0 6px rgba(132,204,22,.6); }
+.legal2 .sec p a, .legal2 .steps a { color: #b6e04a; }
+@media (max-width: 860px) { .docgrid { grid-template-columns: 1fr; } .doctoc { position: static; } .docstamp { top: 10px; right: 12px; font-size: 14px; } }
+@media (max-width: 560px) { .docstamp { display: none; } }

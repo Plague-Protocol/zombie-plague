@@ -8,11 +8,35 @@ export const OPERATOR = 'the Zombie Plague team';
 export const SUPPORT = 'support@zplague.xyz';
 const UPDATED = '11 December 2026';
 
-const page = (kicker: string, title: string, body: string, icon = ICON.shield) => `
-  <div class="wrap page legal">
-    <div class="phead"><span class="pico">${icon}</span><div><div class="kicker">${kicker}</div><h1 class="ph1">${title}</h1><p class="sub">Last updated ${UPDATED}.</p></div></div>
-    ${body}
+/** The contents and back-to-top links scroll within the page (not a route change). */
+function docMount(root: HTMLElement): void {
+  root.addEventListener('click', (e) => {
+    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');
+    if (!a) return;
+    e.preventDefault();
+    root.querySelector(a.getAttribute('href')!)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}
+
+/** A document page: a header with its code and date, a numbered contents list beside numbered sections (each
+ *  section's heading gets an anchor), the first card as the summary. */
+const page = (kicker: string, title: string, body: string, icon = ICON.shield) => {
+  const heads: string[] = [];
+  const numbered = body.replace(/<div class="sec"><h2 class="ph2">(.*?)<\/h2>/g, (_, h: string) => {
+    heads.push(h);
+    const n = String(heads.length).padStart(2, '0'), id = `s${heads.length}`;
+    return `<div class="sec doc" id="${id}"><h2 class="ph2"><span class="hex"><b>${n}</b></span>${h}</h2><a class="totop" href="#top" aria-label="Back to the top">&#8593;</a>`;
+  }).replace('<div class="card">', '<div class="card docsum"><span class="dk">In short</span>');
+  const code = `ZP-${kicker.slice(0, 4).toUpperCase()}-01`;
+  return `
+  <div class="wrap page legal legal2" id="top">
+    <div class="phead dochead"><span class="pico">${icon}</span><div><div class="kicker">${kicker} &middot; ${code}</div><h1 class="ph1">${title}</h1><p class="sub">Last updated ${UPDATED} &middot; ${heads.length} sections</p></div><span class="docstamp">Plain words</span></div>
+    <div class="docgrid">
+      <nav class="doctoc" aria-label="Contents"><span class="dk">Contents</span><ol>${heads.map((h, i) => `<li><a href="#s${i + 1}"><b>${String(i + 1).padStart(2, '0')}</b>${h}</a></li>`).join('')}</ol></nav>
+      <div class="docbody">${numbered}</div>
+    </div>
   </div>`;
+};
 
 export const about: Page = {
   title: 'About',
@@ -37,6 +61,7 @@ export const about: Page = {
 
 export const privacy: Page = {
   title: 'Privacy',
+  mount: docMount,
   html: () => page('Privacy', 'What we keep, and why', `
     <div class="card"><p>We keep as little as the game needs. We do not sell data, show ads, or use tracking or analytics scripts.</p></div>
     <div class="sec"><h2 class="ph2">What we keep</h2><ul class="steps">
@@ -60,6 +85,7 @@ export const privacy: Page = {
 
 export const terms: Page = {
   title: 'Terms',
+  mount: docMount,
   html: () => page('Terms', 'Terms of use', `
     <div class="card"><p>By playing Zombie Plague you agree to these terms. The game is run by ${OPERATOR} and is not affiliated with Opera, MiniPay or Celo.</p></div>
     <div class="sec"><h2 class="ph2">The game</h2><ul class="steps">
