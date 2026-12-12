@@ -15,7 +15,7 @@ import {
   ALARM_RADIUS, ALARM_SECONDS, ALARM_SHOT_RADIUS, BOTTLE_FLIGHT, BOTTLE_RANGE, BOTTLES_PRICE, CLEAR_COUNT, FUEL_SECONDS,
   JERRYCAN_FUEL, JERRYCAN_PRICE, LURE_RADIUS, LURE_SECONDS, PUMP_RATE, REFUEL_SECONDS, SEARCH_SECONDS, START_BOTTLES,
   SURVIVOR_FUNDS, TALK_SECONDS,
-  CHAPTER_BONUS, CHAPTER_HEAL, CHAPTER_RUNNERS, CHAPTER_WAVES, GEAR, THREAT_GUARD, THREAT_RUNNERS, THREAT_WAVES,
+  CHAPTER_BONUS, CHAPTER_HEAL, CHAPTER_RUNNERS, CHAPTER_WAVES, GEAR, GUARD_MOST, THREAT_GUARD, THREAT_RUNNERS, THREAT_WAVES,
   ESCORT_NEAR, ESCORT_SPEED, FLARE_RADIUS, FLARE_SECONDS,
   ANTIVIRAL_KEEP, ANTIVIRAL_PRICE, ANTIVIRAL_SECONDS, BITE_COST, BITTEN_CHANCE, BITTEN_COUGH, BITTEN_TURNS, BODIES, BURST, BURST_ALERT, CHECK_RADIUS,
   CHECK_SECONDS, COUGH_EVERY, COUGH_FROM, COUGH_NOISE, DORMANT, DORMANT_HEAR, DORMANT_WAKE, DREAD_SECONDS, FALLEN, FALLEN_QUIET,
@@ -613,7 +613,7 @@ function addZombie(s: GameState, kind: ZombieKind, pos0: Vec2, rising: boolean, 
 
 // ---------------------------------------------------------------- the plague: infection, light, pacing, the other infected
 
-const byChapter = <T>(list: readonly T[], s: GameState): T => list[Math.min(s.depth, list.length - 1)]!; // depth is 0..2 however many chapters a city has (chapterDepth)
+const byChapter = <T>(list: readonly T[], s: GameState): T => list[Math.min(s.depth, list.length - 1)]!; // depth is 0..MAX_DEPTH (0..2 unless the content sets it deeper; see chapterDepth)
 
 /** How far the infection has gone, 0 (the dose is fresh) to 1 (you turn). It is the clock. */
 export function infection(s: GameState): number {
@@ -988,7 +988,7 @@ function guardCurrent(s: GameState): void {
   s.guarded.push(t.id);
   if (t.kind === 'clear' || t.effect === 'escort-end' || t.needsEscort) return; // those bring their own trouble
   const ch = Math.min(s.depth, GUARD_CHANCE.length - 1);
-  if (next(s.rng) >= GUARD_CHANCE[ch]! + THREAT_GUARD * (s.threat ?? 0)) return;
+  if (next(s.rng) >= Math.min(GUARD_MOST, GUARD_CHANCE[ch]! + THREAT_GUARD * (s.threat ?? 0))) return;
   const spots = t.parts && t.got ? t.parts.filter((_, i) => !t.got![i]) : [t.pos];
   let n = 0;
   for (let k = 0; k < GUARDS[ch]!; k++) {

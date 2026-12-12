@@ -21,7 +21,7 @@ const head = (kicker: string, title: string, sub = '', icon = '') => `<div class
 /** The campaign at a glance: each city a pip (done, next, locked), and the one to play next. */
 function campaignCard(): string {
   const done = citiesDone(), next = CITY_CARDS.find((c) => cityOpen(c.id) && !done.includes(c.id)) ?? CITY_CARDS.find((c) => c.id === pickedCity())!;
-  const skulls = (n: number) => Array.from({ length: 3 }, (_, k) => `<i class="${k <= n ? 'on' : ''}">&#9760;</i>`).join('');
+  const skulls = (n: number) => Array.from({ length: Math.max(3, n + 1) }, (_, k) => `<i class="${k <= n ? 'on' : ''}">&#9760;</i>`).join('');
   return `<a class="dcard camp" href="/play#solo"><span class="dk">Campaign &middot; ${done.length}/${CITY_CARDS.length} cities</span>
     <div class="pips3">${CITY_CARDS.map((c, i) => `<span class="${done.includes(c.id) ? 'won' : cityOpen(c.id) ? 'open' : 'lock'}${c.id === next.id ? ' cur' : ''}"><b>${done.includes(c.id) ? '&#10003;' : cityOpen(c.id) ? i + 1 : '&#128274;'}</b><small>${esc(c.name)}</small></span>`).join('<i class="link"></i>')}</div>
     <div class="dnext"><span><small>${done.includes(next.id) ? 'Play again' : 'Up next'}</small><b>${esc(next.name)}</b></span><span class="threat">${skulls(next.threat)}</span><span class="dgo">Continue ${ICON.chev}</span></div></a>`;
@@ -221,7 +221,7 @@ function cityPicker(): string {
   return `<div class="ops" data-k="cities" role="radiogroup" aria-label="Campaign">${CITY_CARDS.map((c, i) => {
     const open = cityOpen(c.id), won = done.includes(c.id), before = CITY_CARDS[i - 1];
     const badge = !open ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none"/></svg>' : won ? '&#10003;' : String(i + 1);
-    const skulls = Array.from({ length: 3 }, (_, k) => `<i class="${k <= c.threat ? 'on' : ''}">&#9760;</i>`).join('');
+    const skulls = Array.from({ length: Math.max(3, c.threat + 1) }, (_, k) => `<i class="${k <= c.threat ? 'on' : ''}">&#9760;</i>`).join('');
     return `<button class="op${!open ? ' locked' : won ? ' won' : ''}${c.id === picked ? ' on' : ''}" type="button" role="radio" data-city="${c.id}"${open ? '' : ' disabled'} aria-checked="${c.id === picked}">
       <span class="opn">${badge}</span><span class="opb"><small>City ${i + 1} &middot; ${c.chapters} chapters</small><b>${esc(c.name)}</b><em>${open ? esc(c.blurb) : `Get out of ${esc(before!.name)} to open`}</em></span>
       <span class="threat" title="Threat">${skulls}</span></button>`;
@@ -527,7 +527,7 @@ export const how: Page = {
         <div class="obj obj2 last"><span class="hex"><b>3</b></span><span class="ok">Objective</span><b>Beat the clock</b><p>Bites take time off. Doses put it back. Zero and you turn.</p></div>
       </div>
       <div class="dk" style="margin:22px 0 10px">The campaign &middot; each city harder</div>
-      <div class="mcities">${CITY_CARDS.map((c, i) => `<div class="mcity t${Math.min(2, c.threat)}"><span class="mn">${i + 1}</span><span><b>${esc(c.name)}</b><small>${c.chapters} chapters</small></span><span class="threat">${Array.from({ length: 3 }, (_, k) => `<i class="${k <= c.threat ? 'on' : ''}">&#9760;</i>`).join('')}</span><p>${esc(c.blurb)}</p></div>`).join('')}</div>
+      <div class="mcities">${CITY_CARDS.map((c, i) => `<div class="mcity t${Math.min(2, c.threat)}"><span class="mn">${i + 1}</span><span><b>${esc(c.name)}</b><small>${c.chapters} chapters</small></span><span class="threat">${Array.from({ length: Math.max(3, c.threat + 1) }, (_, k) => `<i class="${k <= c.threat ? 'on' : ''}">&#9760;</i>`).join('')}</span><p>${esc(c.blurb)}</p></div>`).join('')}</div>
       <div class="mnote"><b>Today's ranked night</b> is in Port Halden, with the same streets for everyone, so the board is fair. Campaign nights are new streets every time.</div>
     </section>
 

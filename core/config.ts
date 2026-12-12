@@ -58,7 +58,7 @@ export const ENGINE_NOISE_EVERY = 1.5; // seconds
 // They grab hold of a car that is slow enough to reach and claw at it.
 export const LATCH_MAX = 4; // on one vehicle at once
 // Start an engine and they come pouring out of the side streets, fast, to cut you off.
-export const SWARM = [6, 8, 10] as const; // runners, by chapter, when you set off
+export const SWARM = [6, 8, 10, 11, 12, 13] as const; // runners, by chapter depth (0 to MAX_DEPTH), when you set off
 export const SWARM_EVERY = 12; // seconds: more keep coming while you drive
 export const SWARM_SPEED = 9.5; // a runner hunting a vehicle: about as fast as a car in the streets
 export const SEATS = { bike: 2, sedan: 3, pickup: 4, van: 6 } as const; // passengers
@@ -70,8 +70,8 @@ export const LATCH_DRAG = 0.08; // top speed lost per one hanging on
 export const BREACH_AT = 0.4; // below this share of its health, the ones on it reach the driver
 export const BREACH_DAMAGE = 6;
 // Some objectives are guarded: a pack standing over the thing you need (more often deeper in).
-export const GUARD_CHANCE = [0.35, 0.5, 0.6] as const; // per step, by chapter
-export const GUARDS = [2, 3, 4] as const; // how many, by chapter
+export const GUARD_CHANCE = [0.35, 0.5, 0.6, 0.66, 0.72, 0.78] as const; // per step, by chapter depth
+export const GUARDS = [2, 3, 4, 4, 5, 5] as const; // how many, by chapter depth
 // The map found, the way out shown: they have your scent and come hunting.
 export const CHASE = [{ runner: 1, walker: 4 }, { runner: 3, walker: 5 }, { runner: 4, walker: 6 }] as const;
 export const BITE_SECONDS = 1; // a hold on someone you are protecting turns into a bite after this
@@ -217,12 +217,13 @@ export const CHAPTER_BONUS = 0.5; // $ per second left on the clock when you lea
 export const CHAPTER_HEAL = 25; // you catch your breath on the way through
 /** Deeper in, it gets worse (the city is already at its population cap): a share of the resting
  * crowd are runners, and the waves are bigger. By chapter. */
-export const CHAPTER_RUNNERS = [0.1, 0.16, 0.22] as const;
-export const CHAPTER_WAVES = [1, 1.25, 1.5] as const;
-/** A city's threat (content: 0 in Port Halden, rising city by city), on top of the chapter's depth, for each level: */
+export const CHAPTER_RUNNERS = [0.1, 0.16, 0.22, 0.26, 0.3, 0.34] as const;
+export const CHAPTER_WAVES = [1, 1.25, 1.5, 1.65, 1.8, 1.95] as const;
+/** A city's threat (content: 0 in Port Halden, rising city by city, up to MAX_THREAT), on top of the chapter's depth, for each level: */
 export const THREAT_RUNNERS = 0.04; // more of the resting crowd are runners
 export const THREAT_WAVES = 0.12; // waves that much bigger
 export const THREAT_GUARD = 0.08; // a step guarded that much more often
+export const GUARD_MOST = 0.9; // however deep and however high the threat, some steps are left unguarded
 
 // ---- protective gear: takes a share of every hit and wears down doing it (from zombies now, and
 // from anything else that hurts the player later)
@@ -272,27 +273,27 @@ export const QUIET_FIRST = [55, 75] as const; // the first quiet of a district i
 export const QUIET_SIGHT = 0.8; // while it is quiet they are less watchful
 export const DREAD_SECONDS = 5; // from the sound to the burst
 export const PANIC_SECONDS = 14;
-export const BURST = [{ walker: 2, runner: 0 }, { walker: 2, runner: 1 }, { walker: 3, runner: 1 }] as const; // by chapter
+export const BURST = [{ walker: 2, runner: 0 }, { walker: 2, runner: 1 }, { walker: 3, runner: 1 }, { walker: 3, runner: 2 }, { walker: 4, runner: 2 }, { walker: 4, runner: 3 }] as const; // by chapter depth
 export const BURST_ALERT = 14; // seconds they know where you are
 
 // ---- the other infected
-export const SCREAMERS = [2, 3, 4] as const; // per district, by chapter
+export const SCREAMERS = [2, 3, 4, 4, 5, 5] as const; // per district, by chapter depth
 export const SCREAMER_SIGHT = 20;
 export const SCREAM_WINDUP = 1.4; // seconds from seeing you to the call: hit it first and it chokes
 export const SCREAM_RADIUS = 32; // everything this close comes
 export const SCREAM_ALERT = 14;
 export const SCREAM_EVERY = 9;
-export const SCREAM_RUNNERS = [1, 2, 2] as const; // and these come from further off, by chapter
-export const STALKERS = [1, 2, 3] as const;
+export const SCREAM_RUNNERS = [1, 2, 2, 3, 3, 3] as const; // and these come from further off, by chapter depth
+export const STALKERS = [1, 2, 3, 3, 4, 4] as const;
 export const STALKER_SENSE = 40; // it knows where you are from this far
 export const STALKER_SPEED = 3.7;
-export const DORMANT = [5, 7, 9] as const; // bodies that are not dead, by chapter
+export const DORMANT = [5, 7, 9, 10, 11, 12] as const; // bodies that are not dead, by chapter depth
 export const BODIES = 12; // and ones that are
 export const DORMANT_WAKE = 3.2; // walk this close and it gets up
 export const DORMANT_HEAR = 0.35; // share of a noise's radius that wakes them
 export const HUSK_HEALTH = 120;
 // Crawlers: half of one, low and slow and easy to miss in the dark. It does not bite deep; it holds on.
-export const CRAWLERS = [5, 5, 4] as const;
+export const CRAWLERS = [5, 5, 4, 5, 5, 6] as const;
 export const CRAWLER_SPEED = 1.5;
 export const CRAWLER_SIGHT = 9;
 export const CRAWL_DAMAGE = 14;
@@ -300,14 +301,14 @@ export const GRAB_SECONDS = 2.5; // it has your leg this long
 export const GRAB_SLOW = 0.55; // of your speed
 export const HALVE_CHANCE = 0.15; // a walker shot down is only cut in half, and the top half keeps coming
 // Lashers: tentacles where the head was. A long reach, a slow wind-up, and the hit drags you toward it.
-export const LASHERS = [1, 2, 2] as const;
+export const LASHERS = [1, 2, 2, 3, 3, 3] as const;
 export const LASH_RANGE = 3.3; // it strikes from here
 export const LASH_REACH = 4.0; // and lands if you are still this close
 export const LASH_DAMAGE = 24;
 export const LASH_PULL = 6; // units/s toward it
 
 // ---- hidden bites among the people you bring in
-export const BITTEN_CHANCE = [0.3, 0.45, 0.6] as const; // per group, by chapter
+export const BITTEN_CHANCE = [0.3, 0.45, 0.6, 0.65, 0.7, 0.75] as const; // per group, by chapter depth
 export const BITTEN_TURNS = [75, 115] as const; // seconds until they turn
 export const BITTEN_COUGH = [7, 12] as const; // seconds between their coughs
 export const HEALTHY_COUGH = [17, 27] as const; // someone healthy with a cough
@@ -316,7 +317,7 @@ export const CHECK_SECONDS = 2.5;
 export const CHECK_RADIUS = 3;
 
 // ---- the outbreak spreads: blocks fall as the night goes on (share of the district, start and end, by chapter)
-export const FALLEN = [{ from: 0.1, to: 0.45 }, { from: 0.2, to: 0.6 }, { from: 0.3, to: 0.75 }] as const;
+export const FALLEN = [{ from: 0.1, to: 0.45 }, { from: 0.2, to: 0.6 }, { from: 0.3, to: 0.75 }, { from: 0.35, to: 0.8 }, { from: 0.4, to: 0.84 }, { from: 0.45, to: 0.88 }] as const;
 export const FALLEN_SIGHT = 1.25; // in a fallen block they are sharper
 export const FALLEN_QUIET = 0.6; // and the quiet is shorter
 

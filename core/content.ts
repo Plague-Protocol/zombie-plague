@@ -68,8 +68,8 @@ export interface ChapterDef {
   steps?: number;
   /** Said as you arrive in it (chapters after the first); absent: the city's own arrive lines. */
   arrive?: string[];
-  /** How hard it is, 0 (the first district) to 2 (the last): the per-chapter tuning it takes. Absent: spread evenly
-   * over the city's chapters. */
+  /** How hard it is, 0 (the first district) up to MAX_DEPTH: the per-chapter tuning it takes. Absent: spread evenly
+   * over 0 to 2 across the city's chapters (as the first cities are); later cities set it to go deeper. */
   depth?: number;
 }
 
@@ -85,7 +85,7 @@ export interface CityDef {
   arrive: { other: string[]; final: string[] };
   /** The ending when you get out, if the city has its own. */
   won?: Ending;
-  /** How much harder than Port Halden it is, 0 to 2 (content v4 on): more runners, bigger waves, more guards, on top
+  /** How much harder than Port Halden it is, 0 to MAX_THREAT (content v4 on): more runners, bigger waves, more guards, on top
    * of each chapter's own depth. Each city opens after the one before, so the nights get harder as you go. */
   threat?: number;
 }
@@ -156,16 +156,21 @@ export function selfSlot(city: string | undefined, chapter: number): number {
 /** How many chapters a city has. */
 export function chapterCount(city?: string): number { return cityDef(city).chapters.length; }
 
-/** How hard a chapter of a city is, 0 to 2 (Port Halden's three chapters are 0, 1, 2). */
+/** The deepest a chapter can be, and the most threat a city can carry: the tuning tables in config.ts hold one entry
+ * per depth, 0 to MAX_DEPTH (0 to 2 are the first cities' chapters; 3 on are there for the cities to come). */
+export const MAX_DEPTH = 5;
+export const MAX_THREAT = 5;
+
+/** How hard a chapter of a city is, 0 to MAX_DEPTH (Port Halden's three chapters are 0, 1, 2). */
 export function chapterDepth(chapter: number, city?: string): number {
   const ch = cityDef(city).chapters, n = ch.length;
   const set = ch[chapter]?.depth;
-  if (set !== undefined) return Math.max(0, Math.min(2, set));
+  if (set !== undefined) return Math.max(0, Math.min(MAX_DEPTH, set));
   return n <= 1 ? 0 : Math.min(2, Math.round((Math.min(chapter, n - 1) * 2) / (n - 1)));
 }
 
-/** How much harder than Port Halden a city is, 0 to 2. */
-export function cityThreat(city?: string): number { return Math.max(0, Math.min(2, cityDef(city).threat ?? 0)); }
+/** How much harder than Port Halden a city is, 0 to MAX_THREAT. */
+export function cityThreat(city?: string): number { return Math.max(0, Math.min(MAX_THREAT, cityDef(city).threat ?? 0)); }
 
 /** How many missions a chapter deals, and how many the chapters before it dealt (where its share of the pool starts). */
 export function chapterSteps(chapter: number, city?: string): { count: number; before: number } {
@@ -248,11 +253,12 @@ export function validate(c: Content): string[] {
       if (!t.id || seen.has(t.id)) out.push(`city ${t.id}: needs an id of its own`);
       seen.add(t.id);
       if (!t.intro?.lines?.length || !t.chapters?.length || !t.arrive) { out.push(`city ${t.id}: needs an intro, chapters and arrive lines`); continue; }
+      if (t.threat !== undefined && !(t.threat >= 0 && t.threat <= MAX_THREAT)) out.push(`city ${t.id}: threat 0-${MAX_THREAT}`);
       if (t.chapters.length > MAX_CHAPTERS) out.push(`city ${t.id}: at most ${MAX_CHAPTERS} chapters`);
       [...t.intro.lines, ...t.arrive.other, ...t.arrive.final, ...t.chapters.flatMap((ch) => ch.arrive ?? [])].forEach((s) => line(s, t.id));
       t.chapters.forEach((ch, i) => {
         if (ch.steps !== undefined && !(Number.isInteger(ch.steps) && ch.steps >= 1 && ch.steps <= 4)) out.push(`city ${t.id} chapter ${i + 1}: 1-4 steps`);
-        if (ch.depth !== undefined && !(ch.depth >= 0 && ch.depth <= 2)) out.push(`city ${t.id} chapter ${i + 1}: depth 0-2`);
+        if (ch.depth !== undefined && !(Number.isInteger(ch.depth) && ch.depth >= 0 && ch.depth <= MAX_DEPTH)) out.push(`city ${t.id} chapter ${i + 1}: depth 0-${MAX_DEPTH}`);
         if (ch.exit && !EXITS.includes(ch.exit)) out.push(`city ${t.id} chapter ${i + 1}: unknown exit ${ch.exit}`);
       });
     }

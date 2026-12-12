@@ -4,7 +4,7 @@ import { account, apiBase } from '../net/account';
 // content, web/public/content/tasks.json: keep the ids, names and chapter counts here in step with it), and how far
 // this device has got: a city opens once the one before it has been got out of.
 
-export interface CityCard { id: string; name: string; blurb: string; chapters: number; /** how much harder than Port Halden, 0 to 2 (the content's threat) */ threat: number }
+export interface CityCard { id: string; name: string; blurb: string; chapters: number; /** how much harder than Port Halden, 0 to MAX_THREAT (the content's threat) */ threat: number }
 
 export const CITY_CARDS: readonly CityCard[] = [
   { id: 'halden', name: 'Port Halden', blurb: 'Where it started. A harbour city: downtown, the docks, the edge of town.', chapters: 3, threat: 0 },
