@@ -176,18 +176,19 @@ export function mountArmoury(root: HTMLElement): void {
       const mx = UPGRADE_MAX[u], n = has(w, u), done = n >= mx, basePrice = done ? 0 : upgradePrice(w, u, n + 1), price = cost(basePrice, 'upgrade');
       const [name, what, key] = WHAT[u], row = sheet.find((x) => x[1] === key)!;
       const nowV = (at(own) as Record<string, number>)[key]!, nextV = (at({ ...own, [u]: n + 1 }) as Record<string, number>)[key]!;
-      return `<div class="wmod${done ? ' done' : ''}${n ? ' some' : ''}"><span class="mi">${ICON[u]}</span><div class="mt"><b>${name}</b><small>${what}</small></div>
+      const short = done ? 0 : price - v!.cash;
+      return `<div class="wmod${done ? ' done' : ''}${n ? ' some' : ''}"><span class="hex mi2"><b>${ICON[u]}</b></span><div class="mt"><b>${name}</b><small>${what}</small></div>
         <span class="mp">${Array.from({ length: mx }, (_, k) => `<em class="${k < n ? 'on' : k === n && !done ? 'nx' : ''}"></em>`).join('')}</span>
         <div class="mv">${done ? `<b>${row[3](nowV)}</b>` : `<small>${row[3](nowV)}</small><span>&rarr;</span><b>${row[3](nextV)}</b>`}</div>
-        ${done ? '<span class="mmax">Maxed</span>' : `<button class="btn sm mbuy" type="button" data-a="buy:${w}.${u}"${v!.cash < price || busy ? ' disabled' : ''}>Lv ${n + 1} &middot; ${priced(basePrice, price)} ZP</button>`}</div>`;
+        ${done ? '<span class="mmax">&#9733; Maxed</span>' : `<button class="btn sm mbuy" type="button" data-a="buy:${w}.${u}"${short > 0 || busy ? ' disabled' : ''}>Lv ${n + 1} <span class="bp">${coin}${priced(basePrice, price)}</span></button>${short > 0 ? `<small class="need">${fmt(short)} ZP short</small>` : ''}`}</div>`;
     }).join('');
     const done = lv(w), all = top(w);
     return `<div class="benchwrap">
-      <div class="slots wslots" role="tablist">${mine.map((x) => `<button type="button" role="tab" class="slot r${rarity(pointsOf(x))}${x === w ? ' on' : ''}" data-a="upw:${x}" aria-selected="${x === w}"><img src="${itemArt(x)}" alt="" /><b>${WEAPON_NAMES[x as WeaponKind]}</b><span class="wprog"><i style="width:${Math.round((lv(x) / top(x)) * 100)}%"></i></span><small>${lv(x)}/${top(x)}</small></button>`).join('')}</div>
-      <div class="benchpanel wb r${r}">
+      <div class="slots wslots wslots2" role="tablist">${mine.map((x) => `<button type="button" role="tab" class="slot r${rarity(pointsOf(x))}${x === w ? ' on' : ''}${lv(x) >= top(x) ? ' max' : ''}" data-a="upw:${x}" aria-selected="${x === w}">${lv(x) >= top(x) ? '<span class="ribbon y">Max</span>' : ''}<img src="${itemArt(x)}" alt="" /><b>${WEAPON_NAMES[x as WeaponKind]}</b><span class="wprog"><i style="width:${Math.round((lv(x) / top(x)) * 100)}%"></i></span><small>${lv(x)}/${top(x)}</small></button>`).join('')}</div>
+      <div class="benchpanel wb bench2 r${r}">
         <div class="wbl"><div class="whead"><span class="rar">${RARITY[r]} &middot; ${esc(classOf(w))}</span><h2>${WEAPON_NAMES[w]}</h2></div>${showcase(w, 'big')}<div class="wsheet">${stats}</div><p class="wkey"><b></b> base <b class="up"></b> your upgrades <b class="go"></b> still to come</p></div>
         <div class="bbody"><div class="whead"><span class="rar">${RARITY[r]} &middot; ${esc(classOf(w))}</span><h2>${WEAPON_NAMES[w]}</h2></div>
-          <div class="wtotal"><span>Upgraded</span><i><b style="width:${Math.round((done / all) * 100)}%"></b></i><em>${done}/${all}</em></div>
+          <div class="wtotal wtotal2${done >= all ? ' full' : ''}"><span>Upgraded</span><i class="wcells">${Array.from({ length: all }, (_, k) => `<u class="${k < done ? 'on' : ''}"></u>`).join('')}</i><em>${done}/${all}</em></div>
           <div class="wmods">${mods}</div>
           <p class="fine">Upgrades are yours for good. Each level you bring into a ranked night costs a loadout point.${gun ? '' : ' Blades and bats take damage only.'}</p></div></div>
       <p class="fine">More weapons in the <a href="#shop" data-a="tab:shop">Shop</a>.</p></div>`;

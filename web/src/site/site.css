@@ -1596,3 +1596,32 @@ kbd { min-width: 1.6em; padding: 3px 8px; border-radius: 6px; border-bottom-widt
 .vearn2 i.coin { position: static; left: auto; top: auto; transform: none; border: 0; width: 18px; height: 18px; }
 .vpacks2 .vpack { padding-top: 32px; } .vpacks2 .vpack .ribbon { top: 6px; }
 @media (max-width: 760px) { .vslot2 .body { flex: 1 1 calc(100% - 90px); } .vslot2 .btn { margin-left: auto; } .vslot2 .vstat, .vslot2 .vtimer { order: 2; } .vslot2 .btn { order: 3; } }
+
+/* ── armoury upgrade, in the game look ── */
+.wslots2 .slot { position: relative; border-radius: 0; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); padding-top: 12px; transition: transform .15s; }
+.wslots2 .slot:not(.on):hover { transform: translateY(-2px); }
+.wslots2 .slot.on { box-shadow: inset 0 0 0 1px var(--rc), inset 0 -3px 0 var(--rc), 0 0 18px -6px var(--rc); background: radial-gradient(ellipse at 50% 30%, var(--rcd), transparent 70%), #0c120b; }
+.wslots2 .slot .ribbon { top: 4px; font-size: 11px; padding: 2px 8px 1px 12px; }
+.wslots2 .slot .wprog { border-radius: 0; height: 5px; transform: skewX(-14deg); }
+.wslots2 .slot.max .wprog i { background: #f2b630; box-shadow: 0 0 6px #f2b630; } .wslots2 .slot.max small { color: #f2b630; }
+.benchpanel.bench2 { border-radius: 0; clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px)); overflow: hidden; }
+.benchpanel.bench2::before, .benchpanel.bench2::after { border-radius: 0; }
+.bench2 .wbl::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.05) 50%, transparent 60%); background-size: 250% 100%; animation: featsweep 7s ease-in-out infinite; }
+.bench2 .wbl { position: relative; }
+.bench2 .rar { border-radius: 0; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+.wtotal2 .wcells { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; height: 12px; background: none; clip-path: none; }
+.wtotal2 .wcells u { display: block; background: rgba(255,255,255,.06); border: 1px solid color-mix(in srgb, var(--rc) 35%, transparent); transform: skewX(-16deg); text-decoration: none; }
+.wtotal2 .wcells u.on { background: var(--rc); border-color: var(--rc); box-shadow: 0 0 8px var(--rc); }
+.bench2 .wmod { border-radius: 0; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); transition: border-color .15s, transform .15s; }
+.bench2 .wmod:not(.done):hover { border-color: color-mix(in srgb, var(--rc) 60%, #1f2d1a); }
+.wmod .mi2 { grid-area: i; --hx: var(--rc); width: 40px; height: 45px; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--rc) 45%, transparent)); }
+.wmod .mi2 b { font: 19px/1 sans-serif; color: var(--rc); }
+.wmod.done .mi2 { --hx: #f2b630; filter: drop-shadow(0 0 8px rgba(242,182,48,.55)); } .wmod.done .mi2 b { color: #f2b630; }
+.bench2 .wmod .mbuy { border-radius: 0; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  background: var(--rc); border-color: var(--rc); color: #070a06; box-shadow: 0 0 20px -8px var(--rc); }
+.bench2 .wmod .mbuy:disabled { background: color-mix(in srgb, var(--rc) 18%, rgba(255,255,255,.04)); color: color-mix(in srgb, var(--rc) 55%, #8a9a84); box-shadow: none; }
+.bench2 .wmod .need { grid-column: 1 / -1; margin: -2px 0 0; text-align: center; font: 13px 'VT323', monospace; letter-spacing: .14em; text-transform: uppercase; color: #ff7a6b; }
+.bench2 .wmod .mmax { border-top: 0; background: rgba(242,182,48,.1); clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); text-shadow: 0 0 10px rgba(242,182,48,.5); }
+@media (prefers-reduced-motion: reduce) { .bench2 .wbl::after { animation: none; } }
+.wtotal2.full .wcells u.on { background: #f2b630; border-color: #f2b630; box-shadow: 0 0 8px #f2b630; } .wtotal2.full em { color: #f2b630; }
+.bench2 .wstat { grid-template-columns: 56px 1fr auto; } .bench2 .wstat em { white-space: nowrap; min-width: 84px; text-align: right; }
