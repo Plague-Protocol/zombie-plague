@@ -571,8 +571,8 @@ export const how: Page = {
         <div class="obj obj2 last"><span class="hex"><b>3</b></span><span class="ok">Objective</span><b>Beat the clock</b><p>Bites take time off. Doses put it back. Zero and you turn.</p></div>
       </div>
       <div class="dk" style="margin:22px 0 10px">The campaign &middot; each city harder</div>
-      <div class="mcities">${CITY_CARDS.map((c, i) => `<div class="mcity t${Math.min(2, c.threat)}"><span class="mn">${i + 1}</span><span><b>${esc(c.name)}</b><small>${c.chapters} chapters</small></span><span class="threat">${Array.from({ length: Math.max(3, c.threat + 1) }, (_, k) => `<i class="${k <= c.threat ? 'on' : ''}">&#9760;</i>`).join('')}</span><p>${esc(c.blurb)}</p></div>`).join('')}</div>
-      <div class="mnote"><b>Today's ranked night</b> is in Port Halden, with the same streets for everyone, so the board is fair. Campaign nights are new streets every time.</div>
+      <div class="mcities">${CITY_CARDS.map((c, i) => `<div class="mcity t${Math.min(2, c.threat)}"><span class="mn">${i + 1}</span><span><b>${esc(c.name)}</b><small>${c.chapters} chapters</small></span><span class="threat">${Array.from({ length: Math.max(3, c.threat + 1) }, (_, k) => `<i class="${k <= c.threat ? 'on' : ''}">&#9760;</i>`).join('')}</span><p>${esc(c.blurb)}</p><span class="mpips" title="${c.chapters} chapters">${Array.from({ length: c.chapters }, () => '<i></i>').join('')}</span></div>`).join('')}</div>
+      <div class="mnote mnote2"><span class="hex"><b>&#9788;</b></span><span><b>Today's ranked night</b> is in Port Halden, with the same streets for everyone, so the board is fair. Campaign nights are new streets every time.</span><a class="btn red sm" href="/play">Play tonight</a></div>
     </section>
 
     <section data-mp="threats" hidden>
@@ -591,14 +591,20 @@ export const how: Page = {
 
     <section data-mp="scoring" hidden>
       <div class="split">
-        <div class="card"><div class="ph">What counts</div><ol class="steps rules2" data-k="rules"><li class="muted">Loading the rules&hellip;</li></ol></div>
-        <div class="card"><div class="ph">Multiplayer</div><h3>Rooms</h3><p>2 to 8 players on the same streets, one exit with seats for half of you. Public rooms put you with whoever is waiting; private rooms are joined by code. Three rounds signed in put you on the rooms board.</p></div>
+        <div class="card mcard"><div class="ph">What counts</div><ol class="steps rules2" data-k="rules"><li class="muted">Loading the rules&hellip;</li></ol>
+          <p class="mfoot">Every run is replayed on the server before it counts. Only your best run of the night is on the board.</p></div>
+        <div class="mside">
+          <div class="card mcard"><div class="ph">The boards</div><ul class="mboards">${(Object.keys(BOARD_NAMES) as Kind[]).map((k) => `<li><span class="hex"><b>${BOARD_ICON[k]}</b></span><span><b>${BOARD_NAMES[k]}</b><small>${BOARD_WHAT[k]}</small></span></li>`).join('')}</ul><a class="btn ghost sm" href="/ranks">See the boards &rsaquo;</a></div>
+          <div class="card mcard"><div class="ph">Multiplayer</div><h3>Rooms</h3><p>2 to 8 players on the same streets, one exit with seats for half of you. Public rooms put you with whoever is waiting; private rooms are joined by code. Three rounds signed in put you on the rooms board.</p></div>
+          <div class="card mcard gold"><div class="ph">Sponsors</div><h3>Prize boxes &amp; ladders</h3><p>When a sponsor is on, gold prize boxes lie in the districts of signed-in solo nights: reach one and its prize (in a stablecoin) is yours once the night is checked. A sponsor's ladder pays the top of a board when it closes.</p></div>
+        </div>
       </div>
     </section>
 
     <section data-mp="faq" class="faq faq2" hidden>
       <details><summary>Do I need a wallet?</summary><p>No. Sign in with Google or a passkey, and a wallet is made for you. MiniPay and other wallet browsers sign in with the wallet they already have.</p></details>
-      <details><summary>Is it free?</summary><p>Yes. Guests get about three minutes before a free sign-in (in MiniPay you just play). Scrap (found during a night) and ZP (banked between nights) are game currencies: not money, never withdrawn. Staked rooms are the only optional part that uses real money.</p></details>
+      <details><summary>Is it free?</summary><p>Yes. Guests get about three minutes before a free sign-in (in MiniPay you just play). Scrap (found during a night) and ZP (banked between nights) are game currencies: not money, never withdrawn. Real money only comes into staked rooms, which are optional, and sponsors' prizes, which cost you nothing.</p></details>
+      <details><summary>What are the gold prize boxes?</summary><p>Sponsors put up a pool in a stablecoin (USDT, USDm or USDC). While it lasts, gold boxes lie in the districts of signed-in solo nights. Reach one and the server draws its prize once your night is checked; it shows on your profile and is paid with withdrawals, after a one-time identity check.</p></details>
       <details><summary>Why turn my phone?</summary><p>The streets need the width, and the controls need both thumbs. The site works upright; only the game turns.</p></details>
       <details><summary>Full screen on iPhone?</summary><p>Tap Share, then Add to Home Screen, and play from the new icon.</p></details>
       <details><summary>What is the Armoury?</summary><p>Where you spend ZP: weapons, gear and supplies you keep, upgrades, and survivors with perks. One loadout for ranked nights (everyone gets the same 8 points: choice, not power) and one for the campaign, with no limit. ZP is never paid out.</p></details>
@@ -609,7 +615,7 @@ export const how: Page = {
   mount(root) {
     root.querySelectorAll<HTMLButtonElement>('[data-toggle]').forEach((b) => b.addEventListener('click', () => document.documentElement.classList.toggle(b.dataset.toggle!)));
     const pick = (k: string) => {
-      root.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => { const on = b.dataset.m === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+      root.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => { const on = b.dataset.m === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); if (on) { const bar = b.parentElement!; bar.scrollTo({ left: b.offsetLeft - (bar.clientWidth - b.clientWidth) / 2, behavior: 'smooth' }); } });
       root.querySelectorAll<HTMLElement>('[data-mp]').forEach((x) => { x.hidden = x.dataset.mp !== k; });
     };
     root.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => b.addEventListener('click', () => { pick(b.dataset.m!); history.replaceState(null, '', `#${b.dataset.m}`); }));
