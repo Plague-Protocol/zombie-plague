@@ -12,6 +12,10 @@ import type { Hub } from './rooms.ts';
 import type { Staked } from './staked.ts';
 import type { Store } from './store.ts';
 import { RULES } from './rules.ts';
+import { BOARD_KINDS, type BoardKind } from './boards.ts';
+import { liveSponsor, settleLadder } from './sponsors.ts';
+import type { SponsorPool } from './store.ts';
+import { SPONSOR_BOXES_MAX } from '../../core/config.ts';
 
 export interface AdminDeps {
   store: Store;
@@ -197,6 +201,95 @@ export function registerAdmin(app: FastifyInstance, d: AdminDeps): void {
   app.post('/admin/promos/:id/end', async (req, reply) => {
     if (!(await admin(req))) return reply.code(403).send({ error: 'not_admin' });
     return { ended: await d.store.endPromo(String((req.params as { id: string }).id)) };
+  });
+
+  // Sponsors' prize pools: make one (boxes in tonight's districts, or a ladder for the top of a board), change it, end it,
+  // pay a ladder out once it has ended; and what is owed to players, by coin, with the latest prizes.
+  const SYMBOLS = ['USDT', 'USDm', 'USDC'] as const;
+  const poolBody = z.object({
+    sponsor: z.string().trim().min(2).max(40),
+    title: z.string().trim().min(3).max(80),
+    url: z.string().trim().regex(/^https:\/\/[^\s"'<>]+$/).max(200).nullable().default(null),
+    symbol: z.enum(SYMBOLS),
+    totalCents: z.number().int().min(100).max(10_000_000),
+    mode: z.enum(['boxes', 'ladder']),
+    boxes: z.number().int().min(0).max(SPONSOR_BOXES_MAX).default(0),
+    minCents: z.number().int().min(0).max(1_000_000).default(0),
+    maxCents: z.number().int().min(0).max(1_000_000).default(0),
+    dailyCapCents: z.number().int().min(0).max(1_000_000).default(0),
+    board: z.enum(BOARD_KINDS as [BoardKind, ...BoardKind[]]).default('week'),
+    shares: z.array(z.number().int().min(1).max(100)).max(20).default([]),
+    startsAt: z.coerce.date().optional(),
+    endsAt: z.coerce.date(),
+  });
+  /** What can be changed on one that exists (not its kind, coin or boxes a night: nights already started were made with
+   *  them): no defaults, so what is not sent stays as it is. */
+  const poolPatch = z.object({
+    sponsor: z.string().trim().min(2).max(40).optional(),
+    title: z.string().trim().min(3).max(80).optional(),
+    url: z.string().trim().regex(/^https:\/\/[^\s"'<>]+$/).max(200).nullable().optional(),
+    totalCents: z.number().int().min(100).max(10_000_000).optional(),
+    minCents: z.number().int().min(0).max(1_000_000).optional(),
+    maxCents: z.number().int().min(0).max(1_000_000).optional(),
+    dailyCapCents: z.number().int().min(0).max(1_000_000).optional(),
+    shares: z.array(z.number().int().min(1).max(100)).max(20).optional(),
+    startsAt: z.coerce.date().optional(),
+    endsAt: z.coerce.date().optional(),
+  });
+  /** What makes a pool unworkable, or null. */
+  const poolProblem = (p: { mode: string; boxes: number; minCents: number; maxCents: number; shares: number[]; totalCents: number; startsAt: Date; endsAt: Date }): string | null =>
+    p.endsAt.getTime() <= p.startsAt.getTime() ? 'it has to end after it starts'
+      : p.mode === 'boxes' && p.boxes < 1 ? 'a boxes pool puts 1 to 3 boxes in each district'
+      : p.mode === 'boxes' && (p.minCents < 1 || p.maxCents < p.minCents) ? 'a box holds between the smallest and the biggest prize (smallest at least 1 cent)'
+      : p.mode === 'boxes' && p.maxCents > p.totalCents ? 'the biggest prize cannot be more than the whole pool'
+      : p.mode === 'ladder' && !p.shares.length ? 'a ladder needs the share each place gets'
+      : p.mode === 'ladder' && p.shares.reduce((a, x) => a + x, 0) > 100 ? 'the shares add up to more than 100%' : null;
+  const poolOut = (p: SponsorPool) => ({ ...p, startsAt: p.startsAt.toISOString(), endsAt: p.endsAt.toISOString(), createdAt: p.createdAt.toISOString(), settledAt: p.settledAt?.toISOString() ?? null });
+  app.get('/admin/sponsors', async (req, reply) => {
+    if (!(await admin(req))) return reply.code(403).send({ error: 'not_admin' });
+    const [pools, owed, wins, live] = await Promise.all([d.store.sponsorPools({ limit: 100 }), d.store.sponsorOwed(), d.store.sponsorWins({ limit: 40 }), liveSponsor(d.store, new Date())]);
+    return { pools: pools.map(poolOut), owed, live, wins: wins.map((w) => ({ ...w, at: w.at.toISOString() })) };
+  });
+  app.post('/admin/sponsors', async (req, reply) => {
+    const who = await admin(req);
+    if (!who) return reply.code(403).send({ error: 'not_admin' });
+    const b = poolBody.safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: b.error.issues[0]?.message ?? 'bad pool' });
+    const startsAt = b.data.startsAt ?? new Date();
+    const p = { ...b.data, startsAt, ...(b.data.mode === 'ladder' ? { boxes: 0, minCents: 0, maxCents: 0, dailyCapCents: 0 } : { shares: [] }) };
+    const bad = poolProblem(p) ?? (p.endsAt.getTime() <= Date.now() ? 'it has to end in the future' : null);
+    if (bad) return reply.code(400).send({ error: bad });
+    console.log(`[sponsor] ${who} made a ${p.mode} pool for ${p.sponsor}: ${p.totalCents} ${p.symbol} cents`);
+    return poolOut(await d.store.addSponsorPool(p));
+  });
+  app.post('/admin/sponsors/:id', async (req, reply) => {
+    if (!(await admin(req))) return reply.code(403).send({ error: 'not_admin' });
+    const id = String((req.params as { id: string }).id);
+    const b = poolPatch.safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: b.error.issues[0]?.message ?? 'bad change' });
+    const have = (await d.store.sponsorPools({ limit: 500 })).find((p) => p.id === id);
+    if (!have) return reply.code(404).send({ error: 'no such pool' });
+    const next = { ...have, ...Object.fromEntries(Object.entries(b.data).filter(([, v]) => v !== undefined)) } as SponsorPool;
+    const bad = poolProblem(next) ?? (next.totalCents < have.paidCents ? `it has already paid ${have.paidCents} cents: the total cannot go below that` : null);
+    if (bad) return reply.code(400).send({ error: bad });
+    const out = await d.store.updateSponsorPool(id, b.data);
+    return out ? poolOut(out) : reply.code(404).send({ error: 'no such pool' });
+  });
+  app.post('/admin/sponsors/:id/end', async (req, reply) => {
+    if (!(await admin(req))) return reply.code(403).send({ error: 'not_admin' });
+    return { ended: await d.store.endSponsorPool(String((req.params as { id: string }).id)) };
+  });
+  app.post('/admin/sponsors/:id/settle', async (req, reply) => {
+    const who = await admin(req);
+    if (!who) return reply.code(403).send({ error: 'not_admin' });
+    const p = (await d.store.sponsorPools({ limit: 500 })).find((x) => x.id === String((req.params as { id: string }).id));
+    if (!p) return reply.code(404).send({ error: 'no such pool' });
+    if (p.mode !== 'ladder') return reply.code(400).send({ error: 'only a ladder is paid out at the end' });
+    if (p.settledAt) return reply.code(409).send({ error: 'it has already been paid out' });
+    if (p.endsAt.getTime() > Date.now() && !p.ended) return reply.code(400).send({ error: 'it has not ended yet: end it first, or wait' });
+    const paid = await settleLadder(d.store, p);
+    console.log(`[sponsor] ${who} paid out ladder ${p.id}: ${paid.length} places`);
+    return { paid };
   });
 
   // Give ZP to a player (testers, a bounty paid, a prize): by wallet address or name, written in the ledger once per `ref`.

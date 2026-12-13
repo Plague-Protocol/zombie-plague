@@ -119,3 +119,9 @@ async function rawBoard(store: Store, kind: BoardKind, today: Date, me: string |
     detail: { rounds: r.rounds, rate: Math.round((100 * r.escapes) / r.rounds), kills: r.kills },
   })), me, [`Rooms in the last 30 days, signed in: escapes first, then how often you got out, then kills. ${ROOMS_MIN_ROUNDS} rounds to be listed.`]);
 }
+
+/** The top of a board as it stood at `at` (a ladder prize's winners), with whose each row is. */
+export async function topOf(store: Store, kind: BoardKind, at: Date, n: number): Promise<Array<{ rank: number; accountId: string; name: string; value: number }>> {
+  const b = await rawBoard(store, kind, at, null);
+  return (b.rows as BoardRow[]).slice(0, n).map((r) => ({ rank: r.rank, accountId: r.accountId, name: r.name, value: r.value }));
+}

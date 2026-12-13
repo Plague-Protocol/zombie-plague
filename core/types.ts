@@ -324,7 +324,8 @@ export type UpgradeKind = 'damage' | 'mag' | 'reload' | 'quiet' | 'scope';
 /** What the Throw button throws. */
 export type ThrowKind = 'bottle' | 'grenade' | 'molotov';
 
-export type PickupKind = WeaponKind | GearKind | 'ammo' | 'bottles' | 'jerrycan' | 'antiviral';
+/** `sponsor`: a sponsor's prize box (only on a night with a sponsor's pool live; what it held is the server's to say). */
+export type PickupKind = WeaponKind | GearKind | 'ammo' | 'bottles' | 'jerrycan' | 'antiviral' | 'sponsor';
 
 /** Lying in the street: walk over it to take it (a weapon is taken by hand: USE). */
 export interface Pickup {

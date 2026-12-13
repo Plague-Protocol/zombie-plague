@@ -161,11 +161,13 @@ export const apiBase = (): string => {
 /** Send a finished night to the server, which replays it before believing it. Fire and forget: a failure only means it is not on the board. */
 /** What a verified night banked (its pay, the day's ration, loan fees taken) and the balance after. */
 export interface Banked { earned: number; ration: number; fees: number; cash: number; capped: boolean }
-export async function uploadRun(r: RunResult): Promise<{ replayOk: boolean; reason?: string; id?: string; score?: number; parts?: Record<string, number>; bank?: Banked } | null> {
+/** A sponsor's prize a checked night won (a box it found). */
+export interface Prize { sponsor: string; symbol: string; cents: number }
+export async function uploadRun(r: RunResult): Promise<{ replayOk: boolean; reason?: string; id?: string; score?: number; parts?: Record<string, number>; bank?: Banked; prizes?: Prize[] } | null> {
   const acc = account();
   if (!acc) return null;
   try {
-    return await post<{ replayOk: boolean; reason?: string; id?: string; score?: number; parts?: Record<string, number>; bank?: Banked }>(apiBase(), '/runs', {
+    return await post<{ replayOk: boolean; reason?: string; id?: string; score?: number; parts?: Record<string, number>; bank?: Banked; prizes?: Prize[] }>(apiBase(), '/runs', {
       result: { seed: r.seed, chapter: r.chapter, outcome: r.outcome, lossReason: r.lossReason, secondsLeft: r.secondsLeft, replay: r.replay },
     }, acc.token);
   } catch (e) { return e instanceof Error && e.message === EXPIRED ? { replayOk: false, reason: EXPIRED } : null; }
@@ -196,11 +198,13 @@ export async function lastSelfFromServer(chapter: number): Promise<Husk | null> 
  * Ask the server for tonight's night (everyone plays the same city on a day). null: the server cannot be reached
  * (so nothing that needs it, sign-in included, can be asked of the player). `night` is null if it runs other content.
  */
-export async function tonight(version: number): Promise<{ night: number | null } | null> {
+/** A sponsor's pool with prize boxes in tonight's districts (the server's word: how many a chapter, and whose). */
+export interface LiveSponsor { id: string; name: string; boxes: number; symbol: string }
+export async function tonight(version: number): Promise<{ night: number | null; sponsor: LiveSponsor | null } | null> {
   try {
     const r = await fetch(`${apiBase()}/night/today`, { signal: AbortSignal.timeout(4000) });
     if (!r.ok) return null;
-    const j = (await r.json()) as { night: number; content: number };
-    return { night: j.content === version ? j.night >>> 0 : null };
+    const j = (await r.json()) as { night: number; content: number; sponsor?: LiveSponsor | null };
+    return { night: j.content === version ? j.night >>> 0 : null, sponsor: j.sponsor ?? null };
   } catch { return null; }
 }

@@ -11,6 +11,7 @@ import { loadoutRefusal, payForRun } from './armoury.ts';
 import { RULES } from './rules.ts';
 import { cities, FIRST_CITY, MAX_CHAPTERS, selfSlot } from '../../core/content.ts';
 import { isDailyNight } from './armoury.ts';
+import { payBoxes, sponsorRefusal, type SponsorPrize } from './sponsors.ts';
 
 /** Said of a log played under other rules (the site or this server was updated meanwhile): not a failed replay. */
 export const OTHER_RULES = 'the game was updated while you played, so this night could not be checked. Reload to get the new version';
@@ -38,6 +39,8 @@ export function refuseBeforeReplay(c: Claim, content: ContentRegistry): string |
   if (!log || log.v !== 1 || !Array.isArray(log.chapters)) return 'not a night log';
   if (log.chapters.length < 1 || log.chapters.length > MAX_CHAPTERS) return 'wrong number of chapters';
   if (log.night !== c.seed) return 'the log is for a different night';
+  const sp = sponsorRefusal(log);
+  if (sp) return sp;
   if (!content.has(log.content)) return `unknown content version ${log.content}`;
   if (log.rules !== undefined && log.rules !== RULES) return OTHER_RULES;
   if (c.chapter !== log.chapters.length - 1) return 'the claimed chapter is not the last one in the log';
@@ -73,7 +76,7 @@ export function check(c: Claim, content: ContentRegistry, selves: Map<number, Hu
 /** Check a claim, keep it, and update the account's last selves from what the replay showed. */
 export async function submit(
   store: Store, content: ContentRegistry, accountId: string, c: Claim, now: Date = new Date(),
-): Promise<{ replayOk: boolean; reason?: string; hash: string; id?: string; score?: number; parts?: Record<string, number>; bank?: Awaited<ReturnType<typeof payForRun>> }> {
+): Promise<{ replayOk: boolean; reason?: string; hash: string; id?: string; score?: number; parts?: Record<string, number>; bank?: Awaited<ReturnType<typeof payForRun>>; prizes?: SponsorPrize[] }> {
   const early = refuseBeforeReplay(c, content)
     ?? (c.replay.city && isDailyNight(c.seed, now) ? 'the daily night is played in Port Halden' : null) // the board compares like with like
     ?? await loadoutRefusal(store, accountId, c.seed, c.replay.loadout, now);
@@ -102,5 +105,6 @@ export async function submit(
   }
   if (c.outcome === 'won') await store.addCityDone(accountId, c.replay.city ?? FIRST_CITY); // got out: the next city opens
   const bank = await payForRun(store, accountId, run.id, v.scored.score, c.seed, c.replay.loadout, now);
-  return { replayOk: true, hash: v.hash, id: run.id, score: v.scored.score, parts: v.scored.parts, bank };
+  const prizes = v.stats.boxes ? await payBoxes(store, accountId, run.id, c.replay, v.stats, now) : [];
+  return { replayOk: true, hash: v.hash, id: run.id, score: v.scored.score, parts: v.scored.parts, bank, ...(prizes.length ? { prizes } : {}) };
 }

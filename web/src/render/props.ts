@@ -192,7 +192,7 @@ export function gearMesh(kind: GearKind): Object3D {
 export function pickupMesh(kind: PickupKind, yaw: number): Group {
   const g = new Group();
   const item: Object3D = kind === 'ammo' ? ammoMesh() : kind === 'bottles' ? bottlesMesh() : kind === 'jerrycan' ? jerrycanMesh()
-    : kind === 'antiviral' ? antiviralMesh()
+    : kind === 'antiviral' ? antiviralMesh() : kind === 'sponsor' ? sponsorMesh()
     : kind === 'vest' || kind === 'helmet' ? gearMesh(kind) : weaponMesh(kind);
   if (kind === 'baton' || kind === 'bat' || kind === 'machete' || kind === 'axe' || kind === 'sledge' || kind === 'chainsaw') {
     item.rotation.set(0, 0, Math.PI / 2); // lying along the ground
@@ -210,9 +210,19 @@ export function pickupMesh(kind: PickupKind, yaw: number): Group {
   const holder = new Group();
   holder.rotation.y = yaw;
   holder.add(item);
-  g.add(holder, glint(kind === 'ammo' || kind === 'jerrycan' || kind === 'vest' ? 0.75 : kind === 'bottles' || kind === 'helmet' ? 0.6 : 0.3,
-    kind === 'antiviral' ? 0x8dffb0 : undefined));
+  g.add(holder, glint(kind === 'sponsor' ? 1.0 : kind === 'ammo' || kind === 'jerrycan' || kind === 'vest' ? 0.75 : kind === 'bottles' || kind === 'helmet' ? 0.6 : 0.3,
+    kind === 'antiviral' ? 0x8dffb0 : kind === 'sponsor' ? 0xffd25a : undefined));
   return g;
+}
+
+/** A sponsor's prize box: a gold crate tied with a green ribbon, a bow on top. */
+function sponsorMesh(): Mesh {
+  const b = new MeshBuilder()
+    .box(0, 0.26, 0, 0.56, 0.52, 0.56, 0xf2b630, 0x8a5a08)
+    .box(0, 0.26, 0, 0.6, 0.53, 0.12, 0x84cc16, 0x3f6a0a).box(0, 0.26, 0, 0.12, 0.53, 0.6, 0x84cc16, 0x3f6a0a)
+    .box(0, 0.54, 0, 0.62, 0.06, 0.62, 0xffd25a, 0xa8700e)
+    .box(-0.09, 0.62, 0, 0.16, 0.1, 0.1, 0x9ad14a, 0x4f7a12).box(0.09, 0.62, 0, 0.16, 0.1, 0.1, 0x9ad14a, 0x4f7a12);
+  return new Mesh(b.build(), new MeshLambertMaterial({ vertexColors: true, emissive: 0x3a2604 }));
 }
 
 /** An antiviral dose: a clinic's hard case, open, an injector pen in the foam. */

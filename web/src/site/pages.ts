@@ -242,6 +242,7 @@ export const play: Page = {
     ${head('Choose your night', 'Play', 'On a phone, the game turns sideways when it starts.', ICON.play)}
     ${loading}
     ${raceId() ? `<div class="mode hot race-banner" data-k="race"><span class="ico">${ICON.trophy}</span><span class="body"><h3>A challenge</h3><p data-k="race-text">Finding the run to race&hellip;</p><button class="btn sm" type="button" data-play="race" data-race="${raceId()}" disabled>Race the ghost</button></span></div>` : ''}
+    <div data-k="sponsored"></div>
     <div class="mselect">
       ${navigator.onLine ? '' : offlineCard()}
       <button class="mode hot art big" type="button" data-open="solo" style="--bg:url(/intro/bg-game.webp)"><span class="mk">Mode 01</span><span class="ico">${ICON.bio}</span><span class="body"><h3>Play solo</h3><p>Your campaign, city by city, each harder. Or today's ranked night.</p><span class="mtags"><span class="tag g">Ranked daily</span><span class="tag">Campaign</span></span></span><span class="enter">Enter ${ICON.chev}</span></button>
@@ -279,6 +280,16 @@ export const play: Page = {
   </div>`,
   mount(root) {
     mountOffline(root);
+    // sponsors' pools live now: whose, what to do, and how much is left (prize boxes are only for signed-in players)
+    void api<Array<{ sponsor: string; title: string; url: string | null; symbol: string; mode: 'boxes' | 'ladder'; board: string | null; shares: number[] | null; totalCents: number; paidCents: number; endsAt: string; live: boolean }>>('/sponsors').then((ps) => {
+      const box = root.querySelector('[data-k=sponsored]');
+      const live = (ps ?? []).filter((p) => p.live && p.paidCents < p.totalCents);
+      if (!box || !live.length) return;
+      const amt = (c: number, sym: string) => `${(c / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${esc(sym)}`;
+      box.innerHTML = live.map((p) => `<div class="spon ${p.mode}"><span class="sico">${p.mode === 'boxes' ? '&#10070;' : '&#9733;'}</span><span class="sbody"><small>Sponsored by ${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.sponsor)}</a>` : esc(p.sponsor)}</small><b>${esc(p.title)}</b>`
+        + `<span>${p.mode === 'boxes' ? `Gold prize boxes lie in every district of your solo nights${account() ? '' : ' (sign in to find them)'}: reach one and its prize is yours once the night is checked.` : `The top ${p.shares?.length ?? 0} of the ${esc(p.board ?? 'week')} board share it when it ends.`}</span></span>`
+        + `<span class="sleft"><b>${amt(p.totalCents - p.paidCents, p.symbol)}</b><small>left of ${amt(p.totalCents, p.symbol)}</small><i><u style="width:${Math.round((1 - p.paidCents / p.totalCents) * 100)}%"></u></i><em>ends ${new Date(p.endsAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</em></span></div>`).join('');
+    });
     // the sheets: open, close (the x, a tap outside, Escape, or starting a night)
     const open = (k: string | null) => {
       root.querySelectorAll<HTMLElement>('[data-sheet]').forEach((x) => { x.hidden = x.dataset.sheet !== k; });
@@ -429,6 +440,7 @@ export const profile: Page = {
       </div>
       <div>
         <div class="pbank" data-k="bank"><i class="coin">Z</i><span class="k">Bank</span><span class="muted">&hellip;</span><a class="btn ghost sm" href="/armoury">Armoury</a></div>
+        <div class="pprize" data-k="prizes" hidden><span class="sico">&#10070;</span><span class="k">Prizes</span><span class="v" data-k="prizev"></span><small>Won from sponsors and owed to you. Paid out to your wallet with withdrawals (coming soon), after a one-time identity check.</small></div>
         <div class="kicker">Standing</div>
         <div class="boxes2" data-k="boxes">${(Object.keys(BOARD_NAMES) as Kind[]).map((k) => `<a class="box2" href="/ranks" data-box="${k}"><span class="k"><span class="bi">${BOARD_ICON[k]}</span>${BOARD_NAMES[k]}</span><span class="hex"><b>&mdash;</b></span><span class="bt">&nbsp;</span><small>&nbsp;</small></a>`).join('')}</div>
         <div class="kicker">Last nights</div>
@@ -487,6 +499,8 @@ export const profile: Page = {
       if (!m) { list.innerHTML = '<li><span class="body muted">Could not load your nights. Your sign-in may have expired: sign out and in again.</span></li>'; return; }
       const put = (k: string, v: string) => { const e = root.querySelector(`[data-k=${k}]`); if (e) e.textContent = v; };
       put('pruns', fmt(m.okRuns));
+      const won = (m.prizes ?? []).filter((p) => p.cents > 0);
+      if (won.length) { root.querySelector<HTMLElement>('[data-k=prizes]')!.hidden = false; root.querySelector('[data-k=prizev]')!.innerHTML = won.map((p) => `<b>${(p.cents / 100).toFixed(2)}</b> ${esc(p.symbol)}`).join(' &middot; '); }
       put('pbest', m.runs.length ? fmt(Math.max(...m.runs.map((r) => r.score))) : '—');
       put('pkills', fmt(m.runs.reduce((n, r) => n + r.kills, 0)));
       root.querySelector('[data-k=since]')!.textContent = `Joined ${new Date(m.account.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })} · ${m.okRuns} checked ${m.okRuns === 1 ? 'run' : 'runs'}`;

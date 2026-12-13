@@ -77,6 +77,8 @@ export interface NightLog {
   rules?: string;
   /** The city it was played in (absent: the first, Port Halden). */
   city?: string;
+  /** Sponsor boxes a chapter (a sponsor's pool was live when it started; absent: none). The server checks the number. */
+  sponsor?: number;
 }
 
 const Q = 64; // the stick is recorded in 64ths: what is simulated is exactly what is written down
@@ -103,7 +105,7 @@ export class Recorder {
   private cur: ChapterLog | null = null;
   private steps = 0;
 
-  constructor(readonly night: number, readonly content: number, readonly loadout?: Loadout, readonly rules?: string, readonly city?: string) {}
+  constructor(readonly night: number, readonly content: number, readonly loadout?: Loadout, readonly rules?: string, readonly city?: string, readonly sponsor?: number) {}
 
   /** A chapter begins (or begins again: a retry throws away the attempt before it, and anything after). */
   begin(chapter: number, husk: Husk | null): void {
@@ -128,7 +130,7 @@ export class Recorder {
   }
 
   log(): NightLog {
-    return { v: 1, content: this.content, night: this.night, chapters: this.chapters, ...(this.loadout ? { loadout: this.loadout } : {}), ...(this.rules ? { rules: this.rules } : {}), ...(this.city && this.city !== FIRST_CITY ? { city: this.city } : {}) };
+    return { v: 1, content: this.content, night: this.night, chapters: this.chapters, ...(this.loadout ? { loadout: this.loadout } : {}), ...(this.rules ? { rules: this.rules } : {}), ...(this.city && this.city !== FIRST_CITY ? { city: this.city } : {}), ...(this.sponsor ? { sponsor: this.sponsor } : {}) };
   }
 }
 
@@ -175,6 +177,8 @@ export interface RunStats {
   lostEscorts: number;
   /** Last selves put down. */
   husks: number;
+  /** Sponsor boxes picked up (each one's prize is the server's to draw). */
+  boxes?: number;
 }
 
 export function replayChapters(log: NightLog, watch?: (s: GameState, chapter: number, step: number) => void): { final: GameState; ends: ChapterEnd[]; stats: RunStats } {
@@ -188,11 +192,12 @@ export function replayChapters(log: NightLog, watch?: (s: GameState, chapter: nu
       else if (e.type === 'antiviral') stats.doses++;
       else if (e.type === 'escort-turned') stats.lostEscorts++;
       else if (e.type === 'husk-down') stats.husks++;
+      else if (e.type === 'pickup' && e.kind === 'sponsor') stats.boxes = (stats.boxes ?? 0) + 1;
     }
   };
   let s: GameState | null = null;
   for (const ch of log.chapters) {
-    if (!s) s = createGame(log.night, undefined, { husk: ch.husk, loadout: log.loadout, city: log.city });
+    if (!s) s = createGame(log.night, undefined, { husk: ch.husk, loadout: log.loadout, city: log.city, ...(log.sponsor ? { sponsor: log.sponsor } : {}) });
     else if (s.phase !== 'cleared') throw new Error('replay: a chapter follows one that was not cleared');
     else s = nextChapter(s, ch.husk);
     let n = 0, ci = 0;

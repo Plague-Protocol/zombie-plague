@@ -151,6 +151,50 @@ const CSS = `
 #admin .ad-av { width: 58px; height: 58px; display: grid; place-items: center; font: 40px/1 'VT323', monospace; color: #160d02; background: linear-gradient(180deg, #ffd36a, #c98f12);
   box-shadow: 0 0 18px rgba(242,182,48,.35); clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
 @media (max-width: 760px) { #admin .grid:has(.ad-rec) { grid-template-columns: 1fr; } #admin .ad-plist { max-height: 260px; } }
+/* the console in the game look: cut corners, slanted tabs with marks */
+#admin .ad-kpi { clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%); transition: transform .15s; }
+#admin .ad-kpi:hover { transform: translateY(-2px); }
+#admin .ad-tabs { gap: 6px; padding: 6px; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); }
+#admin .ad-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); background: rgba(132,204,22,.04); }
+#admin .ad-tabs button .ti { display: inline-grid; place-items: center; width: 22px; height: 24px; font: 13px/1 sans-serif; letter-spacing: 0; color: #8fa785; background: rgba(132,204,22,.12);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+#admin .ad-tabs button.on { background: linear-gradient(180deg, #9ad14a, #5f8a1c); color: #060b06; box-shadow: none; }
+#admin .ad-tabs button.on .ti { background: #060b06; color: #b6e04a; }
+#admin .card { clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); }
+#admin .card::before { top: 0; left: 0; } #admin .card::after { display: none; }
+#admin .ad-gate { clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); }
+#admin .ad-badge { clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); border: 0; padding: 4px 10px 3px; }
+#admin td .gold, #admin .gold { color: #f2b630; font-weight: 600; }
+/* sponsors: the form's two kinds as cards, each pool with how much of it is won */
+#admin .ad-spf input[name=sponsor] { flex: 1 1 220px; } #admin .ad-spf input[name=url] { flex: 1 1 240px; }
+#admin .ad-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; flex: 1 1 100%; margin-bottom: 4px; }
+#admin .ad-form .ad-mode label { display: flex; cursor: pointer; font-size: inherit; }
+#admin .ad-mode input { position: absolute; opacity: 0; pointer-events: none; }
+#admin .ad-mode span { display: flex; flex: 1; flex-direction: column; gap: 4px; padding: 12px 14px; background: rgba(0,0,0,.35); border: 1px solid rgba(132,204,22,.2); color: #8fa785;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); transition: border-color .15s, background .15s; }
+#admin .ad-mode b { font: 20px/1 'VT323', monospace; letter-spacing: .12em; text-transform: uppercase; color: #efe6d2; font-weight: 400; }
+#admin .ad-mode small { font-size: 12.5px; color: #7d9a72; }
+#admin .ad-mode input:checked + span { border-color: #f2b630; background: linear-gradient(180deg, rgba(242,182,48,.16), rgba(242,182,48,.03)); box-shadow: inset 0 -2px 0 #f2b630; }
+#admin .ad-mode input:checked + span b { color: #f2b630; }
+#admin .ad-mode input:disabled + span { opacity: .6; cursor: default; }
+#admin .ad-pools { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+#admin .ad-pool { --pc: #f2b630; position: relative; display: flex; flex-direction: column; gap: 9px; padding: 13px 14px; background: radial-gradient(ellipse 70% 80% at 0% 0%, color-mix(in srgb, var(--pc) 12%, transparent), transparent 70%), rgba(0,0,0,.4);
+  border: 1px solid color-mix(in srgb, var(--pc) 30%, transparent); clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%); }
+#admin .ad-pool.ladder { --pc: #b26bff; }
+#admin .ad-pool.s-ended, #admin .ad-pool.s-paid-out { opacity: .65; }
+#admin .ad-ptop { display: flex; align-items: flex-start; gap: 10px; }
+#admin .ad-pi { flex: none; display: grid; place-items: center; width: 38px; height: 42px; font: 18px/1 sans-serif; color: var(--pc); background: color-mix(in srgb, var(--pc) 16%, #070a07);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--pc) 45%, transparent)); }
+#admin .ad-pn { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+#admin .ad-pn small { font: 13px/1 'VT323', monospace; letter-spacing: .16em; text-transform: uppercase; color: var(--pc); }
+#admin .ad-pn b { font: 400 24px/1.05 'VT323', monospace; letter-spacing: .06em; color: #efe6d2; }
+#admin .ad-pn span { font-size: 13px; color: #a0bb94; }
+#admin .ad-pbar { height: 10px; background: rgba(255,255,255,.06); clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+#admin .ad-pbar i { display: block; height: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--pc) 60%, #000), var(--pc)); box-shadow: 0 0 10px var(--pc); }
+#admin .ad-pnums { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: #8fa785; } #admin .ad-pnums span:first-child { color: #efe6d2; font-weight: 600; }
+#admin .ad-pnums span:empty { display: none; }
+#admin .ad-pacts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } #admin .ad-pacts button { padding: 5px 12px 4px; font-size: 16px; } #admin .ad-pacts a { font-size: 13px; margin-left: auto; }
+@media (max-width: 560px) { #admin .ad-mode { grid-template-columns: 1fr; } #admin .ad-pools { grid-template-columns: 1fr; } #admin .ad-tabs button { flex: 1 0 auto; } }
 @media (max-width: 560px) { #admin .grid { grid-template-columns: 1fr; } #admin .ad-kpi b { font-size: 30px; } #admin .ad-tabs button { padding: 8px 10px 7px; font-size: 17px; } }
 `;
 
@@ -199,8 +243,10 @@ export function openAdmin(parent?: HTMLElement): void {
   const wrap = (t: HTMLElement) => { const d = el('div', '', 'ad-tbl'); d.append(t); return d; };
   const act = async (label: string, f: () => Promise<unknown>) => { msg = `${label}…`; await draw(false); try { await f(); msg = `${label}: done.`; } catch (e) { msg = `${label}: ${e instanceof Error ? e.message : 'failed'}`; } await draw(); };
 
-  type Tab = 'overview' | 'players' | 'identity' | 'promos' | 'money';
-  let tab: Tab = (() => { const t = sessionStorage.getItem('zp.admin.tab'); return t === 'players' || t === 'identity' || t === 'promos' || t === 'money' ? t : 'overview'; })();
+  type Tab = 'overview' | 'players' | 'identity' | 'promos' | 'sponsors' | 'money';
+  let tab: Tab = (() => { const t = sessionStorage.getItem('zp.admin.tab'); return t === 'players' || t === 'identity' || t === 'promos' || t === 'sponsors' || t === 'money' ? t : 'overview'; })();
+  /** Live sponsor pools (for the tab's count), from the last look at them. */
+  let livePools = 0;
   /** The identity checks (loaded with the page, for the tab's count) and the player open in the Players tab. */
   let checks: Check[] | null = null;
   let findQ = '', picked: string | null = null;
@@ -247,9 +293,11 @@ export function openAdmin(parent?: HTMLElement): void {
     root.append(kpis);
 
     const tabs = el('nav', '', 'ad-tabs');
-    const TABS: Array<[Tab, string, number?]> = [['overview', 'Overview'], ['players', 'Players'], ['identity', 'Identity', held], ['promos', 'Promotions'], ['money', 'Money', o.settlements.filter((s) => s.status !== 'done').length]];
+    const TABS: Array<[Tab, string, number?]> = [['overview', 'Overview'], ['players', 'Players'], ['identity', 'Identity', held], ['promos', 'Promotions'], ['sponsors', 'Sponsors', livePools], ['money', 'Money', o.settlements.filter((s) => s.status !== 'done').length]];
+    const TAB_ICON: Record<Tab, string> = { overview: '\u25C8', players: '\u263A', identity: '\u29BF', promos: '\u2691', sponsors: '\u2756', money: '\u25CE' };
     for (const [k, label, n] of TABS) {
-      const b = el('button', label, tab === k ? 'on' : '');
+      const b = el('button', '', tab === k ? 'on' : '');
+      b.append(el('span', TAB_ICON[k], 'ti'), document.createTextNode(label));
       if (n) b.append(el('span', String(n), 'ad-count'));
       b.onclick = () => { tab = k; sessionStorage.setItem('zp.admin.tab', k); msg = ''; void draw(false); };
       tabs.append(b);
@@ -261,6 +309,7 @@ export function openAdmin(parent?: HTMLElement): void {
     if (tab === 'players') { await playersTab(grid); return; }
     if (tab === 'identity') { identityTab(grid); return; }
     if (tab === 'promos') { grid.append(await promoCard()); return; }
+    if (tab === 'sponsors') { await sponsorsTab(grid); return; }
     if (tab === 'money') { moneyTab(grid, o); return; }
 
     const srv = card('Server');
@@ -457,6 +506,125 @@ export function openAdmin(parent?: HTMLElement): void {
   }
 
   /** Promotions: the banner across the site. Make one (a deal may pay extra ZP on top-ups), see them all, end one. */
+  /** Sponsors' prize pools: what is owed to players, the pool whose boxes are out tonight, a form to make or change one,
+   *  each pool with how much of it has been won, and the latest prizes. */
+  async function sponsorsTab(grid: HTMLElement): Promise<void> {
+    interface Pool { id: string; sponsor: string; title: string; url: string | null; symbol: string; totalCents: number; mode: 'boxes' | 'ladder'; boxes: number; minCents: number; maxCents: number; dailyCapCents: number; board: string; shares: number[]; startsAt: string; endsAt: string; ended: boolean; settledAt: string | null; paidCents: number; winners: number }
+    interface Win { id: string; poolId: string; cents: number; kind: string; at: string; sponsor: string; symbol: string; name: string | null; address: string }
+    const d = await call<{ pools: Pool[]; owed: Array<{ symbol: string; cents: number; players: number }>; live: { id: string; name: string; boxes: number; symbol: string } | null; wins: Win[] }>('GET', '/admin/sponsors').catch(() => 0);
+    if (typeof d === 'number') { grid.append(el('div', 'Could not load the sponsors.', 'ad-none')); return; }
+    const money = (cents: number, sym: string) => `${(cents / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${sym}`;
+    const now = Date.now();
+    const state = (p: Pool) => p.settledAt ? 'paid out' : p.ended || Date.parse(p.endsAt) <= now ? (p.mode === 'ladder' ? 'to pay out' : 'ended') : Date.parse(p.startsAt) > now ? 'scheduled' : p.paidCents >= p.totalCents ? 'spent' : 'live';
+    livePools = d.pools.filter((p) => state(p) === 'live').length;
+
+    // what is owed, by coin, and tonight's boxes
+    const head = el('div', '', 'ad-kpis mini wide');
+    if (!d.owed.length) head.append(kpi('Owed to players', '0', 'nothing won yet', '', 'g'));
+    for (const o of d.owed) head.append(kpi(`Owed · ${o.symbol}`, (o.cents / 100).toFixed(2), `${o.players} player${o.players === 1 ? '' : 's'}: paid at withdrawal`, 'gold', 'g'));
+    head.append(kpi('Boxes tonight', d.live ? String(d.live.boxes) : '0', d.live ? `a district, from ${d.live.name}` : 'no boxes pool live', d.live ? 'good' : '', 'r'));
+    head.append(kpi('Pools live', String(livePools), `${d.pools.length} in all`, '', 'l'));
+    grid.append(head);
+
+    // the form: make one, or change one
+    const c = card('Sponsor a pool', true);
+    const f = document.createElement('form'); f.className = 'ad-form ad-spf';
+    f.innerHTML = `<div class="ad-mode"><label><input type="radio" name="mode" value="boxes" checked /><span><b>\u2756 Boxes in the night</b><small>Prize boxes lie in the districts of solo nights; each one reached draws a prize once the night is checked.</small></span></label>
+        <label><input type="radio" name="mode" value="ladder" /><span><b>\u2605 Prize ladder</b><small>Split among the top of a board when it ends: each place its share.</small></span></label></div>
+      <input name="sponsor" maxlength="40" placeholder="Sponsor (e.g. Mama Put Foods)" required />
+      <input name="title" maxlength="80" placeholder="Headline: Find the gold boxes this week" required />
+      <input name="url" placeholder="Sponsor's link https://… (optional)" />
+      <label>Coin <select name="symbol"><option>USDT</option><option>USDm</option><option>USDC</option></select></label>
+      <label>Pool $ <input name="total" type="number" min="1" step="0.01" value="50" required /></label>
+      <label data-for="boxes">Boxes a district <select name="boxes"><option>1</option><option selected>2</option><option>3</option></select></label>
+      <label data-for="boxes">Smallest $ <input name="min" type="number" min="0.01" step="0.01" value="0.05" /></label>
+      <label data-for="boxes">Biggest $ <input name="max" type="number" min="0.01" step="0.01" value="1" /></label>
+      <label data-for="boxes">Daily cap a player $ <input name="cap" type="number" min="0" step="0.01" value="2" /></label>
+      <label data-for="ladder">Board <select name="board"><option value="week">Week</option><option value="night">Tonight</option><option value="streak">Streak</option><option value="rooms">Rooms</option><option value="all">All time</option></select></label>
+      <label data-for="ladder">Shares % <input name="shares" placeholder="50, 30, 20" value="50, 30, 20" /></label>
+      <label>Starts <input name="starts" type="datetime-local" /></label>
+      <label>Ends <input name="ends" type="datetime-local" required /></label>
+      <button type="submit">Start the pool</button><button type="button" class="ghost" data-cancel hidden>Cancel edit</button>`;
+    const val = (n: string) => (f.elements.namedItem(n) as HTMLInputElement).value.trim();
+    const setv = (n: string, v: string) => { (f.elements.namedItem(n) as HTMLInputElement).value = v; };
+    const modeOf = () => (f.querySelector<HTMLInputElement>('input[name=mode]:checked')?.value ?? 'boxes') as Pool['mode'];
+    const fit = () => { for (const l of f.querySelectorAll<HTMLElement>('[data-for]')) l.hidden = l.dataset.for !== modeOf(); };
+    for (const r of f.querySelectorAll<HTMLInputElement>('input[name=mode]')) r.onchange = fit;
+    fit();
+    const local = (iso: string) => { const x = new Date(iso); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); };
+    setv('ends', local(new Date(now + 7 * 86400_000).toISOString()));
+    const submit = f.querySelector<HTMLButtonElement>('button[type=submit]')!, cancel = f.querySelector<HTMLButtonElement>('[data-cancel]')!;
+    const lock = (on: boolean) => { for (const n of ['mode', 'symbol', 'boxes', 'board']) for (const x of f.querySelectorAll<HTMLInputElement>(`[name=${n}]`)) x.disabled = on; };
+    const edit = (p: Pool) => {
+      f.dataset.edit = p.id;
+      for (const r of f.querySelectorAll<HTMLInputElement>('input[name=mode]')) r.checked = r.value === p.mode;
+      fit(); lock(true);
+      setv('sponsor', p.sponsor); setv('title', p.title); setv('url', p.url ?? ''); setv('symbol', p.symbol); setv('total', (p.totalCents / 100).toFixed(2));
+      setv('boxes', String(p.boxes || 2)); setv('min', (p.minCents / 100).toFixed(2)); setv('max', (p.maxCents / 100).toFixed(2)); setv('cap', (p.dailyCapCents / 100).toFixed(2));
+      setv('board', p.board); setv('shares', p.shares.join(', ')); setv('starts', local(p.startsAt)); setv('ends', local(p.endsAt));
+      submit.textContent = 'Save changes'; cancel.hidden = false; f.scrollIntoView({ block: 'center' });
+    };
+    cancel.onclick = () => { delete f.dataset.edit; lock(false); f.reset(); fit(); setv('ends', local(new Date(Date.now() + 7 * 86400_000).toISOString())); submit.textContent = 'Start the pool'; cancel.hidden = true; };
+    const cents = (n: string) => Math.round(Number(val(n) || '0') * 100);
+    f.onsubmit = (e) => {
+      e.preventDefault();
+      const editing = f.dataset.edit, mode = modeOf();
+      const common = { sponsor: val('sponsor'), title: val('title'), url: val('url') || null, totalCents: cents('total'), endsAt: new Date(val('ends')).toISOString(), ...(val('starts') ? { startsAt: new Date(val('starts')).toISOString() } : {}) };
+      const own = mode === 'boxes' ? { minCents: cents('min'), maxCents: cents('max'), dailyCapCents: cents('cap') } : { shares: val('shares').split(/[ ,]+/).filter(Boolean).map(Number) };
+      const body = editing ? { ...common, ...own } : { ...common, ...own, mode, symbol: val('symbol'), ...(mode === 'boxes' ? { boxes: Number(val('boxes')) } : { board: val('board') }) };
+      void act(editing ? 'Save pool' : 'Start pool', async () => {
+        const r = await fetch(`${apiBase()}/admin/sponsors${editing ? `/${editing}` : ''}`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${account()?.token ?? ''}` }, body: JSON.stringify(body) });
+        if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error ?? `refused (${r.status})`);
+      });
+    };
+    c.append(f, el('p', 'The sponsor pays the pool to the treasury first. What players win is owed to them in that coin, shown on their profile, and paid with a withdrawal after their identity check: it is never ZP. Boxes only lie in signed-in players\u2019 solo nights (not story, training or rooms); the server draws each box\u2019s prize, never the game. A ladder is paid out by you, once it has ended.', 'ad-note'));
+    grid.append(c);
+
+    // the pools, newest first
+    const pools = card('Pools', true, d.pools.length);
+    if (!d.pools.length) pools.append(el('div', 'No sponsor pools yet. Start one above.', 'ad-none'));
+    const list = el('div', '', 'ad-pools');
+    for (const p of d.pools) {
+      const st = state(p), frac = Math.min(1, p.paidCents / Math.max(1, p.totalCents));
+      const box = el('div', '', `ad-pool ${p.mode} s-${st.replace(/ /g, '-')}`);
+      const top = el('div', '', 'ad-ptop');
+      top.append(el('span', p.mode === 'boxes' ? '\u2756' : '\u2605', 'ad-pi'));
+      const nm = el('div', '', 'ad-pn'); nm.append(el('small', `${p.mode === 'boxes' ? `Boxes \u00b7 ${p.boxes} a district` : `Ladder \u00b7 ${p.board} board \u00b7 ${p.shares.join('/')}%`}`), el('b', p.sponsor), el('span', p.title));
+      top.append(nm, el('span', st, `ad-badge ${st === 'live' ? 'good' : st === 'to pay out' ? 'warn' : ''}`));
+      const bar = el('div', '', 'ad-pbar'); const fill = el('i'); fill.style.width = `${Math.round(frac * 100)}%`; bar.append(fill);
+      const nums = el('div', '', 'ad-pnums');
+      nums.append(el('span', `${money(p.paidCents, p.symbol)} won of ${money(p.totalCents, p.symbol)}`), el('span', `${p.winners} winner${p.winners === 1 ? '' : 's'}`),
+        el('span', p.mode === 'boxes' ? `prizes ${(p.minCents / 100).toFixed(2)}\u2013${money(p.maxCents, p.symbol)}${p.dailyCapCents ? ` \u00b7 cap ${money(p.dailyCapCents, p.symbol)}/day` : ''}` : ''),
+        el('span', `ends ${new Date(p.endsAt).toLocaleString()}`));
+      const acts = el('div', '', 'ad-pacts');
+      if (st === 'live' || st === 'scheduled' || st === 'spent') { const e = el('button', 'Edit', 'ghost'); e.onclick = () => edit(p); acts.append(e); }
+      if (st === 'live' || st === 'scheduled' || st === 'spent') { const b = el('button', 'End now', 'danger'); b.onclick = () => { if (confirm(`End ${p.sponsor}\u2019s pool now?`)) void act('End pool', () => call('POST', `/admin/sponsors/${p.id}/end`)); }; acts.append(b); }
+      if (st === 'to pay out') {
+        const b = el('button', 'Pay out the ladder'); b.onclick = () => { if (confirm(`Pay ${money(p.totalCents, p.symbol)} out to the top ${p.shares.length} of the ${p.board} board?`)) void act('Pay out', async () => { const r = await call<{ paid: unknown[] }>('POST', `/admin/sponsors/${p.id}/settle`); if (typeof r === 'number') throw new Error(`refused (${r})`); }); };
+        acts.append(b);
+      }
+      if (p.url) { const a = document.createElement('a'); a.href = p.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Sponsor\u2019s link'; acts.append(a); }
+      box.append(top, bar, nums, acts);
+      list.append(box);
+    }
+    pools.append(list);
+    grid.append(pools);
+
+    // the latest prizes
+    const wins = card('Latest prizes', true, d.wins.length);
+    if (!d.wins.length) wins.append(el('div', 'Nobody has won anything yet.', 'ad-none'));
+    else {
+      const t = el('table'); t.innerHTML = '<tr><th>Player</th><th>Prize</th><th>From</th><th>How</th><th>When</th></tr>';
+      for (const w of d.wins) {
+        const tr = el('tr'); const who = el('td'); who.append(el('b', w.name ?? 'No name'), document.createTextNode(' '), el('code', `${w.address.slice(0, 6)}\u2026${w.address.slice(-4)}`));
+        tr.append(who, el('td', money(w.cents, w.symbol), 'gold'), el('td', w.sponsor), el('td', w.kind === 'box' ? 'Box found' : 'Ladder place'), el('td', new Date(w.at).toLocaleString()));
+        t.append(tr);
+      }
+      wins.append(wrap(t));
+    }
+    grid.append(wins);
+  }
+
   async function promoCard(): Promise<HTMLElement> {
     interface P { id: string; kind: string; title: string; body: string; cta: { label: string; href: string } | null; startsAt: string; endsAt: string; topupBonus: number; discount: number; scope: string; ended: boolean }
     const c = card('Promotions', true);

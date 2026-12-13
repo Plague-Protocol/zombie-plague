@@ -105,6 +105,38 @@ export interface Promo {
   createdAt: Date;
 }
 
+/** A sponsor's prize pool, in a stablecoin's cents: `boxes` drops prize boxes into solo nights (each one found, once the
+ * night's replay is checked, draws a chunk between minCents and maxCents, at most dailyCapCents a player a day); `ladder`
+ * splits it among the top of a board when it ends (shares: percent for first, second, ...). What is won is owed to the
+ * player, paid out with the withdrawal (and its identity check); it is never ZP. */
+export type SponsorMode = 'boxes' | 'ladder';
+export interface SponsorPool {
+  id: string;
+  sponsor: string;
+  title: string;
+  url: string | null;
+  symbol: 'USDT' | 'USDm' | 'USDC';
+  totalCents: number;
+  mode: SponsorMode;
+  boxes: number;
+  minCents: number;
+  maxCents: number;
+  dailyCapCents: number;
+  board: string;
+  shares: number[];
+  startsAt: Date;
+  endsAt: Date;
+  ended: boolean;
+  settledAt: Date | null;
+  createdAt: Date;
+  /** Won from it so far, and by how many players. */
+  paidCents: number;
+  winners: number;
+}
+export type NewSponsorPool = Omit<SponsorPool, 'id' | 'ended' | 'settledAt' | 'createdAt' | 'paidCents' | 'winners'>;
+export type SponsorPatch = Partial<Pick<SponsorPool, 'sponsor' | 'title' | 'url' | 'totalCents' | 'boxes' | 'minCents' | 'maxCents' | 'dailyCapCents' | 'shares' | 'startsAt' | 'endsAt'>>;
+export interface SponsorWin { id: string; poolId: string; accountId: string; cents: number; kind: 'box' | 'ladder'; ref: string; at: Date; sponsor: string; symbol: string; name: string | null; address: string }
+
 /** Where an account's identity check stands (kyc.ts): `started` (Didit's screens opened), `pending` (sent, being
  * reviewed), `verified`, `retry` (turned down, may send again), `rejected` (turned down for good), `none` (deleted). */
 export type VerifyStatus = 'none' | 'started' | 'pending' | 'verified' | 'retry' | 'rejected';
@@ -124,6 +156,23 @@ export interface Verification {
 export interface Ghost { runId: string; name: string | null; address: string; night: number; score: number; outcome: 'won' | 'lost'; chapter: number; track: string }
 
 export interface Store {
+  /** Sponsor pools, newest first (all, or those live at `liveAt`). */
+  sponsorPools(o: { liveAt?: Date; limit: number }): Promise<SponsorPool[]>;
+  addSponsorPool(p: NewSponsorPool): Promise<SponsorPool>;
+  /** Change a pool (never below what it has paid). Null: no such pool. */
+  updateSponsorPool(id: string, patch: SponsorPatch): Promise<SponsorPool | null>;
+  endSponsorPool(id: string): Promise<boolean>;
+  /** A ladder pool has been paid out (it is not paid twice). False: it already was. */
+  markSponsorSettled(id: string): Promise<boolean>;
+  /** Pay a player up to `want` cents from a pool, at most what is left in it and (with a cap) what they may still win since
+   * `since`; once per `ref`. Returns the cents paid (0: none: the pool is spent, the cap is reached, or the ref was paid). */
+  awardSponsor(w: { poolId: string; accountId: string; want: number; kind: 'box' | 'ladder'; ref: string; capCents?: number; since?: Date }): Promise<number>;
+  /** Prizes won, newest first: from one pool, by one player, or all. */
+  sponsorWins(o: { poolId?: string; accountId?: string; limit: number }): Promise<SponsorWin[]>;
+  /** What a player has won from sponsors, by coin (owed to them until a withdrawal pays it). */
+  sponsorBalance(accountId: string): Promise<Array<{ symbol: string; cents: number }>>;
+  /** Owed to all players, by coin. */
+  sponsorOwed(): Promise<Array<{ symbol: string; cents: number; players: number }>>;
   /** A checked run's ghost (null: no such run, it failed its check, or it is from before ghosts were kept). */
   ghost(runId: string): Promise<Ghost | null>;
   /** An account's identity check, if it has started one. */
@@ -239,6 +288,53 @@ export class MemoryStore implements Store {
   private cities = new Map<string, string[]>();
   private seats: Array<RoundSeat & { at: Date }> = [];
   now = () => new Date();
+
+  private poolRows: Array<Omit<SponsorPool, 'paidCents' | 'winners'>> = [];
+  private winRows: Array<Omit<SponsorWin, 'sponsor' | 'symbol' | 'name' | 'address'>> = [];
+  private poolOut(p: Omit<SponsorPool, 'paidCents' | 'winners'>): SponsorPool {
+    const w = this.winRows.filter((x) => x.poolId === p.id);
+    return { ...p, shares: [...p.shares], paidCents: w.reduce((a, x) => a + x.cents, 0), winners: new Set(w.map((x) => x.accountId)).size };
+  }
+  async sponsorPools(o: { liveAt?: Date; limit: number }) {
+    const t = o.liveAt?.getTime();
+    return this.poolRows.filter((p) => t === undefined || (!p.ended && p.startsAt.getTime() <= t && p.endsAt.getTime() > t))
+      .slice().reverse().slice(0, o.limit).map((p) => this.poolOut(p));
+  }
+  async addSponsorPool(p: NewSponsorPool) { const x = { ...p, shares: [...p.shares], id: newId(), ended: false, settledAt: null, createdAt: this.now() }; this.poolRows.push(x); return this.poolOut(x); }
+  async updateSponsorPool(id: string, patch: SponsorPatch) {
+    const x = this.poolRows.find((p) => p.id === id);
+    if (!x) return null;
+    Object.assign(x, Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)));
+    return this.poolOut(x);
+  }
+  async endSponsorPool(id: string) { const x = this.poolRows.find((p) => p.id === id); if (!x || x.ended) return false; x.ended = true; return true; }
+  async markSponsorSettled(id: string) { const x = this.poolRows.find((p) => p.id === id); if (!x || x.settledAt) return false; x.settledAt = this.now(); return true; }
+  async awardSponsor(w: { poolId: string; accountId: string; want: number; kind: 'box' | 'ladder'; ref: string; capCents?: number; since?: Date }) {
+    const p = this.poolRows.find((x) => x.id === w.poolId);
+    if (!p || this.winRows.some((x) => x.poolId === w.poolId && x.ref === w.ref)) return 0;
+    const paid = this.winRows.filter((x) => x.poolId === w.poolId).reduce((a, x) => a + x.cents, 0);
+    const used = w.capCents === undefined ? 0 : this.winRows.filter((x) => x.poolId === w.poolId && x.accountId === w.accountId && x.at >= (w.since ?? new Date(0))).reduce((a, x) => a + x.cents, 0);
+    const cents = Math.floor(Math.min(w.want, p.totalCents - paid, w.capCents === undefined ? Infinity : w.capCents - used));
+    if (cents <= 0) return 0;
+    this.winRows.push({ id: newId(), poolId: w.poolId, accountId: w.accountId, cents, kind: w.kind, ref: w.ref, at: this.now() });
+    return cents;
+  }
+  async sponsorWins(o: { poolId?: string; accountId?: string; limit: number }) {
+    return this.winRows.filter((x) => (!o.poolId || x.poolId === o.poolId) && (!o.accountId || x.accountId === o.accountId)).slice().reverse().slice(0, o.limit).map((x) => {
+      const p = this.poolRows.find((q) => q.id === x.poolId)!, a = this.accounts.get(x.accountId);
+      return { ...x, sponsor: p.sponsor, symbol: p.symbol, name: a?.name ?? null, address: a?.address ?? '' };
+    });
+  }
+  async sponsorBalance(accountId: string) {
+    const by = new Map<string, number>();
+    for (const x of this.winRows) if (x.accountId === accountId) { const sym = this.poolRows.find((p) => p.id === x.poolId)!.symbol; by.set(sym, (by.get(sym) ?? 0) + x.cents); }
+    return [...by].map(([symbol, cents]) => ({ symbol, cents }));
+  }
+  async sponsorOwed() {
+    const by = new Map<string, { cents: number; players: Set<string> }>();
+    for (const x of this.winRows) { const sym = this.poolRows.find((p) => p.id === x.poolId)!.symbol, b = by.get(sym) ?? { cents: 0, players: new Set() }; b.cents += x.cents; b.players.add(x.accountId); by.set(sym, b); }
+    return [...by].map(([symbol, b]) => ({ symbol, cents: b.cents, players: b.players.size }));
+  }
 
   async upsertAccount(address: string): Promise<Account> {
     const a = address.toLowerCase();
@@ -613,6 +709,37 @@ CREATE TABLE IF NOT EXISTS verification (
   event_at     timestamptz NOT NULL,
   updated_at   timestamptz NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS sponsor_pool (
+  id              text PRIMARY KEY,
+  sponsor         text NOT NULL,
+  title           text NOT NULL,
+  url             text,
+  symbol          text NOT NULL,
+  total_cents     bigint NOT NULL,
+  mode            text NOT NULL,
+  boxes           integer NOT NULL DEFAULT 0,
+  min_cents       integer NOT NULL DEFAULT 0,
+  max_cents       integer NOT NULL DEFAULT 0,
+  daily_cap_cents integer NOT NULL DEFAULT 0,
+  board           text NOT NULL DEFAULT 'week',
+  shares          text NOT NULL DEFAULT '[]',
+  starts_at       timestamptz NOT NULL,
+  ends_at         timestamptz NOT NULL,
+  ended           boolean NOT NULL DEFAULT false,
+  settled_at      timestamptz,
+  created_at      timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS sponsor_win (
+  id         text PRIMARY KEY,
+  pool_id    text NOT NULL REFERENCES sponsor_pool(id),
+  account_id text NOT NULL REFERENCES account(id),
+  cents      bigint NOT NULL,
+  kind       text NOT NULL,
+  ref        text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (pool_id, ref)
+);
+CREATE INDEX IF NOT EXISTS sponsor_win_account_idx ON sponsor_win (account_id);
 CREATE TABLE IF NOT EXISTS fund_cursor (
   stack text PRIMARY KEY,
   block bigint NOT NULL
@@ -842,6 +969,64 @@ export class PgStore implements Store {
     const l = await c.query('INSERT INTO ledger (account_id, delta, reason, ref, cash_after) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (account_id, reason, ref) DO NOTHING', [accountId, delta, reason, ref, cash]);
     if (!l.rowCount) return null; // a repeat: undo
     return { ok: true, cash };
+  }
+  private sponsorRow(x: Record<string, unknown>): SponsorPool {
+    return {
+      id: x.id as string, sponsor: x.sponsor as string, title: x.title as string, url: (x.url as string | null) ?? null, symbol: x.symbol as SponsorPool['symbol'],
+      totalCents: Number(x.total_cents), mode: x.mode as SponsorMode, boxes: Number(x.boxes), minCents: Number(x.min_cents), maxCents: Number(x.max_cents),
+      dailyCapCents: Number(x.daily_cap_cents), board: x.board as string, shares: JSON.parse(x.shares as string) as number[], startsAt: x.starts_at as Date, endsAt: x.ends_at as Date,
+      ended: x.ended as boolean, settledAt: (x.settled_at as Date | null) ?? null, createdAt: x.created_at as Date, paidCents: Number(x.paid ?? 0), winners: Number(x.winners ?? 0),
+    };
+  }
+  private static POOL_SELECT = `SELECT p.*, COALESCE(w.paid, 0) AS paid, COALESCE(w.winners, 0) AS winners FROM sponsor_pool p
+    LEFT JOIN (SELECT pool_id, SUM(cents) AS paid, COUNT(DISTINCT account_id) AS winners FROM sponsor_win GROUP BY pool_id) w ON w.pool_id = p.id`;
+  async sponsorPools(o: { liveAt?: Date; limit: number }) {
+    const r = o.liveAt
+      ? await this.pool.query(`${PgStore.POOL_SELECT} WHERE NOT p.ended AND p.starts_at <= $1 AND p.ends_at > $1 ORDER BY p.created_at DESC LIMIT $2`, [o.liveAt, o.limit])
+      : await this.pool.query(`${PgStore.POOL_SELECT} ORDER BY p.created_at DESC LIMIT $1`, [o.limit]);
+    return r.rows.map((x) => this.sponsorRow(x));
+  }
+  private async poolById(id: string) { const r = await this.pool.query(`${PgStore.POOL_SELECT} WHERE p.id = $1`, [id]); return r.rows[0] ? this.sponsorRow(r.rows[0]) : null; }
+  async addSponsorPool(p: NewSponsorPool) {
+    const id = newId();
+    await this.pool.query('INSERT INTO sponsor_pool (id, sponsor, title, url, symbol, total_cents, mode, boxes, min_cents, max_cents, daily_cap_cents, board, shares, starts_at, ends_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)',
+      [id, p.sponsor, p.title, p.url, p.symbol, p.totalCents, p.mode, p.boxes, p.minCents, p.maxCents, p.dailyCapCents, p.board, JSON.stringify(p.shares), p.startsAt, p.endsAt]);
+    return (await this.poolById(id))!;
+  }
+  async updateSponsorPool(id: string, patch: SponsorPatch) {
+    const col: Record<string, string> = { sponsor: 'sponsor', title: 'title', url: 'url', totalCents: 'total_cents', boxes: 'boxes', minCents: 'min_cents', maxCents: 'max_cents', dailyCapCents: 'daily_cap_cents', shares: 'shares', startsAt: 'starts_at', endsAt: 'ends_at' };
+    const sets: string[] = [], vals: unknown[] = [id];
+    for (const [k, v] of Object.entries(patch)) { if (v === undefined || !col[k]) continue; vals.push(k === 'shares' ? JSON.stringify(v) : v); sets.push(`${col[k]} = $${vals.length}`); }
+    if (sets.length) await this.pool.query(`UPDATE sponsor_pool SET ${sets.join(', ')} WHERE id = $1`, vals);
+    return this.poolById(id);
+  }
+  async endSponsorPool(id: string) { return ((await this.pool.query('UPDATE sponsor_pool SET ended = true WHERE id = $1 AND NOT ended', [id])).rowCount ?? 0) > 0; }
+  async markSponsorSettled(id: string) { return ((await this.pool.query('UPDATE sponsor_pool SET settled_at = now() WHERE id = $1 AND settled_at IS NULL', [id])).rowCount ?? 0) > 0; }
+  async awardSponsor(w: { poolId: string; accountId: string; want: number; kind: 'box' | 'ladder'; ref: string; capCents?: number; since?: Date }) {
+    return this.tx(async (c) => {
+      const p = await c.query('SELECT total_cents FROM sponsor_pool WHERE id = $1 FOR UPDATE', [w.poolId]); // one award at a time per pool: never past its total
+      if (!p.rows[0]) return null;
+      if ((await c.query('SELECT 1 FROM sponsor_win WHERE pool_id = $1 AND ref = $2', [w.poolId, w.ref])).rows.length) return null;
+      const paid = Number((await c.query('SELECT COALESCE(SUM(cents), 0) AS s FROM sponsor_win WHERE pool_id = $1', [w.poolId])).rows[0].s);
+      const used = w.capCents === undefined ? 0 : Number((await c.query('SELECT COALESCE(SUM(cents), 0) AS s FROM sponsor_win WHERE pool_id = $1 AND account_id = $2 AND created_at >= $3', [w.poolId, w.accountId, w.since ?? new Date(0)])).rows[0].s);
+      const cents = Math.floor(Math.min(w.want, Number(p.rows[0].total_cents) - paid, w.capCents === undefined ? Infinity : w.capCents - used));
+      if (cents <= 0) return null;
+      await c.query('INSERT INTO sponsor_win (id, pool_id, account_id, cents, kind, ref) VALUES ($1,$2,$3,$4,$5,$6)', [newId(), w.poolId, w.accountId, cents, w.kind, w.ref]);
+      return cents;
+    }, 0);
+  }
+  async sponsorWins(o: { poolId?: string; accountId?: string; limit: number }) {
+    const r = await this.pool.query(`SELECT w.*, p.sponsor, p.symbol, a.name, a.address FROM sponsor_win w JOIN sponsor_pool p ON p.id = w.pool_id JOIN account a ON a.id = w.account_id
+      WHERE ($1::text IS NULL OR w.pool_id = $1) AND ($2::text IS NULL OR w.account_id = $2) ORDER BY w.created_at DESC LIMIT $3`, [o.poolId ?? null, o.accountId ?? null, o.limit]);
+    return r.rows.map((x) => ({ id: x.id, poolId: x.pool_id, accountId: x.account_id, cents: Number(x.cents), kind: x.kind, ref: x.ref, at: x.created_at, sponsor: x.sponsor, symbol: x.symbol, name: x.name, address: x.address }));
+  }
+  async sponsorBalance(accountId: string) {
+    const r = await this.pool.query('SELECT p.symbol, SUM(w.cents) AS cents FROM sponsor_win w JOIN sponsor_pool p ON p.id = w.pool_id WHERE w.account_id = $1 GROUP BY p.symbol', [accountId]);
+    return r.rows.map((x) => ({ symbol: x.symbol as string, cents: Number(x.cents) }));
+  }
+  async sponsorOwed() {
+    const r = await this.pool.query('SELECT p.symbol, SUM(w.cents) AS cents, COUNT(DISTINCT w.account_id) AS players FROM sponsor_win w JOIN sponsor_pool p ON p.id = w.pool_id GROUP BY p.symbol');
+    return r.rows.map((x) => ({ symbol: x.symbol as string, cents: Number(x.cents), players: Number(x.players) }));
   }
   private async tx<T, F>(f: (c: pg.PoolClient) => Promise<T | null>, fallback: F): Promise<T | F> {
     const c = await this.pool.connect();

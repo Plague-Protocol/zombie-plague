@@ -1625,3 +1625,32 @@ kbd { min-width: 1.6em; padding: 3px 8px; border-radius: 6px; border-bottom-widt
 @media (prefers-reduced-motion: reduce) { .bench2 .wbl::after { animation: none; } }
 .wtotal2.full .wcells u.on { background: #f2b630; border-color: #f2b630; box-shadow: 0 0 8px #f2b630; } .wtotal2.full em { color: #f2b630; }
 .bench2 .wstat { grid-template-columns: 56px 1fr auto; } .bench2 .wstat em { white-space: nowrap; min-width: 84px; text-align: right; }
+
+/* sponsors: a live pool on the play page, prizes on the profile */
+[data-k=sponsored]:empty { display: none; }
+[data-k=sponsored] { display: grid; gap: 10px; margin: 0 0 16px; }
+.spon { position: relative; display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 14px 18px; overflow: hidden;
+  background: linear-gradient(100deg, rgba(255,210,90,.16), rgba(255,210,90,.04) 60%, rgba(60,200,120,.08)); border: 1px solid rgba(255,210,90,.45);
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+.spon::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,230,150,.18) 50%, transparent 70%); background-size: 250% 100%; animation: featsweep 5s linear infinite; pointer-events: none; }
+.spon .sico, .pprize .sico { display: grid; place-items: center; width: 44px; height: 44px; font-size: 22px; color: #1a1205; background: linear-gradient(160deg, #ffe08a, #d9a326);
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+.spon.ladder .sico { background: linear-gradient(160deg, #a8f0c0, #2fa866); }
+.spon .sbody { display: grid; gap: 3px; min-width: 0; }
+.spon .sbody small { text-transform: uppercase; letter-spacing: .12em; font-size: 11px; color: #ffd25a; }
+.spon .sbody small a { color: inherit; }
+.spon .sbody b { font-size: 17px; }
+.spon .sbody > span { font-size: 13px; opacity: .8; }
+.spon .sleft { display: grid; justify-items: end; gap: 3px; text-align: right; }
+.spon .sleft b { font-size: 20px; color: #ffd25a; font-variant-numeric: tabular-nums; }
+.spon .sleft small, .spon .sleft em { font-size: 11px; opacity: .7; font-style: normal; }
+.spon .sleft i { display: block; width: 120px; height: 6px; background: rgba(255,255,255,.1); }
+.spon .sleft u { display: block; height: 100%; background: linear-gradient(90deg, #d9a326, #ffe08a); }
+@media (max-width: 640px) { .spon { grid-template-columns: auto 1fr; } .spon .sleft { grid-column: 1 / -1; justify-items: start; text-align: left; } .spon .sleft i { width: 100%; } }
+.pprize { display: grid; grid-template-columns: auto auto 1fr; gap: 6px 12px; align-items: center; margin: 10px 0 22px; padding: 12px 16px;
+  background: rgba(255,210,90,.08); border: 1px solid rgba(255,210,90,.35); clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+.pprize[hidden] { display: none; }
+.pprize .sico { width: 34px; height: 34px; font-size: 17px; }
+.pprize .k { text-transform: uppercase; letter-spacing: .12em; font-size: 12px; color: #ffd25a; }
+.pprize .v b { font-size: 20px; color: #ffd25a; }
+.pprize small { grid-column: 1 / -1; font-size: 12px; opacity: .7; }

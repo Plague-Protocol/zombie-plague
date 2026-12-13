@@ -1,5 +1,6 @@
 import { displayName } from '../../core/names.ts';
 import { cities, SLOT_MAX } from '../../core/content.ts';
+import { liveSponsor } from './sponsors.ts';
 import cors from '@fastify/cors';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -93,7 +94,15 @@ export async function buildApp(d: Deps): Promise<FastifyInstance> {
     return live.map((p) => ({ id: p.id, kind: p.kind, title: p.title, body: p.body, cta: p.cta, endsAt: p.endsAt.toISOString(), topupBonus: p.topupBonus, discount: p.discount, scope: p.scope }));
   });
 
-  app.get('/night/today', async () => ({ night: nightOf(now()), content: d.content.latest }));
+  app.get('/night/today', async () => ({ night: nightOf(now()), content: d.content.latest, sponsor: await liveSponsor(d.store, now()) }));
+
+  // Sponsors' pools, for anyone: who is giving what, how much has been won and how much is left (live ones and the last few).
+  app.get('/sponsors', async () => {
+    const t = now().getTime();
+    const pools = (await d.store.sponsorPools({ limit: 30 })).filter((p) => p.startsAt.getTime() <= t && (p.endsAt.getTime() > t - 7 * 864e5));
+    return pools.map((p) => ({ id: p.id, sponsor: p.sponsor, title: p.title, url: p.url, symbol: p.symbol, mode: p.mode, board: p.mode === 'ladder' ? p.board : null, shares: p.mode === 'ladder' ? p.shares : null,
+      totalCents: p.totalCents, paidCents: p.paidCents, winners: p.winners, endsAt: p.endsAt.toISOString(), live: !p.ended && p.endsAt.getTime() > t }));
+  });
 
   app.post('/auth/nonce', async (req, reply) => {
     const body = z.object({ address }).safeParse(req.body);
@@ -140,7 +149,7 @@ export async function buildApp(d: Deps): Promise<FastifyInstance> {
     if (!acc) return reply.code(401).send({ error: 'sign in' });
     const stats = await d.store.runStats(acc.id);
     return { account: { id: acc.id, address: acc.address, name: acc.name, createdAt: acc.createdAt }, okRuns: stats.okRuns, runs: await d.store.recentRuns(acc.id, 10),
-      verification: publicView(await d.store.verification(acc.id)).status };
+      verification: publicView(await d.store.verification(acc.id)).status, prizes: await d.store.sponsorBalance(acc.id) };
   });
 
   app.post('/me', async (req, reply) => {

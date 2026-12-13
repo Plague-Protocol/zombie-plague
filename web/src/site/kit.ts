@@ -100,6 +100,8 @@ export interface Me {
   account: { id: string; address: string; name: string | null; createdAt: string };
   okRuns: number;
   runs: Array<{ night: number; chapter: number; outcome: string; lossReason: string | null; secondsLeft: number; kills: number; replayOk: boolean; score: number; createdAt: string }>;
+  /** What sponsors' prizes have won, by coin (owed until a withdrawal pays it). */
+  prizes?: Array<{ symbol: string; cents: number }>;
 }
 
 /** Set the name others see; the copy kept on this device follows. */

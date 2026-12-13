@@ -223,6 +223,9 @@ export const CHAPTER_WAVES = [1, 1.25, 1.5, 1.65, 1.8, 1.95] as const;
 export const THREAT_RUNNERS = 0.04; // more of the resting crowd are runners
 export const THREAT_WAVES = 0.12; // waves that much bigger
 export const THREAT_GUARD = 0.08; // a step guarded that much more often
+/** A sponsor's prize boxes: at most this many a chapter (the pool sets how many), and at least this far from the start. */
+export const SPONSOR_BOXES_MAX = 3;
+export const SPONSOR_FROM_START = 40;
 export const GUARD_MOST = 0.9; // however deep and however high the threat, some steps are left unguarded
 
 // ---- protective gear: takes a share of every hit and wears down doing it (from zombies now, and

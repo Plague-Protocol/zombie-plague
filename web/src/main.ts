@@ -101,12 +101,15 @@ function rememberSelf(s: GameState | null): void {
 // The night is written down as it is played (every step's input, and everything done between steps),
 // so it can be re-run and checked. It goes out with the run's result.
 let rec!: Recorder;
+/** A sponsor's pool live tonight (its prize boxes lie in the districts of a signed-in player's solo nights). */
+let liveSponsor: import('./net/account').LiveSponsor | null = null;
+const boxesTonight = (): number => (liveSponsor && localStorage.getItem('zp.account') ? liveSponsor.boxes : 0);
 let roomDriver: Driver | null = null;
 /** Make a chapter's state (with your last self, if it is waiting there) and start its page of the log. */
 function fresh(make: (husk: Husk | null) => GameState, chapter: number, loadout?: Loadout): GameState {
   const husk = lastSelf(chapter);
   const g = make(husk);
-  if (chapter === 0) rec = new Recorder(g.night, content().version, loadout, __RULES__, g.city);
+  if (chapter === 0) rec = new Recorder(g.night, content().version, loadout, __RULES__, g.city, g.sponsor);
   rec.begin(chapter, husk);
   return g;
 }
@@ -171,7 +174,7 @@ const hud = new Hud({
     nightCity = city;
     const n = city === FIRST_CITY ? nightSeed() : newSeed(), l = loadoutFor(n); // only Port Halden has a night for everyone
     wear(l);
-    begin(fresh((husk) => createGame(n, undefined, { husk, loadout: l, city }), 0, l), false);
+    begin(fresh((husk) => createGame(n, undefined, { husk, loadout: l, city, sponsor: boxesTonight() }), 0, l), false);
   },
 });
 /** Change what the Throw button throws, to the next kind you carry (the small button by it, or T). */
@@ -302,7 +305,7 @@ export function playSolo(practice = false, intro = true, asked?: string): void {
   // tonight's city (once the server has said which it is) with the ranked loadout; a practice night with the open one
   const seed = practice || tonight === null ? newSeed() : tonight, l = loadoutFor(seed);
   wear(l);
-  begin(fresh((husk) => createGame(seed, undefined, { husk, loadout: l, city }), 0, l), intro && !params.has('skipintro'));
+  begin(fresh((husk) => createGame(seed, undefined, { husk, loadout: l, city, sponsor: boxesTonight() }), 0, l), intro && !params.has('skipintro'));
 }
 /** Story mode: a practice city, gentler (more time, fewer runners, softer bites), never ranked. The first night on a
  * device is still the guided one. */
@@ -354,7 +357,7 @@ export function playTraining(skipped: () => void = () => playSolo(true, false)):
   begin(fresh((husk) => createGame(seed, undefined, { husk, loadout: l, training: true }), 0, l), !params.has('skipintro'));
   coach = new Coach(state, view, { toast: (t, ms, kind) => hud.toast(t, ms, kind), skip: () => { coach = null; skipped(); } });
 }
-void import('./net/account').then((m) => m.tonight(content().version)).then((r) => { serverUp = r !== null; if (!params.has('seed')) tonight = r?.night ?? null; });
+void import('./net/account').then((m) => m.tonight(content().version)).then((r) => { serverUp = r !== null; if (!params.has('seed')) tonight = r?.night ?? null; liveSponsor = r?.sponsor ?? null; });
 if (debug) Object.defineProperty(window, '__outbreak', { get: () => ({ state, mode, view, sound, log: rec.log() }) }); // test hook
 
 /** Start a chapter (or a night). The full intro plays once; retries and new chapters go straight
@@ -498,7 +501,7 @@ function finish(): void {
   };
   void noopProgress.saveRun(anonymousSession, result);
   // (the guided night and story nights are not sent: one's clock was held, the other's rules are gentler)
-  if (!trainingNight && !state.story && localStorage.getItem('zp.account')) void import('./net/account').then(async (m) => { const up = await m.uploadRun(result); if (up?.id) { lastRunId = up.id; hud.challenge(true); } if (up?.score !== undefined) { hud.toast(`Score ${up.score.toLocaleString()}${up.bank ? ` · +${up.bank.earned + up.bank.ration} ZP${up.bank.fees ? `, ${up.bank.fees} ZP loan fee` : ''}` : ''}`, 4000, 'good'); if (race) { const r = race; setTimeout(() => hud.toast(up.score! > r.score ? `You beat ${r.name}'s ${r.score.toLocaleString()}!` : up.score === r.score ? `Level with ${r.name}: ${r.score.toLocaleString()} each.` : `${r.name} is still ahead: ${r.score.toLocaleString()}. Try again?`, 4500, up.score! > r.score ? 'good' : 'warn'), 4200); } } else if (up && !up.replayOk && up.reason) hud.toast(`Not counted: ${up.reason}`, 4500, 'warn'); for (let c = 0; c < 3; c++) serverSelves.set(c, await m.lastSelfFromServer(c)); });
+  if (!trainingNight && !state.story && localStorage.getItem('zp.account')) void import('./net/account').then(async (m) => { const up = await m.uploadRun(result); if (up?.id) { lastRunId = up.id; hud.challenge(true); } if (up?.score !== undefined) { hud.toast(`Score ${up.score.toLocaleString()}${up.bank ? ` · +${up.bank.earned + up.bank.ration} ZP${up.bank.fees ? `, ${up.bank.fees} ZP loan fee` : ''}` : ''}`, 4000, 'good'); if (up.prizes?.length) { const total = up.prizes.reduce((a, p) => a + p.cents, 0), p0 = up.prizes[0]!; setTimeout(() => hud.toast(`Prize${up.prizes!.length > 1 ? `s from ${up.prizes!.length} boxes` : ''}: ${(total / 100).toFixed(2)} ${p0.symbol} from ${p0.sponsor}! See it on your profile.`, 6000, 'good'), 4200); } if (race) { const r = race; setTimeout(() => hud.toast(up.score! > r.score ? `You beat ${r.name}'s ${r.score.toLocaleString()}!` : up.score === r.score ? `Level with ${r.name}: ${r.score.toLocaleString()} each.` : `${r.name} is still ahead: ${r.score.toLocaleString()}. Try again?`, 4500, up.score! > r.score ? 'good' : 'warn'), 4200); } } else if (up && !up.replayOk && up.reason) hud.toast(`Not counted: ${up.reason}`, 4500, 'warn'); for (let c = 0; c < 3; c++) serverSelves.set(c, await m.lastSelfFromServer(c)); });
   hud.challenge(false); // until the server has it
   // gone down on foot: the film of what gets up, then the ending over that face
   if (GameView.turns(state)) hud.playFilm(() => hud.showEnd(state), () => sound?.turned());
@@ -590,6 +593,7 @@ function narrate(events: readonly GameEvent[]): void {
           : e.kind === 'bottles' ? `+${e.amount} bottles: throw one (G) to draw them away`
             : e.kind === 'jerrycan' ? 'Jerrycan: fill up a car (stand by it, REFUEL)'
               : e.kind === 'antiviral' ? (e.amount > 0 ? `Antiviral dose: the infection held back ${e.amount} s` : 'Antiviral dose: nothing to hold back yet')
+              : e.kind === 'sponsor' ? `A prize box${liveSponsor ? ` from ${liveSponsor.name}` : ''}! What it holds is yours once the night is checked`
               : e.kind === 'vest' || e.kind === 'helmet' ? `${GEAR[e.kind].name}: takes part of every hit`
                 : state.arsenal.weapon === e.kind ? `${WEAPON_NAMES[e.kind]}: in your hand` : `${WEAPON_NAMES[e.kind]} added to your arsenal. SWAP to use it.`);
         break;

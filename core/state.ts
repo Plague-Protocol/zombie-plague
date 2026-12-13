@@ -15,7 +15,7 @@ import {
   ALARM_RADIUS, ALARM_SECONDS, ALARM_SHOT_RADIUS, BOTTLE_FLIGHT, BOTTLE_RANGE, BOTTLES_PRICE, CLEAR_COUNT, FUEL_SECONDS,
   JERRYCAN_FUEL, JERRYCAN_PRICE, LURE_RADIUS, LURE_SECONDS, PUMP_RATE, REFUEL_SECONDS, SEARCH_SECONDS, START_BOTTLES,
   SURVIVOR_FUNDS, TALK_SECONDS,
-  CHAPTER_BONUS, CHAPTER_HEAL, CHAPTER_RUNNERS, CHAPTER_WAVES, GEAR, GUARD_MOST, THREAT_GUARD, THREAT_RUNNERS, THREAT_WAVES,
+  CHAPTER_BONUS, CHAPTER_HEAL, CHAPTER_RUNNERS, CHAPTER_WAVES, GEAR, GUARD_MOST, SPONSOR_BOXES_MAX, SPONSOR_FROM_START, THREAT_GUARD, THREAT_RUNNERS, THREAT_WAVES,
   ESCORT_NEAR, ESCORT_SPEED, FLARE_RADIUS, FLARE_SECONDS,
   ANTIVIRAL_KEEP, ANTIVIRAL_PRICE, ANTIVIRAL_SECONDS, BITE_COST, BITTEN_CHANCE, BITTEN_COUGH, BITTEN_TURNS, BODIES, BURST, BURST_ALERT, CHECK_RADIUS,
   CHECK_SECONDS, COUGH_EVERY, COUGH_FROM, COUGH_NOISE, DORMANT, DORMANT_HEAR, DORMANT_WAKE, DREAD_SECONDS, FALLEN, FALLEN_QUIET,
@@ -29,7 +29,7 @@ import {
 } from './config';
 import { nearbyObstacles } from './collision';
 import { lineClear, resolve } from './collision';
-import { generateLevel, type Level } from './level';
+import { generateLevel, pavement, type Level } from './level';
 import { cellOf, distanceField, onStreets, STREET, UNREACHABLE } from './map';
 import { createRng, fork, next, pick, range, shuffle, type Rng } from './rng';
 import type {
@@ -136,6 +136,8 @@ export interface GameState extends Forwarded {
   story?: boolean;
   /** The city the night is in (absent: the first, Port Halden, as every night was before there were more). */
   city?: string;
+  /** Sponsor boxes a chapter, on a night with a sponsor's pool live (carried to the next chapter). */
+  sponsor?: number;
   /** How hard this chapter is, 0 to 2: which of each per-chapter tuning list it takes (Port Halden: the chapter). */
   depth: number;
   /** How much harder than Port Halden the city is (absent: 0): more runners, bigger waves, more guards. */
@@ -224,12 +226,31 @@ const dist = (a: Vec2, b: Vec2) => dhypot(a.x - b.x, a.y - b.y);
 const wrap = (a: number) => datan2(dsin(a), dcos(a));
 const approach = (v: number, target: number, step: number) => (v < target ? Math.min(target, v + step) : Math.max(target, v - step));
 
+/** A sponsor's prize boxes for a chapter: on the pavement, well away from the start and from what else lies about, from a
+ * stream of their own (so with none, the night is exactly as it always was). Their ids follow the district's own pickups. */
+function sponsorBoxes(seed: number, level: Level, n: number): Pickup[] {
+  if (!n) return [];
+  const rng = fork(seed, 'sponsor'), out: Pickup[] = [];
+  const taken = level.pickups.map((p) => p.pos);
+  let id = level.pickups.reduce((m, p) => Math.max(m, p.id), 0);
+  for (const p of shuffle(rng, level.map.points)) {
+    if (out.length >= n) break;
+    if (dist(p, level.spawn) < SPONSOR_FROM_START || dist(p, level.safehouse) < 12 || taken.some((t) => dist(p, t) < 12)) continue;
+    const pos = pavement(level.map, p, next(rng) < 0.5 ? 1 : -1) ?? pavement(level.map, p, 1);
+    if (!pos) continue;
+    taken.push(pos);
+    out.push({ id: ++id, kind: 'sponsor', pos, taken: false });
+  }
+  return out;
+}
+
 export function createGame(
   seed: number,
   lvl?: Level,
-  opts: { night?: number; chapter?: number; carry?: Carry; husk?: Husk | null; spawns?: Vec2[]; loadout?: Loadout; loadouts?: ReadonlyArray<Loadout | undefined>; training?: boolean; story?: boolean; city?: string } = {},
+  opts: { night?: number; chapter?: number; carry?: Carry; husk?: Husk | null; spawns?: Vec2[]; loadout?: Loadout; loadouts?: ReadonlyArray<Loadout | undefined>; training?: boolean; story?: boolean; city?: string; /** sponsor boxes a chapter (a sponsor's pool is live; solo nights only) */ sponsor?: number } = {},
 ): GameState {
   const city = opts.city && opts.city !== FIRST_CITY ? opts.city : undefined;
+  const sponsor = !opts.story && !opts.training && !(opts.spawns && opts.spawns.length > 1) ? Math.max(0, Math.min(SPONSOR_BOXES_MAX, Math.floor(opts.sponsor ?? 0))) : 0;
   const level = lvl ?? generateLevel(seed, { night: opts.night ?? seed, chapter: opts.chapter ?? 0, city });
   // what each seat starts with: the carry given (a later chapter), or the standard kit plus that seat's loadout
   const carryFor = (seat: number): Carry => opts.carry ?? withLoadout({
@@ -260,6 +281,7 @@ export function createGame(
     ...(opts.training && spawns.length === 1 ? { training: true } : {}),
     ...(story ? { story: true } : {}),
     ...(city ? { city } : {}),
+    ...(sponsor ? { sponsor } : {}),
     depth: chapterDepth(opts.chapter ?? 0, city),
     ...(cityThreat(city) ? { threat: cityThreat(city) } : {}),
     phase: 'playing' as const,
@@ -276,7 +298,7 @@ export function createGame(
     placements: null,
     guarded: [],
     corpses: [],
-    pickups: level.pickups.map((p) => ({ ...p, pos: { ...p.pos } })),
+    pickups: [...level.pickups.map((p) => ({ ...p, pos: { ...p.pos } })), ...sponsorBoxes(seed, level, sponsor)],
     drops: [],
     stores: level.stores.map((st) => ({ ...st, pos: { ...st.pos } })),
     houses: level.houses.map((h) => ({ ...h, pos: { ...h.pos } })),
@@ -345,7 +367,7 @@ export function nextChapter(s: GameState, husk: Husk | null = null): GameState {
     funds: s.funds + chapterBonus(s),
     kills: s.kills,
   };
-  return createGame(chapterSeed(s.night, chapter), undefined, { night: s.night, chapter, carry, husk, city: s.city, ...(s.story ? { story: true } : {}) });
+  return createGame(chapterSeed(s.night, chapter), undefined, { night: s.night, chapter, carry, husk, city: s.city, ...(s.story ? { story: true } : {}), ...(s.sponsor ? { sponsor: s.sponsor } : {}) });
 }
 
 /** Funds for the seconds left on the clock when you got out. */
@@ -355,7 +377,7 @@ export function chapterBonus(s: GameState): number {
 
 /** Start this chapter again, with what you came into it with. */
 export function restartChapter(s: GameState, husk: Husk | null = null): GameState {
-  return createGame(s.seed, undefined, { night: s.night, chapter: s.chapter, carry: s.carry, husk, city: s.city, ...(s.story ? { story: true } : {}) });
+  return createGame(s.seed, undefined, { night: s.night, chapter: s.chapter, carry: s.carry, husk, city: s.city, ...(s.story ? { story: true } : {}), ...(s.sponsor ? { sponsor: s.sponsor } : {}) });
 }
 
 /** Where to go for a step right now: the nearest piece still to find, else the step itself. */
@@ -1892,6 +1914,8 @@ function takePickups(s: GameState): void {
       s.events.push({ type: 'pickup', kind: 'jerrycan', amount: 1 });
     } else if (pk.kind === 'antiviral') {
       s.events.push({ type: 'pickup', kind: 'antiviral', amount: Math.round(takeAntiviral(s)) });
+    } else if (pk.kind === 'sponsor') {
+      s.events.push({ type: 'pickup', kind: 'sponsor', amount: 1 }); // what it held: the server says, once it has replayed the night
     } else if (pk.kind === 'vest' || pk.kind === 'helmet') {
       wearGear(s, pk.kind);
       s.events.push({ type: 'pickup', kind: pk.kind, amount: GEAR[pk.kind].durability });
