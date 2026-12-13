@@ -1748,3 +1748,31 @@ kbd { min-width: 1.6em; padding: 3px 8px; border-radius: 6px; border-bottom-widt
   .pbank2 { grid-template-columns: auto 1fr auto; } .pbank2 .pbc { grid-column: 1 / -1; order: 3; } .pbank2 .pbv b { font-size: 24px; }
   .pgate { flex-direction: column; gap: 12px; padding: 20px; }
 }
+
+/* survivors: headings for your ranked pick and the roster; on a phone, compact roster cards with their traits behind a toggle */
+.svk { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 22px 0 10px; }
+.svk .kh { font: 17px 'VT323', monospace; letter-spacing: .26em; text-transform: uppercase; color: #84cc16; }
+.svk .kh::before { content: ''; display: inline-block; width: 22px; height: 2px; margin-right: 10px; vertical-align: middle; background: #cc1414; box-shadow: 0 0 8px #cc1414; }
+.svk .kh b { margin-left: 8px; font-weight: 400; color: #f2b630; letter-spacing: .14em; }
+.svk small { font-size: 12px; color: #6f7d68; display: none; }
+.svtog { display: none; }
+.roster2 .sv2 .svdet { display: contents; }
+@media (max-width: 560px) {
+  .svk small { display: inline; }
+  .svhero { box-shadow: 0 0 0 1px #f2b630, 0 0 28px -8px rgba(242,182,48,.6); }
+  .svhero .ribbon { font-size: 13px; }
+  .roster2 { gap: 8px; }
+  .roster2 .card.shop.sv2 { grid-template-columns: 84px 1fr; padding: 10px 12px; row-gap: 2px; }
+  .roster2 .card.shop.sv2 .case { height: 92px; grid-row: 1 / span 4; }
+  .roster2 .card.shop.sv2 .case img { max-height: 86px; }
+  .roster2 .card.shop.sv2 .case .lbl { display: none; }
+  .roster2 .card.shop.sv2 h3 { font-size: 20px; }
+  .roster2 .sv2 .svdet { display: none; }
+  .roster2 .sv2.open .svdet { display: block; grid-column: 1 / -1; margin-top: 8px; }
+  .svtog { grid-column: 2; justify-self: start; display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 3px 10px; cursor: pointer; font: 14px/1 'VT323', monospace; letter-spacing: .14em; text-transform: uppercase;
+    color: #a0bb94; background: rgba(255,255,255,.04); border: 1px solid #2a3b24; clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+  .svtog span { transition: transform .2s; } .sv2.open .svtog span { transform: rotate(180deg); }
+  .roster2 .sv2 .buy { padding-top: 8px; }
+  .kmode2 button { display: grid; grid-template-columns: auto 1fr; row-gap: 2px; align-items: center; min-width: 0; }
+  .kmode2 .hex { grid-row: span 2; } .kmode2 b { font-size: 19px; letter-spacing: .1em; } .kmode2 em { grid-column: 2; font-size: 14px; }
+}

@@ -257,7 +257,8 @@ export function mountArmoury(root: HTMLElement): void {
         <div class="svhbuy">${buyBtn(star, slv)}<a class="btn ghost sm" href="#loadout" data-a="tab:loadout">Change survivor</a>${open !== ranked ? `<small class="muted">Campaign: ${SURVIVORS[open].name}</small>` : ''}</div>
       </div>`;
     return `<p class="sub svintro">Who you play. Everyone has the same eight points, spread their own way, and one perk that grows their best trait over ${MAX_GRIT} levels. A level brought into a ranked night costs a loadout point.</p>
-      ${bar}${hero}
+      ${bar}<div class="svk"><span class="kh">Playing ranked as</span></div>${hero}
+      <div class="svk"><span class="kh">All survivors <b>${mineN} of ${ids.length} yours</b></span><small>Tap one for its traits</small></div>
       <div class="grid shopgrid roster2">${ids.map((id) => {
         const lv = svLevel(v!.owned, id), next = lv + 1, r = tierOf(id);
         const ribbon = id === ranked ? '<span class="ribbon y">Ranked</span>' : id === open ? '<span class="ribbon y">Campaign</span>' : lv ? '<span class="ribbon">Yours</span>' : '';
@@ -265,9 +266,10 @@ export function mountArmoury(root: HTMLElement): void {
           <div class="case big svcase"><span class="lbl">${esc(ROSTER[id].role)}</span><img src="/survivors/${id}.webp" alt="" loading="lazy" width="150" height="180" /><i class="cn"></i>${lv ? '' : '<span class="svlock" aria-hidden="true">&#128274;</span>'}</div>
           <div class="svname"><h3>${SURVIVORS[id].name}</h3>${lv ? lvPips(lv) : ''}</div>
           ${best(id)}
-          <p class="svperk"><b>${esc(ROSTER[id].perk)}</b> ${lv ? perkAt(id, lv - 1) : perkAt(id, 0)}${next <= MAX_GRIT + 1 && lv ? ` <span class="nx">&rarr; ${perkAt(id, lv)}</span>` : ''}</p>
+          <button type="button" class="svtog" data-a="svd:${id}" aria-expanded="false">Traits &amp; perk <span>&#9662;</span></button>
+          <div class="svdet"><p class="svperk"><b>${esc(ROSTER[id].perk)}</b> ${lv ? perkAt(id, lv - 1) : perkAt(id, 0)}${next <= MAX_GRIT + 1 && lv ? ` <span class="nx">&rarr; ${perkAt(id, lv)}</span>` : ''}</p>
           ${bars(id, lv)}
-          <p class="svblurb">${esc(ROSTER[id].blurb)}</p>
+          <p class="svblurb">${esc(ROSTER[id].blurb)}</p></div>
           <div class="buy">${buyBtn(id, lv)}</div></div>`;
       }).join('')}</div>`;
   }
@@ -447,7 +449,8 @@ export function mountArmoury(root: HTMLElement): void {
       else { const key = arg as UpId, n = Number(arg2); if (n) l.ups[key] = n; else delete l.ups[key]; }
       dirty = true; msg = ''; draw();
     }
-    else if (k === 'svgo') root.querySelector(`#sv-${arg}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    else if (k === 'svgo') { const c = root.querySelector(`#sv-${arg}`); c?.classList.add('open'); c?.querySelector('.svtog')?.setAttribute('aria-expanded', 'true'); c?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    else if (k === 'svd') { const c = root.querySelector(`#sv-${arg}`); const on = !!c?.classList.toggle('open'); b.setAttribute('aria-expanded', String(on)); }
     else if (k === 'tab') { tab = arg as Tab; msg = ''; err = ''; history.replaceState(null, '', `${location.pathname}${location.search}#${tab}`); draw(); root.scrollIntoView({ block: 'start' }); }
     else if (k === 'group') { group = arg; draw(); }
     else if (k === 'upw') { upw = arg; draw(); }
