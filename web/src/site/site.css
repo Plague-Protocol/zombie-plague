@@ -1707,3 +1707,44 @@ kbd { min-width: 1.6em; padding: 3px 8px; border-radius: 6px; border-bottom-widt
   .dchip { font-size: 11px; padding: 1px 6px; }
   .bstrip .bs { letter-spacing: .04em; padding: 5px 10px 5px 8px; }
 }
+
+/* profile: the survivor file in the game look */
+.pcard { border-radius: 0; clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px); }
+.pcard::before { top: 10px; left: 10px; } .pcard::after { bottom: 10px; right: 10px; }
+.pribbon { position: absolute; z-index: 2; top: 18px; right: -34px; width: 150px; padding: 4px 0 3px; text-align: center; transform: rotate(35deg); font: 15px/1 'VT323', monospace; letter-spacing: .22em; text-transform: uppercase;
+  color: #fff8e6; background: var(--rc, #4a6b2a); box-shadow: 0 2px 10px rgba(0,0,0,.5); }
+.pribbon[hidden], .psurv[hidden] { display: none; }
+.pribbon.r5 { --rc: linear-gradient(90deg, #b8860b, #f2b630, #b8860b); color: #2a1c02; } .pribbon.r4 { --rc: #7c3aed; } .pribbon.r3 { --rc: #2563eb; } .pribbon.r2 { --rc: #4d7c0f; } .pribbon.r1 { --rc: #3f4a3a; } .pribbon.rx { --rc: #b91c1c; }
+.psurv { position: absolute; z-index: 2; top: 14px; left: 30px; padding: 3px 10px; font: 14px/1 'VT323', monospace; letter-spacing: .14em; text-transform: uppercase; color: #b6e04a; background: rgba(6,11,6,.8); border: 1px solid rgba(132,204,22,.35);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+.pstats2 { grid-template-columns: repeat(2, 1fr); }
+.pstats2 span { position: relative; padding: 8px 10px 6px 34px; }
+.pstats2 span i { position: absolute; left: 7px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 20px; height: 22px; font: 12px/1 sans-serif; font-style: normal; color: #1a1204; background: #f2b630;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.pacts { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; align-items: center; } .pacts .btn.red { flex: 1; }
+.pbank2 { position: relative; overflow: hidden; display: grid; grid-template-columns: auto auto 1fr auto; gap: 8px 16px; padding: 14px 18px; border-radius: 0;
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); background: linear-gradient(100deg, rgba(242,182,48,.12), rgba(10,14,8,.9) 55%); }
+.pbank2::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,220,130,.12) 50%, transparent 70%); background-size: 250% 100%; animation: featsweep 6s linear infinite; pointer-events: none; }
+.pbank2 .coin { width: 40px; height: 40px; font-size: 24px; animation: vspin 5s ease-in-out infinite; }
+.pbank2 .pbv { display: grid; gap: 2px; } .pbank2 .pbv b { font: 400 30px/1 'VT323', monospace; color: #f2b630; text-shadow: 0 0 12px rgba(242,182,48,.4); white-space: nowrap; } .pbank2 .pbv b small { font-size: .55em; opacity: .75; }
+.pbank2 .pbc { display: flex; flex-wrap: wrap; gap: 6px; }
+.pbank2 .btn { position: relative; z-index: 1; }
+.kicker .kmore { float: right; font-size: 14px; letter-spacing: .14em; color: #8fa785; text-decoration: none; } .kicker a.kmore:hover { color: #b6e04a; }
+.box2 { clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+/* last nights: cut rows, a stripe, a hex mark, chips (rows were .lost, which the 404 page also styles) */
+.runs2 li { position: relative; border-radius: 0; clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); }
+.runs2 li.fell { border-color: rgba(224,72,58,.25); background: radial-gradient(ellipse 30% 140% at 0% 50%, rgba(224,72,58,.08), transparent 70%), #0b0d0a; }
+.runs2 li::after { content: ''; position: absolute; left: 0; top: 12px; bottom: 0; width: 3px; background: #e0483a; } .runs2 li.won::after { background: #84cc16; box-shadow: 0 0 8px #84cc16; }
+.runs2 .ri { border: 0; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); width: 36px; height: 40px; background: rgba(224,72,58,.18); }
+.runs2 li.won .ri { background: rgba(132,204,22,.2); }
+.rchips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.pgate { display: flex; gap: 24px; align-items: flex-start; max-width: 720px; padding: 26px; background: linear-gradient(180deg, #111a0f, #0a0e08); border: 1px solid rgba(132,204,22,.3);
+  clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px); }
+.pgate .hex { --hx: #84cc16; } .pgate .hex b { color: #b6e04a; }
+.pgate .pk { font: 14px 'VT323', monospace; letter-spacing: .26em; text-transform: uppercase; color: #ff7a6b; } .pgate h3 { margin: 4px 0 12px; }
+.pperks { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; } .pperks li { display: flex; gap: 10px; align-items: center; font-size: 14px; color: #c8d4b8; }
+.pperks b { display: grid; place-items: center; width: 22px; height: 24px; font: 12px/1 sans-serif; color: #0a0f08; background: #84cc16; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+@media (max-width: 560px) {
+  .pbank2 { grid-template-columns: auto 1fr auto; } .pbank2 .pbc { grid-column: 1 / -1; order: 3; } .pbank2 .pbv b { font-size: 24px; }
+  .pgate { flex-direction: column; gap: 12px; padding: 20px; }
+}

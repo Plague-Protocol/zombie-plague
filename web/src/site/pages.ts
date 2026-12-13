@@ -2,6 +2,7 @@
 // Buttons that start the game carry data-play (app.ts wires them, and keeps them disabled until the city has loaded).
 import { forgetOffline, isSaved, offlineSupported, saveOffline, toDownload } from '../net/offline';
 import { CITY_CARDS, cityOpen, citiesDone, pickCity, pickedCity, syncCities } from '../seams/cities';
+import { SURVIVORS, type SurvivorId } from '../../../core/survivors';
 import {
   account, api, board, BOARD_NAMES, inMiniPay, seenDot, detail, esc, fmt, ICON, ITEM_NAMES, itemArt, ago, setName, short, shown, signInThen, unitOf,
   type Board, type Kind, type Me,
@@ -430,12 +431,10 @@ export const profile: Page = {
     const me = account();
     if (!me) return `
   <div class="wrap page">
-    ${head('Your record', 'Profile')}
-    <div class="card" style="max-width:640px">
-      <h3>Sign in to keep a record</h3>
-      <p>Signed in, your best run each night goes on the leaderboard, your streak counts, your last self waits for you where you fell, and multiplayer opens. It is free: Google, a passkey, or a wallet like MiniPay.</p>
-      <p style="margin-top:16px"><button class="btn" type="button" data-signin>Sign in</button></p>
-    </div>
+    ${head('Survivor file', 'Profile', '', ICON.user)}
+    <div class="pgate"><span class="hex big"><b>?</b></span><div class="pgb"><span class="pk">File locked</span><h3>Sign in to keep a record</h3>
+      <ul class="pperks"><li><b>&#9733;</b>Your best run each night goes on the leaderboard</li><li><b>&#187;</b>Your streak counts</li><li><b>&#9760;</b>Your last self waits for you where you fell</li><li><b>&#10070;</b>Multiplayer, ZP and sponsors' prize boxes open</li></ul>
+      <p class="muted">Free: Google, a passkey, or a wallet like MiniPay.</p><button class="btn" type="button" data-signin>Sign in</button></div></div>
   </div>`;
     return `
   <div class="wrap page">
@@ -443,24 +442,25 @@ export const profile: Page = {
     <div class="prof">
       <div>
         <div class="pcard">
+          <span class="pribbon" data-k="ptitle" hidden></span><span class="psurv" data-k="psurv" hidden></span>
           <div class="pname" data-k="pname"><h2>${esc(shown(me))}</h2>${me.name ? `<button class="iconbtn" type="button" data-k="rename" aria-label="Change your name" title="Change your name">${ICON.edit}</button>` : ''}</div>
           ${inMiniPay() ? '' : `<div class="addr"><span>${esc(short(me.address))}</span><button class="iconbtn sm" type="button" data-k="copy" aria-label="Copy address" title="Copy address">${ICON.copy}</button></div>`}
           <div class="muted" data-k="since" style="font-size:13px;margin-top:4px">&nbsp;</div>
           <form data-k="name"${me.name ? ' hidden' : ''}><input name="name" maxlength="20" placeholder="Pick a name others see" value="${esc(me.name ?? '')}" aria-label="Name" autocomplete="off" /><button class="btn sm" type="submit">Save</button>${me.name ? '<button class="btn ghost sm" type="button" data-k="cancel">Cancel</button>' : ''}</form>
           <div class="err" data-k="nameerr" style="font-size:14px;min-height:1.2em;margin-top:4px"></div>
-          <div class="pstats pstats2"><span><small>Checked runs</small><b data-k="pruns">&mdash;</b></span><span><small>Best lately</small><b data-k="pbest">&mdash;</b></span><span><small>Kills lately</small><b data-k="pkills">&mdash;</b></span></div>
+          <div class="pstats pstats2"><span><i>&#10003;</i><small>Checked runs</small><b data-k="pruns">&mdash;</b></span><span><i>&#9733;</i><small>Best lately</small><b data-k="pbest">&mdash;</b></span><span><i>&#9760;</i><small>Kills lately</small><b data-k="pkills">&mdash;</b></span><span><i>&#10148;</i><small>Got out</small><b data-k="pesc">&mdash;</b></span></div>
         </div>
-        <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
-          <button class="btn sm" type="button" data-play="solo" disabled>Play now</button>
-          <button class="btn ghost sm" type="button" data-k="out">Sign out</button>
+        <div class="pacts">
+          <button class="btn red" type="button" data-play="solo" disabled>Play now</button>
+          <button class="btn ghost" type="button" data-k="out">Sign out</button>
         </div>
       </div>
       <div>
-        <div class="pbank" data-k="bank"><i class="coin">Z</i><span class="k">Bank</span><span class="muted">&hellip;</span><a class="btn ghost sm" href="/armoury">Armoury</a></div>
+        <div class="pbank pbank2" data-k="bank"><i class="coin">Z</i><span class="pbv"><span class="k">Bank</span><b data-k="zp">&hellip;</b></span><span class="pbc" data-k="bankc"></span><a class="btn sm" href="/armoury">Armoury &rsaquo;</a></div>
         <div class="pprize" data-k="prizes" hidden><span class="sico">&#10070;</span><span class="k">Prizes</span><span class="v" data-k="prizev"></span><small>Won from sponsors and owed to you. Paid out to your wallet with withdrawals (coming soon), after a one-time identity check.</small></div>
-        <div class="kicker">Standing</div>
+        <div class="kicker">Standing <a class="kmore" href="/ranks">All boards &rsaquo;</a></div>
         <div class="boxes2" data-k="boxes">${(Object.keys(BOARD_NAMES) as Kind[]).map((k) => `<a class="box2" href="/ranks" data-box="${k}"><span class="k"><span class="bi">${BOARD_ICON[k]}</span>${BOARD_NAMES[k]}</span><span class="hex"><b>&mdash;</b></span><span class="bt">&nbsp;</span><small>&nbsp;</small></a>`).join('')}</div>
-        <div class="kicker">Last nights</div>
+        <div class="kicker">Last nights <span class="kmore" data-k="rsum"></span></div>
         <ul class="runs runs2" data-k="runs" style="margin-top:8px"><li><span class="body muted">Loading&hellip;</span></li></ul>
       </div>
     </div>
@@ -494,10 +494,17 @@ export const profile: Page = {
       void setName(v).then((err) => { btn.disabled = false; if (err) errBox.textContent = err; else ctx.refresh(); });
     });
     root.querySelectorAll<HTMLElement>('[data-box]').forEach((el) => el.addEventListener('click', () => { try { sessionStorage.setItem('zp.board', el.dataset.box!); } catch { /* fine */ } }));
+    const TIER_ORDER = ['legend', 'veteran', 'survivor', 'runner', 'scavenger', 'rookie', 'bitten'];
+    let bestTitle: string | null = null;
     for (const k of Object.keys(BOARD_NAMES) as Kind[]) {
       void board(k).then((b) => {
         const box = root.querySelector(`[data-box=${k}]`);
         if (!box || !b) return;
+        if (b.me && (!bestTitle || TIER_ORDER.indexOf(b.me.title.toLowerCase()) < TIER_ORDER.indexOf(bestTitle.toLowerCase()))) {
+          bestTitle = b.me.title;
+          const rb = root.querySelector<HTMLElement>('[data-k=ptitle]')!;
+          rb.hidden = false; rb.className = `pribbon ${TITLE_TIER[bestTitle.toLowerCase()] ?? 'r1'}`; rb.textContent = bestTitle;
+        }
         box.querySelector('.hex b')!.textContent = b.me ? String(b.me.rank) : '—';
         if (b.me && b.me.rank <= 3) { box.classList.add(`m${b.me.rank}`); box.querySelector('.hex')!.classList.add(`m${b.me.rank}`); }
         box.querySelector('.bt')!.innerHTML = b.me ? ttl(b.me.title) : '';
@@ -505,8 +512,11 @@ export const profile: Page = {
       });
     }
     void import('./kit').then((k) => k.armoury()).then((a) => {
-      const b = root.querySelector('[data-k=bank] .muted');
-      if (b && a) b.innerHTML = `<b style="color:#e8e0cc">${fmt(a.cash)}</b> ZP &middot; ${a.owned.kit.length} items owned &middot; ${a.loans.length} on loan`;
+      const z = root.querySelector('[data-k=zp]'), c = root.querySelector('[data-k=bankc]');
+      if (z) z.innerHTML = a ? `${fmt(a.cash)} <small>ZP</small>` : '&mdash;';
+      if (c && a) c.innerHTML = `<span class="kchip">${a.owned.kit.length} kit owned</span><span class="kchip">${a.loans.length} on loan</span><span class="kchip">+${fmt(a.earnedToday)} / ${fmt(a.dailyCap)} today</span>`;
+      const sv = a?.loadouts.ranked.survivor, ps = root.querySelector<HTMLElement>('[data-k=psurv]');
+      if (sv && ps && SURVIVORS[sv as SurvivorId]) { ps.hidden = false; ps.textContent = `Plays as ${SURVIVORS[sv as SurvivorId].name}`; }
       const card = root.querySelector<HTMLElement>('.pcard');
       if (card && a) card.style.backgroundImage = `linear-gradient(180deg, rgba(6,11,6,0) 35%, #060b06 80%), radial-gradient(ellipse at 50% 30%, rgba(132,204,22,.16), transparent 60%), url(/survivors/${a.loadouts.ranked.survivor ?? 'sam'}.webp)`;
     });
@@ -520,11 +530,14 @@ export const profile: Page = {
       if (won.length) { root.querySelector<HTMLElement>('[data-k=prizes]')!.hidden = false; root.querySelector('[data-k=prizev]')!.innerHTML = won.map((p) => `<b>${(p.cents / 100).toFixed(2)}</b> ${esc(p.symbol)}`).join(' &middot; '); }
       put('pbest', m.runs.length ? fmt(Math.max(...m.runs.map((r) => r.score))) : '—');
       put('pkills', fmt(m.runs.reduce((n, r) => n + r.kills, 0)));
+      const outs = m.runs.filter((r) => r.outcome === 'won').length;
+      put('pesc', m.runs.length ? `${outs}/${m.runs.length}` : '—');
+      const rs = root.querySelector('[data-k=rsum]'); if (rs && m.runs.length) rs.textContent = `${outs} out of ${m.runs.length} got out`;
       root.querySelector('[data-k=since]')!.textContent = `Joined ${new Date(m.account.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })} · ${m.okRuns} checked ${m.okRuns === 1 ? 'run' : 'runs'}`;
       list.innerHTML = m.runs.length ? m.runs.map((r) => {
         const won = r.outcome === 'won';
         const what = won ? `Got out with ${Math.round(r.secondsLeft)}s left` : `${r.lossReason === 'caught' ? 'Caught' : 'Turned'} in district ${r.chapter + 1}`;
-        return `<li class="${won ? 'won' : 'lost'}"><span class="ri">${won ? '&#10003;' : '&#9760;'}</span><span class="body"><b>${what}</b><small>${won ? 'Escaped' : 'Lost'} &middot; ${r.kills} kills &middot; ${ago(r.createdAt)}</small></span>`
+        return `<li class="${won ? 'won' : 'fell'}"><span class="ri">${won ? '&#10003;' : '&#9760;'}</span><span class="body"><b>${what}</b><span class="rchips"><span class="dchip">${won ? 'Escaped' : `District ${r.chapter + 1}`}</span><span class="dchip">${r.kills} kills</span><span class="dchip">${ago(r.createdAt)}</span></span></span>`
           + `<span class="v">${r.replayOk ? `<span>${fmt(r.score)} <small>pts</small></span><em class="stamp">Verified</em>` : '<em class="stamp bad">Not verified</em>'}</span></li>`;
       }).join('') : '<li><span class="body muted">No nights yet. Play now\'s city and it shows up here.</span></li>';
     });
