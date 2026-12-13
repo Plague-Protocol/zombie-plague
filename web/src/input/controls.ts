@@ -21,6 +21,9 @@ export class Controls {
   constructor(surface: HTMLElement, private stick: HTMLElement, private knob: HTMLElement) {
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
+      // typing in a field (a page's form, a name box): the keys are text, not moves, and Space/Tab must work
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
       this.keys.add(e.code);
       if (e.code === 'KeyE' || e.code === 'Enter') this.queued.action = true;
       if (e.code === 'KeyR') this.queued.reload = true;

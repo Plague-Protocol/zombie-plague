@@ -187,7 +187,7 @@ function nextThrowable(): void {
   if (act({ t: 'throwable', kind: k })) hud.toast(k === 'grenade' ? 'Throw: grenade' : k === 'molotov' ? 'Throw: molotov' : 'Throw: bottle', 1400);
 }
 $('btn-throw-kind').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); nextThrowable(); });
-window.addEventListener('keydown', (e) => { if (e.code === 'KeyT' && !e.repeat) nextThrowable(); });
+window.addEventListener('keydown', (e) => { const t = e.target as HTMLElement | null; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return; if (e.code === 'KeyT' && !e.repeat) nextThrowable(); });
 view.cinematic = 0;
 let paused = false; // store or full map open
 // Guests get a taste: this many seconds of play on this device, then the game waits for a sign-in.
