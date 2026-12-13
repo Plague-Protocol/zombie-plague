@@ -19,5 +19,14 @@ BUBBLEWRAP_KEYSTORE_PASSWORD="$PW" BUBBLEWRAP_KEY_PASSWORD="$PW" npx @bubblewrap
 cp app-release-signed.apk ../web/public/download/ZombiePlague.apk
 ```
 
+**Keep `enableSiteSettingsShortcut: true`** in twa-manifest.json. androidbrowserhelper 2.8.0 switches its
+ManageDataLauncherActivity on at every launch; with the shortcut off Bubblewrap leaves that activity out of the manifest and
+the app crashed on every open ("Zombie Plague keeps stopping", 1.0.0, fixed in 1.0.1 on 2026-12-13).
+
+`bubblewrap build` stops to ask about regenerating the project when twa-manifest.json changed: run it in a terminal, or
+build with `./gradlew assembleRelease`, then `zipalign -p -f 4` and `apksigner sign --ks ~/.zplague/zplague-android.jks
+--ks-key-alias zplague` (build-tools 36) into app-release-signed.apk. Before publishing, install it on a phone
+(`adb install -r`) and open it: `adb logcat -b crash` must stay empty.
+
 (Bubblewrap reads its JDK 17 and Android SDK paths from ~/.bubblewrap/config.json; the SDK needs a `tools` link to
 `cmdline-tools/latest`.)

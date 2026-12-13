@@ -152,7 +152,8 @@ export const home: Page = {
       set('players', fmt(a.players));
       set('escapes', fmt(a.escapes));
       set('best', a.top[0] ? fmt(a.top[0].score) : '—');
-      if (a.top[0]) set('bestby', `Best ever · ${a.top[0].name}`);
+      const by = root.querySelector('[data-k=bestby]');
+      if (a.top[0] && by) { const n = document.createElement('em'); n.className = 'by'; n.textContent = a.top[0].name; by.replaceChildren('Best ever', n); }
     });
     void board('night').then(async (b) => {
       const list = root.querySelector('#top5');

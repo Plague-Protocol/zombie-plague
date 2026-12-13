@@ -129,6 +129,9 @@ export class Hud {
   private lastTimer = '';
   private lastTask = '';
   private mission = $('mission');
+  private coachEl = $('coach');
+  /** Bottom edge of the card showing at the top (0: none), as last written to --top-clear. */
+  private topClear = -1;
   private missionTimer = 0;
   /** The state last drawn (for a tap on the mission line). */
   private shown: GameState | null = null;
@@ -394,6 +397,11 @@ export class Hud {
       try { seen = localStorage.getItem('zp_way') === '1'; localStorage.setItem('zp_way', '1'); } catch { /* no storage: tell it anyway */ }
       if (!seen) this.toast('Follow the yellow arrow to your step. Tap the little map to see the whole city and what each mark means.', 6500);
     }
+
+    // the mission or training card at the top: the arrow and toasts sit below its real bottom edge, however many lines it wraps to
+    let clear = 0;
+    for (const b of [this.mission, this.coachEl]) if (b.classList.contains('on') && getComputedStyle(b).display !== 'none') clear = Math.max(clear, Math.ceil(b.getBoundingClientRect().bottom));
+    if (clear !== this.topClear) { this.topClear = clear; document.documentElement.style.setProperty('--top-clear', `${clear}px`); }
 
     // compass arrow to the current objective when it is off screen (or, in the guided first night, to the lesson's mark)
     const coach = view.coachMark;

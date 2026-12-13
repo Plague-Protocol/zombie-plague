@@ -80,8 +80,10 @@
   #mute { pointer-events: auto; margin-top: 6px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.2); color: #ddd;
     border-radius: 6px; font-size: 12px; padding: 3px 8px; }
 
-  #arrow { position: fixed; top: 84px; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; display: none;
-    text-shadow: 0 1px 3px #000; font-size: 11px; z-index: 4; transition: opacity .6s; }
+  /* the arrow and its distance are how you steer: always below the mission/training card (--top-clear is its bottom edge,
+     measured by the HUD), toasts below the arrow, and drawn over both if anything still reaches it */
+  #arrow { position: fixed; top: max(84px, calc(var(--top-clear, 0px) + 8px)); left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; display: none;
+    text-shadow: 0 1px 3px #000; font-size: 11px; z-index: 7; transition: opacity .6s; }
   #arrow-icon { display: block; font-size: 22px; color: #f2b630; line-height: 1; }
   #arrow.foe #arrow-icon { color: #ff3b2f; } /* to the nearest one a clear step still needs */
 
@@ -92,8 +94,6 @@
     text-shadow: 0 1px 3px #000; opacity: 0; transform: translate(-50%, -8px); transition: opacity .35s, transform .35s; }
   #mission.on { opacity: 1; transform: translate(-50%, 0); }
   body.mission-on #task { opacity: 0; } /* the banner says the same, in full */
-  body.mission-on #arrow { top: 112px; }
-  body.mission-on #toast { top: 150px; }
   #mission small { display: block; font-size: 10.5px; letter-spacing: .22em; color: #c9b77a; }
   #mission b { display: block; margin-top: 2px; font-size: 20px; letter-spacing: .04em; text-transform: uppercase; color: #f6cf5c; }
   #mission span { display: block; margin-top: 3px; font-size: 13px; color: #e8e2d6; }
@@ -114,8 +114,6 @@
   #coach #coach-ok { background: #f6cf5c; color: #1a1408; border-color: #f6cf5c; font-weight: 700; }
   body.coaching #mission { display: none; }
   body.coaching #task { opacity: 0; pointer-events: none; } /* the lesson is what to do; the step's line comes back with the clock */
-  body.coaching #arrow { top: 128px; }
-  body.coaching #toast { top: 170px; }
   body.cinema #coach, body.talking #coach { opacity: 0; }
   #coach:not(.on) button, body.cinema #coach button, body.talking #coach button { pointer-events: none; } /* not there: not pressable */
   /* the button the lesson needs, pulsing; and where to put your thumb to walk */
@@ -166,7 +164,7 @@
   #card p { margin: 10px 0 0; font-size: 13px; letter-spacing: .25em; text-transform: uppercase; opacity: .7; }
 
   /* messages while you play: a short stack of small cards, newest last, a colour and a mark for what kind it is (src/ui/hud.ts) */
-  #toast { position: fixed; top: 120px; left: 50%; transform: translateX(-50%); width: min(92vw, 440px); z-index: 4; pointer-events: none;
+  #toast { position: fixed; top: max(122px, calc(var(--top-clear, 0px) + 46px)); left: 50%; transform: translateX(-50%); width: min(92vw, 440px); z-index: 4; pointer-events: none;
     display: flex; flex-direction: column; align-items: center; gap: 6px; }
   #toast .zt { --c: #a8c46a; display: flex; align-items: center; gap: 9px; max-width: 100%; padding: 8px 13px 8px 10px; border-radius: 8px;
     background: rgba(8,12,8,.8); border: 1px solid rgba(255,255,255,.08); border-left: 3px solid var(--c); box-shadow: 0 6px 18px rgba(0,0,0,.45);
@@ -660,7 +658,7 @@
     #task small, #task em { font-size: 10.5px; }
     #mute { margin-top: 4px; font-size: 10px; padding: 2px 6px; }
     #minimap { width: 80px; height: 80px; top: calc(env(safe-area-inset-top, 0px) + 6px); right: var(--r); }
-    #arrow { top: 54px; }
+    #arrow { top: max(54px, calc(var(--top-clear, 0px) + 6px)); }
     #mission { top: calc(env(safe-area-inset-top, 0px) + 4px); width: 50vw; padding: 4px 12px 5px; }
     #mission small { font-size: 9px; }
     #mission b { font-size: 15px; margin-top: 1px; }
@@ -670,11 +668,7 @@
     #coach b { font-size: 15px; margin-top: 1px; }
     #coach span { font-size: 11.5px; margin-top: 2px; }
     #coach button { margin-top: 3px; font-size: 10.5px; padding: 2px 8px; }
-    body.coaching #arrow { top: 112px; }
-    body.coaching #toast { top: 146px; }
-    body.mission-on #arrow { top: 74px; }
-    body.mission-on #toast { top: 108px; }
-    #toast { top: 60px; width: min(46vw, 380px); gap: 4px; }
+    #toast { top: max(92px, calc(var(--top-clear, 0px) + 44px)); width: min(46vw, 380px); gap: 4px; }
     #toast .zt { font-size: 12.5px; padding: 5px 10px 5px 8px; gap: 7px; }
     #toast .zt::before { width: 15px; height: 15px; font-size: 10px; line-height: 15px; }
     /* thumb cluster, bottom right: fire in the corner, the rest in an arc around it */

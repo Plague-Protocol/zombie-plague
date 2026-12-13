@@ -119,6 +119,8 @@ a.stat { color: inherit; text-decoration: none; transition: border-color .15s; }
 .stat { border: 1px solid rgba(107,142,35,.24); background: rgba(10,16,10,.78); border-radius: 10px; padding: 14px 8px 12px; text-align: center; }
 .stat b { display: block; font: 400 clamp(30px, 6vw, 46px)/1 'VT323', monospace; color: #84cc16; }
 .stat span { display: block; margin-top: 4px; font: 15px 'VT323', monospace; letter-spacing: .18em; text-transform: uppercase; color: #7d9a72; }
+/* whose best it is: a line of its own under Best ever, cut short if the name is long */
+.stat span .by { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; letter-spacing: .06em; color: #b6e04a; }
 .ticker { overflow: hidden; border-block: 1px solid rgba(107,142,35,.14); background: #0a100a; padding: 10px 0; }
 .ticker div { display: flex; width: max-content; font: 19px 'VT323', monospace; letter-spacing: .2em; color: #6b8e23; white-space: pre; animation: zp-tick 60s linear infinite; }
 @keyframes zp-tick { to { transform: translateX(-50%); } }
@@ -193,7 +195,7 @@ a.stat { color: inherit; text-decoration: none; transition: border-color .15s; }
 
 /* ── profile ── */
 .prof { display: grid; gap: 22px; grid-template-columns: 340px 1fr; align-items: start; }
-@media (max-width: 860px) { .prof { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .prof { grid-template-columns: minmax(0, 1fr); } } /* minmax: never wider than the screen, whatever a row inside would like */
 .pcard { position: relative; border: 1px solid rgba(107,142,35,.25); border-top: 3px solid #84cc16; border-radius: 14px; overflow: hidden;
   background: linear-gradient(180deg, rgba(6,11,6,0) 35%, #060b06 80%), url(/survivors/sam.webp); background-repeat: no-repeat; background-position: center top;
   background-size: auto, auto 230px; background-color: #0a100a; padding: 200px 18px 18px; }
@@ -633,6 +635,8 @@ details.tips p { margin: 8px 0 0; font-size: 14px; color: #8fa785; }
 .phead .ph1 { margin: 2px 0 0; }
 .phead .ph1 + .sub { margin: 6px 0 0; font-size: 15px; }
 @media (max-width: 560px) { .phead { padding: 14px 16px; gap: 12px; } .phead .pico { width: 46px; height: 46px; } .phead .pico svg { width: 22px; height: 22px; } }
+.phead > div { min-width: 0; }
+@media (max-width: 420px) { .phead .ph1 { font-size: min(32px, 7.4vw); } } /* LEADERBOARDS fits a 320px phone */
 
 /* ── home: the command deck ── */
 .deck { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 16px; align-items: stretch; }
@@ -1074,9 +1078,15 @@ kbd { min-width: 1.6em; padding: 3px 8px; border-radius: 6px; border-bottom-widt
   .shopbar2 { flex-direction: column; }
   .shelf2 button { flex: 1; padding: 8px 16px 8px 10px; } .shelf2 button b { font-size: 17px; }
   .term2 { justify-content: space-between; } .term2 button { flex: 1; justify-content: center; }
+  .shelf2, .term2, .shelf2 button, .term2 button { min-width: 0; } /* fit the screen, not the labels' widest */
   .feat2 .fbuy { align-items: stretch; } .feat2 .fbuy .btn { width: 100%; }
   .shopgrid .card.shop2 .pr2 { grid-column: 1 / -1; }
   .shopgrid .card.shop2 .buy, .shopgrid .card.shop2 .need { grid-column: 1 / -1; }
+}
+@media (max-width: 420px) { /* a small phone: the three shelves and three loan terms in 328px */
+  .shelf2 button { padding: 8px 6px; column-gap: 6px; } .shelf2 button .si { font-size: 18px; }
+  .shelf2 button b { letter-spacing: .06em; } .shelf2 button small { letter-spacing: .08em; }
+  .term2 { padding-left: 10px; } .term2 .k { letter-spacing: .1em; margin-right: 2px; } .term2 button { padding: 6px 4px; }
 }
 .card.shop2 .buy .btn.ghost { flex: 1 1 100%; border-color: transparent; background: color-mix(in srgb, var(--rc) 10%, rgba(255,255,255,.04)); color: color-mix(in srgb, var(--rc) 70%, #e8e0cc); }
 .card.shop2 .buy .btn.ghost:not(:disabled):hover { background: color-mix(in srgb, var(--rc) 22%, rgba(255,255,255,.04)); }
@@ -1197,7 +1207,7 @@ kbd { min-width: 1.6em; padding: 3px 8px; border-radius: 6px; border-bottom-widt
 @media (max-width: 900px) { .boxes2 { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 560px) { .boxes2 { grid-template-columns: repeat(2, 1fr); } .pbank { flex-wrap: wrap; } .runs2 .body b { font-size: 17px; } }
 @media (max-width: 560px) {
-  .boxes2 { grid-template-columns: repeat(3, 1fr); gap: 6px; } .box2 { padding: 10px 4px; gap: 4px; } .box2 .k { font-size: 11px; letter-spacing: .1em; } .box2 .k .bi { display: none; }
+  .boxes2 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .box2 { min-width: 0; padding: 10px 4px; gap: 4px; } .box2 .k { font-size: 11px; letter-spacing: .1em; } .box2 .k .bi { display: none; }
   .box2 .hex { width: 38px; height: 43px; } .box2 .hex b { font-size: 21px; } .box2 .ttl2 { font-size: 10px; letter-spacing: .06em; padding: 2px 5px; } .box2 small { font-size: 13px; }
   .pbank .btn { margin-left: auto; } .pbank .muted { order: 3; flex-basis: 100%; }
 }
@@ -1717,7 +1727,7 @@ kbd { min-width: 1.6em; padding: 3px 8px; border-radius: 6px; border-bottom-widt
 .pribbon.r5 { --rc: linear-gradient(90deg, #b8860b, #f2b630, #b8860b); color: #2a1c02; } .pribbon.r4 { --rc: #7c3aed; } .pribbon.r3 { --rc: #2563eb; } .pribbon.r2 { --rc: #4d7c0f; } .pribbon.r1 { --rc: #3f4a3a; } .pribbon.rx { --rc: #b91c1c; }
 .psurv { position: absolute; z-index: 2; top: 14px; left: 30px; padding: 3px 10px; font: 14px/1 'VT323', monospace; letter-spacing: .14em; text-transform: uppercase; color: #b6e04a; background: rgba(6,11,6,.8); border: 1px solid rgba(132,204,22,.35);
   clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
-.pstats2 { grid-template-columns: repeat(2, 1fr); }
+.pstats2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .pstats2 span { position: relative; padding: 8px 10px 6px 34px; }
 .pstats2 span i { position: absolute; left: 7px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 20px; height: 22px; font: 12px/1 sans-serif; font-style: normal; color: #1a1204; background: #f2b630;
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
@@ -1746,7 +1756,11 @@ kbd { min-width: 1.6em; padding: 3px 8px; border-radius: 6px; border-bottom-widt
 .pperks b { display: grid; place-items: center; width: 22px; height: 24px; font: 12px/1 sans-serif; color: #0a0f08; background: #84cc16; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
 @media (max-width: 560px) {
   .pbank2 { grid-template-columns: auto 1fr auto; } .pbank2 .pbc { grid-column: 1 / -1; order: 3; } .pbank2 .pbv b { font-size: 24px; }
+  .pbank2 .pbv { min-width: 0; }
   .pgate { flex-direction: column; gap: 12px; padding: 20px; }
+}
+@media (max-width: 420px) { /* a small phone: the Armoury button gets its own row under the balance */
+  .pbank2 { grid-template-columns: auto minmax(0, 1fr); padding: 12px 14px; } .pbank2 .btn { grid-column: 1 / -1; order: 4; }
 }
 
 /* survivors: headings for your ranked pick and the roster; on a phone, compact roster cards with their traits behind a toggle */
@@ -1798,5 +1812,5 @@ kbd { min-width: 1.6em; padding: 3px 8px; border-radius: 6px; border-bottom-widt
 .mboards .hex { width: 30px; height: 34px; } .mboards .hex b { font-size: 15px; color: #b6e04a; } .mboards .hex b svg { width: 14px; height: 14px; }
 .mboards li > span:not(.hex) { display: grid; } .mboards li b { font: 400 19px/1 'VT323', monospace; letter-spacing: .08em; text-transform: uppercase; color: #efe7d2; } .mboards small { font-size: 13px; color: #8fa785; }
 .mfoot { font-size: 13px; color: #8fa785; }
-@media (max-width: 760px) { .obj2:not(.last)::after { display: none; } .mnote2 { flex-wrap: wrap; } .mnote2 .btn { width: 100%; } .split { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .obj2:not(.last)::after { display: none; } .mnote2 { flex-wrap: wrap; } .mnote2 .btn { width: 100%; box-sizing: border-box; } .split { grid-template-columns: 1fr; } }
 .manual ol.rules2 { padding: 0; margin: 8px 0 12px; list-style: none; } .manual ol.rules2 li { margin: 0; }
