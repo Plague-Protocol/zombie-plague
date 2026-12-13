@@ -361,12 +361,14 @@ export const ranks: Page = {
   mount(root, ctx) {
     const out = root.querySelector<HTMLElement>('[data-k=board]')!;
     let kind: Kind = (sessionStorage.getItem('zp.board') as Kind | null) ?? 'night';
+    // sponsors' ladders running now: their prizes are shown against the places they pay
+    const ladders = api<Ladder[]>('/sponsors').then((ps) => (ps ?? []).filter((p) => p.mode === 'ladder' && p.live && p.shares?.length));
     const show = async () => {
       root.querySelectorAll<HTMLButtonElement>('[data-kind]').forEach((b) => b.classList.toggle('on', b.dataset.kind === kind));
       out.innerHTML = '<div class="loading"><i></i>Loading the board&hellip;</div>';
-      const want = kind, b = await board(kind);
+      const want = kind, [b, ls] = await Promise.all([board(kind), ladders]);
       if (want !== kind) return; // switched while it loaded
-      out.innerHTML = b ? drawBoard(b) : '<p class="muted">The board is not reachable right now.</p>';
+      out.innerHTML = b ? drawBoard(b, ls.find((l) => l.board === b.kind) ?? null) : '<p class="muted">The board is not reachable right now.</p>';
       out.querySelector('[data-signin]')?.addEventListener('click', () => signInThen(ctx.refresh));
     };
     root.querySelectorAll<HTMLButtonElement>('[data-kind]').forEach((b) => b.addEventListener('click', () => {
@@ -377,6 +379,16 @@ export const ranks: Page = {
     void show();
   },
 };
+/** A sponsor's ladder: the top places of a board share its pool when it ends. */
+interface Ladder { sponsor: string; title: string; url: string | null; symbol: string; mode: string; board: string | null; shares: number[] | null; totalCents: number; endsAt: string; live: boolean }
+/** What each board counts, and when it moves on (a new night starts at UTC midnight). */
+const BOARD_WHAT: Record<Kind, string> = { night: 'Today\'s city, best run each', week: 'Last seven nights added up', all: 'Best run ever, each', streak: 'Nights running got out', rooms: 'Multiplayer, signed in' };
+function untilMidnight(): string {
+  const n = new Date(), left = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1) - n.getTime();
+  const h = Math.floor(left / 36e5), m = Math.floor((left % 36e5) / 6e4);
+  return h ? `${h}h ${m}m` : `${m}m`;
+}
+const money = (c: number, sym: string) => `${(c / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${esc(sym)}`;
 /** Each board's mark on its tab. */
 const BOARD_ICON: Record<Kind, string> = { night: '&#9788;', week: '&#9783;', all: '&#8734;', streak: '&#187;', rooms: ICON.users };
 /** A title's tier, as the armoury's rarities: Legend gold down to Rookie grey; Bitten is red. */
@@ -384,24 +396,29 @@ const TITLE_TIER: Record<string, string> = { legend: 'r5', veteran: 'r4', surviv
 const ttl = (t: string) => `<span class="ttl2 ${TITLE_TIER[t.toLowerCase()] ?? 'r1'}">${esc(t)}</span>`;
 /** A rank in a six-sided badge (medal colours for the top three). */
 const badge = (rank: number, big = false) => `<span class="hex${rank <= 3 ? ` m${rank}` : ''}${big ? ' big' : ''}"><b>${rank}</b></span>`;
-function drawBoard(b: Board): string {
+function drawBoard(b: Board, ladder: Ladder | null): string {
   const v = (n: number) => `${fmt(n)} <small>${unitOf(b, n)}</small>`;
+  // what a place wins from a sponsor's ladder on this board
+  const prize = (rank: number) => { const sh = ladder?.shares?.[rank - 1]; return ladder && sh ? `<span class="lprize" title="${esc(ladder.sponsor)} pays this place when the board closes">&#10070; ${money(Math.floor((ladder.totalCents * sh) / 100), ladder.symbol)}</span>` : ''; };
+  const strip = `<div class="bstrip"><span class="bs"><b>${fmt(b.of)}</b> on the board</span><span class="bs">${BOARD_WHAT[b.kind]}</span>${b.kind === 'night' || b.kind === 'week' ? `<span class="bs clock">&#9201; New night in <b>${untilMidnight()}</b></span>` : ''}</div>`
+    + (ladder ? `<div class="lban"><span class="sico">&#9733;</span><span class="lb"><small>Sponsored by ${ladder.url ? `<a href="${esc(ladder.url)}" target="_blank" rel="noopener">${esc(ladder.sponsor)}</a>` : esc(ladder.sponsor)}</small><b>${esc(ladder.title)}</b><span>The top ${ladder.shares!.length} on this board when it closes, ${new Date(ladder.endsAt).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}, share the pool.</span></span><span class="lpot"><b>${money(ladder.totalCents, ladder.symbol)}</b><small>prize pool</small></span></div>` : '');
+  const chips = (d: string) => d.split(' · ').map((x) => `<span class="dchip">${esc(x)}</span>`).join('');
   const me = b.me
     ? (() => {
         const m = b.me, gap = m.toNext?.gap ?? 0, prog = m.toNext ? Math.max(0.04, Math.min(1, Math.max(0, m.value) / Math.max(1, Math.max(0, m.value) + gap))) : 1;
         return `<div class="mine2${m.rank <= 3 ? ` m${m.rank}` : ''}">${badge(m.rank, true)}<div class="mb"><span class="mk">You &middot; of ${fmt(b.of)}</span><b class="mname">${esc(account() ? shown(account()!) : 'You')}</b>${ttl(m.title)}
-          <div class="mgo"><i><b style="width:${Math.round(prog * 100)}%"></b></i><span>${m.toNext ? `${fmt(gap)} to pass <b>${esc(m.toNext.name)}</b>` : 'Top of the board'}</span></div></div><b class="mv">${v(m.value)}</b></div>`;
+          <div class="mgo"><i><b style="width:${Math.round(prog * 100)}%"></b></i><span>${m.toNext ? `${fmt(gap)} to pass <b>${esc(m.toNext.name)}</b>` : 'Top of the board'}</span></div></div><span class="mvw"><b class="mv">${v(m.value)}</b>${prize(m.rank)}</span></div>`;
       })()
     : account() ? '' : '<div class="mine2 out"><span class="hex big"><b>?</b></span><div class="mb"><span class="mk">You</span><b class="mname">Not on the board</b><span class="muted">Sign in and play to see where you stand.</span></div><button class="btn sm" type="button" data-signin>Sign in</button></div>';
-  if (!b.rows.length) return `${me}<div class="empty"><span class="ico">${ICON.trophy}</span><p><b>The board is empty</b>${EMPTY[b.kind]}</p></div>${rules(b)}`;
+  if (!b.rows.length) return `${strip}${me}<div class="empty"><span class="ico">${ICON.trophy}</span><p><b>The board is empty</b>${EMPTY[b.kind]}</p></div>${rules(b)}`;
   const top = b.rows.slice(0, 3), order = top.length === 3 ? [top[1]!, top[0]!, top[2]!] : top;
-  const pod = `<div class="podium2">${order.map((r) => `<div class="pz m${r.rank}"><div class="pzc">${r.rank === 1 ? '<span class="crown">&#9819;</span>' : ''}<div class="medal">${ICON.trophy}</div><span class="n">${seenDot(r.on)}${esc(r.name)}</span>${ttl(r.title)}<div class="v">${v(r.value)}</div></div><div class="pzb"><b>${r.rank}</b></div></div>`).join('')}</div>`;
+  const pod = `<div class="podium2">${order.map((r) => `<div class="pz m${r.rank}"><div class="pzc">${r.rank === 1 ? '<span class="crown">&#9819;</span>' : ''}<span class="hex tok m${r.rank}${r.rank === 1 ? ' big' : ''}"><b>${esc((r.name.trim()[0] ?? '?').toUpperCase())}</b></span><span class="n">${seenDot(r.on)}${esc(r.name)}</span>${ttl(r.title)}<div class="v">${v(r.value)}</div>${prize(r.rank)}</div><div class="pzb"><b>${r.rank}</b></div></div>`).join('')}</div>`;
   const best = Math.max(1, ...b.rows.map((r) => r.value));
   const myName = account() ? shown(account()!) : null;
   const seg = (x: number) => { const n = Math.round(Math.max(0, Math.min(1, x)) * 10); return `<i class="vseg">${Array.from({ length: 10 }, (_, k) => `<u class="${k < n ? 'on' : ''}"></u>`).join('')}</i>`; };
-  const rows = `<ol class="rows2">${b.rows.map((r) => `<li class="${r.rank <= 3 ? `m${r.rank}` : ''}${r.name === myName ? ' me' : ''}">${badge(r.rank)}<span class="n"><b>${seenDot(r.on)}${esc(r.name)}${r.name === myName ? ' <span class="youtag">You</span>' : ''}</b>${ttl(r.title)}<span class="d">${esc(detail(b.kind, r.detail))}${b.kind === 'night' && typeof r.detail.run === 'string' && /^[0-9a-f-]{36}$/.test(r.detail.run) ? ` &middot; <a class="race" href="/play?race=${r.detail.run}">Race their ghost</a>` : ''}</span></span><span class="v"><span>${v(r.value)}</span>${seg(Math.max(0, r.value) / best)}</span></li>`).join('')}</ol>`;
+  const rows = `<ol class="rows2">${b.rows.map((r) => `<li class="${r.rank <= 3 ? `m${r.rank}` : ''}${r.name === myName ? ' me' : ''}">${badge(r.rank)}<span class="n"><b>${seenDot(r.on)}${esc(r.name)}${r.name === myName ? ' <span class="youtag">You</span>' : ''}</b>${ttl(r.title)}<span class="d">${chips(detail(b.kind, r.detail))}${b.kind === 'night' && typeof r.detail.run === 'string' && /^[0-9a-f-]{36}$/.test(r.detail.run) ? `<a class="race" href="/play?race=${r.detail.run}">&#9655; Race their ghost</a>` : ''}</span></span><span class="v"><span>${v(r.value)}</span>${seg(Math.max(0, r.value) / best)}${prize(r.rank)}</span></li>`).join('')}</ol>`;
   const legend = b.rows.some((r) => r.on) ? `<p class="seen-key">${seenDot('online')}Online now <span>${seenDot('today')}Active today</span></p>` : '';
-  return `${me}${pod}${rows}${legend}${rules(b)}`;
+  return `${strip}${me}${pod}${rows}${legend}${rules(b)}`;
 }
 const rules = (b: Board) => (b.rules.length ? `<details class="rules"><summary>How this board is scored</summary><ul>${b.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></details>` : '');
 

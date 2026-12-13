@@ -1654,3 +1654,56 @@ kbd { min-width: 1.6em; padding: 3px 8px; border-radius: 6px; border-bottom-widt
 .pprize .k { text-transform: uppercase; letter-spacing: .12em; font-size: 12px; color: #ffd25a; }
 .pprize .v b { font-size: 20px; color: #ffd25a; }
 .pprize small { grid-column: 1 / -1; font-size: 12px; opacity: .7; }
+
+/* ranks: the board's strip, a sponsor's ladder, cut-corner cards, hex tokens on the podium, stat chips in the rows */
+.bstrip { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 16px; }
+.bstrip .bs { padding: 6px 14px 6px 12px; font: 16px/1 'VT323', monospace; letter-spacing: .1em; text-transform: uppercase; color: #8fa785; background: #0b110a; border: 1px solid #1f2d1a;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.bstrip .bs b { color: #f3ecd8; font-weight: 400; }
+.bstrip .clock { margin-left: auto; color: #c97a12; border-color: rgba(242,182,48,.3); } .bstrip .clock b { color: #f2b630; }
+.lban { position: relative; display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; margin-bottom: 18px; padding: 14px 18px; overflow: hidden;
+  background: linear-gradient(100deg, rgba(60,200,120,.14), rgba(255,210,90,.06) 60%, rgba(255,210,90,.12)); border: 1px solid rgba(110,220,150,.4);
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+.lban::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(200,255,220,.14) 50%, transparent 70%); background-size: 250% 100%; animation: featsweep 6s linear infinite; pointer-events: none; }
+.lban .sico { display: grid; place-items: center; width: 44px; height: 44px; font-size: 22px; color: #06140b; background: linear-gradient(160deg, #a8f0c0, #2fa866); clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+.lban .lb { display: grid; gap: 3px; min-width: 0; }
+.lban .lb small { text-transform: uppercase; letter-spacing: .12em; font-size: 11px; color: #7fe3a4; } .lban .lb small a { color: inherit; }
+.lban .lb b { font-size: 17px; } .lban .lb > span { font-size: 13px; opacity: .8; }
+.lban .lpot { display: grid; justify-items: end; } .lban .lpot b { font: 400 30px/1 'VT323', monospace; color: #ffd25a; text-shadow: 0 0 14px rgba(255,210,90,.4); } .lban .lpot small { font-size: 11px; opacity: .7; text-transform: uppercase; letter-spacing: .1em; }
+.lprize { display: inline-block; padding: 2px 8px; font: 15px/1.2 'VT323', monospace; letter-spacing: .06em; color: #0d1a06; background: linear-gradient(90deg, #ffe08a, #d9a326); white-space: nowrap;
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+.mine2 .mvw { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+/* cut corners and a light over your place */
+.mine2, .rows2 li { clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); }
+.rows2 li::after, .mine2::after { display: none; }
+.mine2 { overflow: hidden; } .mine2 > * { position: relative; z-index: 1; }
+.mine2::before { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,220,130,.13) 50%, transparent 70%); background-size: 250% 100%; animation: featsweep 5s linear infinite; pointer-events: none; }
+.mine2.out::before { display: none; }
+.rows2 li::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 0; width: 3px; background: var(--md, #2e4424); }
+.rows2 li.me::before { background: #f2b630; box-shadow: 0 0 10px #f2b630; }
+.rows2 li { transition: transform .15s, border-color .15s; } .rows2 li:hover { transform: translateX(3px); border-color: rgba(132,204,22,.45); }
+.rows2 .d { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; color: inherit; }
+.dchip { padding: 1px 8px; font-size: 12px; color: #9fb091; background: rgba(255,255,255,.04); border: 1px solid #22311d; white-space: nowrap; }
+.rows2 a.race { padding: 1px 9px; font-size: 12px; color: #0d1406; background: #84cc16; text-decoration: none; white-space: nowrap; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+.rows2 a.race:hover { background: #a3e635; }
+/* podium: cut cards, the winner's in a sweep of light, each name's initial in a hex token, stepped bases with hazard stripes */
+.pzc { clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%, 0 14px); overflow: hidden; }
+.pz.m1 .pzc { overflow: visible; clip-path: none; }
+.pz.m1 .pzc::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,230,150,.16) 50%, transparent 70%); background-size: 250% 100%; animation: featsweep 4s linear infinite; pointer-events: none; }
+.hex.tok { width: 54px; height: 60px; } .hex.tok b { font-size: 30px; } .hex.tok.big { width: 70px; height: 78px; } .hex.tok.big b { font-size: 40px; }
+.pzb { position: relative; overflow: hidden; }
+.pzb::before { content: ''; position: absolute; inset: auto 0 0; height: 8px; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--md) 70%, #000) 0 8px, #0a0c07 8px 16px); opacity: .7; }
+.rules { clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+@media (max-width: 760px) {
+  .hex.tok { width: 38px; height: 42px; } .hex.tok b { font-size: 21px; } .hex.tok.big { width: 48px; height: 54px; } .hex.tok.big b { font-size: 28px; }
+  .bstrip .clock { margin-left: 0; } .bstrip .bs { font-size: 14px; }
+  .lban { grid-template-columns: auto 1fr; } .lban .lpot { grid-column: 1 / -1; justify-items: start; }
+  .pzc .lprize { font-size: 12px; padding: 1px 5px; }
+}
+@media (max-width: 560px) {
+  .rows2 li { grid-template-columns: auto 1fr; }
+  .rows2 li > .hex { grid-row: span 2; }
+  .rows2 .v { grid-column: 2; flex-direction: row; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 6px 10px; }
+  .dchip { font-size: 11px; padding: 1px 6px; }
+  .bstrip .bs { letter-spacing: .04em; padding: 5px 10px 5px 8px; }
+}
