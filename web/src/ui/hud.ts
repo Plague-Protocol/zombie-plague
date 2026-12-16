@@ -299,7 +299,7 @@ export class Hud {
 
     // vitals
     this.healthBar.style.width = `${(s.player.health / PLAYER_HEALTH) * 100}%`;
-    this.funds.textContent = `Scrap ${s.funds}${s.arsenal.cans ? `  ·  Fuel can x${s.arsenal.cans}` : ''}`;
+    this.funds.textContent = `${s.funds}${s.arsenal.cans ? `  ·  Fuel can x${s.arsenal.cans}` : ''}`;
     // protective gear, as what is left of each piece
     const worn = (['vest', 'helmet'] as const).filter((g) => s.arsenal.gear[g] > 0);
     this.gear.style.display = worn.length ? 'block' : 'none';
@@ -371,7 +371,7 @@ export class Hud {
     // the first time in a walk-in building tonight: what it is for, and what may be lying in it
     const pp = s.player.pos;
     const inside = s.map.interiors.find((it) => pp.x > it.x && pp.x < it.x + it.w && pp.y > it.y && pp.y < it.y + it.h);
-    if (inside && !this.toldInside && s.phase === 'playing') { this.toldInside = true; this.toast('Inside. SEARCH what you find for scrap and supplies, and mind the ones lying on the floor.', 4200); }
+    if (inside && !this.toldInside && s.phase === 'playing') { this.toldInside = true; this.toast('Inside. SEARCH what you find for diamonds and supplies, and mind the ones lying on the floor.', 4200); }
 
     // a dose walked over while the clock is still nearly full stays where it is: say so, once
     if (!this.toldDose && s.phase === 'playing' && s.timeLimit - s.remaining < ANTIVIRAL_KEEP
@@ -478,7 +478,7 @@ export class Hud {
       stat('Chapter', `${Math.min(s.chapter + 1, chapterCount(s.city))}/${chapterCount(s.city)}`),
       stat('Infected down', s.kills, 'k'),
       stat(s.phase === 'won' ? 'To spare' : 'Clock', fmt(Math.max(0, s.remaining)), s.phase === 'won' ? 'g' : 'r'),
-      stat('Scrap', s.funds, 's'),
+      stat('Diamonds', s.funds, 's'),
     ].join('');
     $('retry').textContent = s.chapter > 0 && s.phase !== 'won' ? 'Retry chapter' : 'Try again';
     $('end-seed').textContent = `${s.story ? 'Story mode · ' : ''}${s.mode === 'solo' ? `${cityDef(s.city).name} · ` : ''}Night ${s.night}${s.chapter > 0 ? ` · chapter ${s.chapter + 1}` : ''}`;

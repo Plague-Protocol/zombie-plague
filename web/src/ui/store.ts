@@ -3,7 +3,7 @@ import type { Command } from '../../../core/replay';
 import {
   ANTIVIRAL_SECONDS, BOOTS, FIRE_SECONDS, GEAR, GLOVES, GRENADE_RADIUS, GUNS, JERRYCAN_FUEL, MEDKIT_HEAL, MELEE, PLAYER_HEALTH,
   UPGRADE_EFFECT, UPGRADE_MAX, upgradesFor, WEAPON_NAMES,
-  MELEE_FALLOFF,
+  MELEE_DAMAGE_UP, MELEE_FALLOFF,
 } from '../../../core/config';
 import type { GearKind, GunKind, MeleeKind, Store, StoreItem, UpgradeKind, WeaponKind } from '../../../core/types';
 
@@ -39,7 +39,7 @@ const BLURB: Record<WeaponKind, string> = {
 const GUN_ORDER: GunKind[] = ['pistol', 'revolver', 'smg', 'shotgun', 'crossbow', 'rifle', 'hunting', 'flamer'];
 const MELEE_ORDER: MeleeKind[] = ['baton', 'bat', 'machete', 'axe', 'katana', 'sledge', 'chainsaw'];
 const UPGRADE_NAMES: Record<UpgradeKind, [string, string]> = {
-  damage: ['Damage', `+${UPGRADE_EFFECT.damage * 100}% damage per level`],
+  damage: ['Damage', `+${UPGRADE_EFFECT.damage * 100}% damage per level (blades +${MELEE_DAMAGE_UP * 100}%); a level 3 gun hits as hard far off, and they stay down`],
   mag: ['Bigger magazine', `+${UPGRADE_EFFECT.mag * 100}% rounds per level`],
   reload: ['Fast reload', `${UPGRADE_EFFECT.reload * 100}% quicker reload per level`],
   quiet: ['Suppressor', `Shots are heard ${UPGRADE_EFFECT.quiet * 100}% less far`],
@@ -134,7 +134,7 @@ export class StorePage {
     const b = document.createElement('button');
     b.className = 'buy';
     if (price === null) { b.textContent = soldOut; b.disabled = true; return b; }
-    b.textContent = `${price} scrap`;
+    b.textContent = `◆ ${price}`;
     b.disabled = s.funds < price;
     b.addEventListener('click', () => this.buy(item, what));
     return b;
@@ -145,7 +145,7 @@ export class StorePage {
     const s = this.s;
     if (!s) return;
     const a = s.arsenal;
-    $('store-cash').innerHTML = `<small>Scrap</small>${s.funds}`;
+    $('store-cash').innerHTML = `<small>Diamonds</small>◆ ${s.funds}`;
     $('store-hand').textContent = `In hand: ${a.weapon ? WEAPON_NAMES[a.weapon] : 'nothing'}`;
     for (const b of $('store-tabs').querySelectorAll('button')) b.classList.toggle('on', b.dataset.tab === this.tab);
     const entries = this.entries(s);

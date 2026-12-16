@@ -18,7 +18,7 @@ export const TRAIT_MAX = 3;
 export const TRAIT_OF: Record<PerkKind, Trait> = { reload: 'fight', melee: 'fight', quiet: 'stealth', bite: 'survive', speed: 'survive', search: 'supply', funds: 'supply', bottles: 'supply' };
 /** What one point of a trait does in a night. Fight: reloads quicker and blows land harder. Stealth: gunfire carries
  *  less, and they have to be nearer to see you. Survive: a bite takes less of the clock, and you are a touch quicker.
- *  Supply: houses searched quicker, and a little more scrap to start. */
+ *  Supply: houses searched quicker, and a few more diamonds to start. */
 export const TRAIT_STEP = {
   fight: { reload: 0.03, melee: 0.03 },
   stealth: { quiet: 0.04, sight: 0.025 },

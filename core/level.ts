@@ -150,7 +150,7 @@ export function generateLevel(seed: number, opts: { night?: number; chapter?: nu
     taken.push(pos);
     pickups.push({ id: pickups.length + 1, kind, pos, taken: false });
   }
-  // Inside the walk-in buildings: things to search, mostly scrap (their own stream: nothing else in the district moves).
+  // Inside the walk-in buildings: things to search, mostly diamonds (the in-night funds) (their own stream: nothing else in the district moves).
   const irng = fork(seed, 'interior-loot');
   for (const it of map.interiors) {
     const n = it.spots.length >= 40 ? INTERIOR_SEARCH[1] : INTERIOR_SEARCH[0];

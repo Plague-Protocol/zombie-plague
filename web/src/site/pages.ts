@@ -94,7 +94,7 @@ export const home: Page = {
     <div class="sec">
       <div class="kicker">How a night goes</div>
       <h2 class="ph2">Three districts. One clock.</h2>
-      <p class="sub">Every chapter is a district with jobs to do before the way out opens. Leave one with time to spare and it pays, in scrap for the stores ahead.</p>
+      <p class="sub">Every chapter is a district with jobs to do before the way out opens. Leave one with time to spare and it pays, in diamonds for the stores ahead.</p>
       <div class="grid districts">${DISTRICTS}</div>
     </div>
     <div class="split sec" style="align-items:stretch">
@@ -554,7 +554,7 @@ const INTEL: Array<[string, string, string, string]> = [
   ['&#9763;', 'The clock', 'It is your infection', 'Every bite jumps it forward. Antiviral doses hold it back. When it runs out, you are one of them.'],
   ['&#9888;', 'People', 'Who is bitten?', 'Some will follow you. Someone coughing may already be bitten: check them, and decide whether to leave them.'],
   ['&#9681;', 'Stealth', 'Light and noise', 'Your light shows them where you are. Kill it, throw a bottle to pull them away, listen for screamers.'],
-  ['&#10006;', 'Loot', 'Houses and stores', 'Search houses for doses, scrap and rounds. A red X means something is inside. Spend scrap at weapon stores.'],
+  ['&#10006;', 'Loot', 'Houses and stores', 'Search houses for doses, diamonds and rounds. A red X means something is inside. Spend diamonds at weapon stores.'],
   ['&#9881;', 'Wheels', 'Cars and bikes', 'Faster than running, with seats for the people you saved. Every engine is heard. Watch the fuel.'],
   ['&#9760;', 'Memory', 'Your last self', 'Where you fell, you wait, still carrying what you carried. Put it down to take your gear back.'],
 ];
@@ -604,7 +604,7 @@ export const how: Page = {
 
     <section data-mp="faq" class="faq faq2" hidden>
       <details><summary>Do I need a wallet?</summary><p>No. Sign in with Google or a passkey, and a wallet is made for you. MiniPay and other wallet browsers sign in with the wallet they already have.</p></details>
-      <details><summary>Is it free?</summary><p>Yes. Guests get about three minutes before a free sign-in (in MiniPay you just play). Scrap (found during a night) and ZP (banked between nights) are game currencies: not money, never withdrawn. Real money only comes into staked rooms, which are optional, and sponsors' prizes, which cost you nothing.</p></details>
+      <details><summary>Is it free?</summary><p>Yes. Guests get about three minutes before a free sign-in (in MiniPay you just play). Diamonds (found during a night) and ZP (banked between nights) are game currencies: not money, never withdrawn. Real money only comes into staked rooms, which are optional, and sponsors' prizes, which cost you nothing.</p></details>
       <details><summary>What are the gold prize boxes?</summary><p>Sponsors put up a pool in a stablecoin (USDT, USDm or USDC). While it lasts, gold boxes lie in the districts of signed-in solo nights. Reach one and the server draws its prize once your night is checked; it shows on your profile and is paid with withdrawals, after a one-time identity check.</p></details>
       <details><summary>Why turn my phone?</summary><p>The streets need the width, and the controls need both thumbs. The site works upright; only the game turns.</p></details>
       <details><summary>Full screen on iPhone?</summary><p>Tap Share, then Add to Home Screen, and play from the new icon.</p></details>

@@ -53,7 +53,7 @@ export const about: Page = {
     </div>
     <div class="abgrid">
       <div class="abcard ab2 g" data-n="01"><span class="abico">${ICON.users}</span><span class="dk">Who runs it</span><h3>An independent team</h3><p>Made and run by ${OPERATOR}. It is <b>not</b> made by, run by or affiliated with Opera, MiniPay, Celo or any wallet it works in. Those are places it can be played from; questions about the game come to us.</p></div>
-      <div class="abcard ab2 y" data-n="02"><span class="abico">${ICON.coin}</span><span class="dk">Free to play</span><h3>No money needed</h3><p>Scrap (found during a night) and ZP (banked between nights, spent in the Armoury) are game currencies: not money, never withdrawn. Optional: buying ZP with a stablecoin, and staked rooms where those who get out split the pot.</p></div>
+      <div class="abcard ab2 y" data-n="02"><span class="abico">${ICON.coin}</span><span class="dk">Free to play</span><h3>No money needed</h3><p>Diamonds (found during a night) and ZP (banked between nights, spent in the Armoury) are game currencies: not money, never withdrawn. Optional: buying ZP with a stablecoin, and staked rooms where those who get out split the pot.</p></div>
       <div class="abcard ab2 b" data-n="03"><span class="abico">${ICON.play}</span><span class="dk">Getting in</span><h3>Press Play</h3><p>In MiniPay you are signed in with one free signature. Elsewhere, sign in with Google, a passkey or a wallet. The <a href="/how-to-play">field manual</a> has the controls and the rules.</p></div>
       <div class="abcard ab2 r" data-n="04"><span class="abico">${ICON.shield}</span><span class="dk">Fair play</span><h3>Every score is replayed</h3><p>A run is sent as the inputs that made it, and the server plays it again before it counts. What is on the board is what really happened.</p></div>
     </div>
@@ -95,8 +95,8 @@ export const terms: Page = {
       <li>Play fairly. Scores are checked by replaying them; runs that do not replay, and accounts that cheat, may be removed from the boards and lose their balances.</li>
       <li>Names must not impersonate others or be offensive; we may change them.</li>
     </ul></div>
-    <div class="sec"><h2 class="ph2">Scrap and ZP</h2>
-      <p>Scrap and ZP are game currencies with no cash value. They cannot be withdrawn, sold or exchanged for money, including ZP bought with a deposit. Deposits are final once the game has counted them.</p></div>
+    <div class="sec"><h2 class="ph2">Diamonds and ZP</h2>
+      <p>Diamonds and ZP are game currencies with no cash value. They cannot be withdrawn, sold or exchanged for money, including ZP bought with a deposit. Deposits are final once the game has counted them.</p></div>
     <div class="sec"><h2 class="ph2">Staked rooms</h2><ul class="steps">
       <li>Staked rooms use real stablecoins and are optional. Only stake what you can afford to lose, and only if you are 18 or older and such play is lawful where you are.</li>
       <li>Everyone stakes the same. Those who get out split the pot, less a 1.5% fee; if nobody gets out, everyone is refunded in full.</li>

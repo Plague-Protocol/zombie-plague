@@ -451,7 +451,7 @@ function openTalk(objectiveChanged: boolean): void {
 function advance(): void {
   const bonus = chapterBonus(state);
   begin(fresh((husk) => nextChapter(state, husk), state.chapter + 1), false);
-  if (bonus > 0) hud.toast(`+${bonus} scrap for time to spare`, 1800, 'good');
+  if (bonus > 0) hud.toast(`+${bonus} diamonds for time to spare`, 1800, 'good');
 }
 
 function startPlay(): void {
@@ -598,7 +598,7 @@ function narrate(events: readonly GameEvent[]): void {
                 : state.arsenal.weapon === e.kind ? `${WEAPON_NAMES[e.kind]}: in your hand` : `${WEAPON_NAMES[e.kind]} added to your arsenal. SWAP to use it.`);
         break;
       case 'crate-opened':
-        hud.toast(e.loot === 'medkit' ? 'Medkit: +health' : e.loot === 'supplies' ? 'Supplies: +25 scrap' : e.loot === 'ammo' ? 'Ammo' : 'Empty');
+        hud.toast(e.loot === 'medkit' ? 'Medkit: +health' : e.loot === 'supplies' ? 'Supplies: +25 diamonds' : e.loot === 'ammo' ? 'Ammo' : 'Empty');
         break;
       case 'vehicle-enter': {
         swarmTold = false;
@@ -624,7 +624,7 @@ function narrate(events: readonly GameEvent[]): void {
         break;
       }
       case 'house-searched':
-        hud.toast(`${e.loot === 'antiviral' ? 'An antiviral dose: the infection held back' : e.loot === 'medkit' ? 'First aid: +health' : e.loot === 'supplies' ? 'Scrap in a drawer: +25' : e.loot === 'ammo' ? 'A box of rounds' : e.loot === 'bottles' ? 'Empty bottles' : e.loot === 'vest' || e.loot === 'helmet' ? `A ${GEAR[e.loot].name.toLowerCase()}, still good` : 'Nothing worth taking'}${e.ambush ? '. Something moves inside!' : ''}`);
+        hud.toast(`${e.loot === 'antiviral' ? 'An antiviral dose: the infection held back' : e.loot === 'medkit' ? 'First aid: +health' : e.loot === 'supplies' ? 'Diamonds in a drawer: +25' : e.loot === 'ammo' ? 'A box of rounds' : e.loot === 'bottles' ? 'Empty bottles' : e.loot === 'vest' || e.loot === 'helmet' ? `A ${GEAR[e.loot].name.toLowerCase()}, still good` : 'Nothing worth taking'}${e.ambush ? '. Something moves inside!' : ''}`);
         if (e.ambush) view.shake(0.4);
         break;
       case 'alarm-start': hud.toast('Car alarm! Everything nearby is heading for it.'); break;

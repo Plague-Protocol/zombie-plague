@@ -160,7 +160,7 @@ export const ITEM_NAMES: Record<string, string> = {
   axe: 'Fire axe', sledge: 'Sledgehammer', chainsaw: 'Chainsaw', crossbow: 'Crossbow', smg: 'SMG', hunting: 'Hunting rifle',
   revolver: 'Revolver', katana: 'Katana', flamer: 'Flamethrower',
   helmet: 'Riot helmet', vest: 'Kevlar vest', boots: 'Trail boots', gloves: 'Work gloves',
-  ammo: 'Ammo belt', bottles: 'Bottle bag', grenades: 'Grenades', molotovs: 'Molotovs', cash: 'Scrap stash',
+  ammo: 'Ammo belt', bottles: 'Bottle bag', grenades: 'Grenades', molotovs: 'Molotovs', cash: 'Diamond pouch',
 };
 /** An item's picture: drawn for gear and supplies, the game's own mesh for weapons. */
 export const itemArt = (id: string): string => `/armoury/${['vest', 'helmet', 'boots', 'gloves', 'ammo', 'bottles', 'grenades', 'molotovs', 'cash'].includes(id) ? `${id}.svg` : `${id}.webp`}`;

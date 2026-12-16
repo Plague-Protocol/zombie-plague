@@ -7,7 +7,7 @@ import {
   MAX_GRIT, perkAt, ROSTER, salePrice, SURVIVORS, svLevel, svPrice, type SurvivorId, type SaleScope,
 } from '../../../core/armoury';
 import { survivorPerks, TRAIT_MAX, TRAIT_OF, TRAIT_STEP, traitOf, type Trait } from '../../../core/survivors';
-import { GUNS, MELEE, UPGRADE_EFFECT, UPGRADE_MAX, WEAPON_NAMES } from '../../../core/config';
+import { GUNS, MELEE, MELEE_DAMAGE_UP, UPGRADE_EFFECT, UPGRADE_MAX, WEAPON_NAMES } from '../../../core/config';
 import type { UpgradeKind, WeaponKind } from '../../../core/types';
 import { armoury, armouryPost, esc, fmt, inMiniPay, itemArt, type ArmouryView } from './kit';
 import { ADD_CASH } from '../net/account';
@@ -36,7 +36,7 @@ const classOf = (id: string) => CLASS[id] ?? (KIT.find((k) => k.id === id)?.grou
 const showcase = (id: string, cls = '') => `<div class="case${cls ? ` ${cls}` : ''}"><span class="lbl">${esc(classOf(id))}</span><img src="${itemArt(id)}" alt="" loading="lazy" width="320" height="200" /><i class="cn"></i></div>`;
 /** The four traits as bars, in the shop's colours, and what each does, in words, for a bar's tooltip. */
 const CATS: Array<[Trait, string, string]> = [['fight', 'FIGHT', ''], ['stealth', 'STEALTH', ' b'], ['survive', 'SURVIVE', ' r'], ['supply', 'SUPPLY', ' y']];
-const TRAIT_WORDS: Record<Trait, string> = { fight: 'quicker reloads, harder melee', stealth: 'quieter gunfire, harder to spot', survive: 'a bite costs less clock, a touch quicker', supply: 'quicker searching, more scrap to start' };
+const TRAIT_WORDS: Record<Trait, string> = { fight: 'quicker reloads, harder melee', stealth: 'quieter gunfire, harder to spot', survive: 'a bite costs less clock, a touch quicker', supply: 'quicker searching, more diamonds to start' };
 const PERK_WORD: Record<string, string> = { reload: 'reload', melee: 'melee', quiet: 'quiet', bite: 'bite', speed: 'speed', search: 'search' };
 /** A weapon's numbers as bars (the base weapon, before upgrades), on one scale for guns and blades so they compare:
  *  damage a hit (a blade that cuts several says how many), the real rate (a gun's reloads counted in), reach, noise. */
@@ -143,7 +143,7 @@ export function mountArmoury(root: HTMLElement): void {
     /** A weapon's numbers at a set of levels. */
     const at = (lvl: Partial<Record<UpgradeKind, number>>): Record<string, number> => {
       const e = UPGRADE_EFFECT, n = (u: UpgradeKind) => lvl[u] ?? 0;
-      if (!gun) { const m = MELEE[w as keyof typeof MELEE]; return { damage: m.damage * (1 + e.damage * n('damage')), swing: m.interval * (1 - e.grip * n('grip')) }; }
+      if (!gun) { const m = MELEE[w as keyof typeof MELEE]; return { damage: m.damage * (1 + MELEE_DAMAGE_UP * n('damage')), swing: m.interval * (1 - e.grip * n('grip')) }; }
       const g = GUNS[w as keyof typeof GUNS];
       return { damage: g.damage * g.pellets * (1 + e.damage * n('damage')), mag: Math.round(g.mag * (1 + e.mag * n('mag'))), reload: g.reload * (1 - e.reload * n('reload')),
         noise: g.noise * (1 - e.quiet * n('quiet')), range: g.range * (1 + e.scope * n('scope')) };
@@ -167,7 +167,7 @@ export function mountArmoury(root: HTMLElement): void {
       return `<div class="wstat${cls}"><span>${label}</span><i><s style="width:${pct(far)}"></s><b style="width:${pct(hi)}"></b><u style="width:${pct(lo)}"></u></i><em>${better ? `<small>${show(b)}</small> ` : ''}${show(n)}</em></div>`;
     }).join('');
     const WHAT: Record<UpgradeKind, [string, string, Row[1]]> = {
-      damage: ['Damage', `+${UPGRADE_EFFECT.damage * 100}% a level`, 'damage'], mag: ['Magazine', `+${UPGRADE_EFFECT.mag * 100}% rounds a level`, 'mag'],
+      damage: ['Damage', gun ? `+${UPGRADE_EFFECT.damage * 100}% a level; level 3: full damage at any range` : `+${MELEE_DAMAGE_UP * 100}% a level`, 'damage'], mag: ['Magazine', `+${UPGRADE_EFFECT.mag * 100}% rounds a level`, 'mag'],
       reload: ['Reload', `${UPGRADE_EFFECT.reload * 100}% quicker a level`, 'reload'], quiet: ['Suppressor', `${UPGRADE_EFFECT.quiet * 100}% quieter`, 'noise'],
       scope: ['Scope', `+${UPGRADE_EFFECT.scope * 100}% reach, half the spread`, 'range'], grip: ['Grip', `${UPGRADE_EFFECT.grip * 100}% quicker swings a level`, 'swing'],
     };
@@ -230,7 +230,7 @@ export function mountArmoury(root: HTMLElement): void {
         const cells = Array.from({ length: TRAIT_MAX + MAX_GRIT }, (_, c) => `<u class="${c < pts ? 'f' : c < pts + perk ? 'p' : c < pts + perk + next ? 'n' : ''}"></u>`).join('');
         const step = Object.entries(TRAIT_STEP[k])[0]!;
         const value = !spec ? pct((step[1] as number) * pts)
-          : sv.perk === 'funds' ? `+${got.funds} scrap` : sv.perk === 'bottles' ? `+${got.bottles} bottle${got.bottles === 1 ? '' : 's'}`
+          : sv.perk === 'funds' ? `+${got.funds} diamonds` : sv.perk === 'bottles' ? `+${got.bottles} bottle${got.bottles === 1 ? '' : 's'}`
           : `${pct(got.perks[sv.perk as keyof typeof got.perks] ?? 0)} ${PERK_WORD[sv.perk]}`;
         return `<div class="sb${cls}${spec ? ' spec' : ''}" title="${label}: ${TRAIT_WORDS[k]}"><span>${label}</span><i class="seg">${cells}</i><em>${value}</em></div>`;
       }).join('')}</div>`;

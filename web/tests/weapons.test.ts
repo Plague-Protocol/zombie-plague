@@ -250,6 +250,23 @@ describe('revolver, flamethrower, katana and the grip', () => {
     expect(g.arsenal.mag.revolver).toBe(GUNS.revolver.mag - 1);
   });
 
+  it('a fully upgraded pistol drops a walker with one round, near or far, every time; a bare one takes two', () => {
+    const shoot = (levels: number, dist: number, seed: number): boolean => {
+      const g = openGame(seed);
+      for (let i = 0; i < levels; i++) expect(buy(g, { kind: 'upgrade', weapon: 'pistol', upgrade: 'damage' })).toBe(true);
+      equip(g, 'pistol');
+      for (let i = 0; i < 20; i++) step(g, IDLE, DT);
+      const z = zombie(g, 'walker', { x: g.player.pos.x + dist, y: g.player.pos.y });
+      step(g, { dx: 0, dy: 0, fire: true }, DT);
+      return z.action === 'dead';
+    };
+    for (let seed = 1; seed <= 12; seed++) {
+      expect(shoot(3, 5, seed)).toBe(true);
+      expect(shoot(3, 16, seed)).toBe(true); // past FAR_SHARE of its range
+      expect(shoot(0, 5, seed)).toBe(false);
+    }
+  });
+
   it('a grip makes swings quicker, level by level, and the katana out-cuts the machete', () => {
     const g = openGame();
     buy(g, { kind: 'weapon', weapon: 'katana' });
@@ -300,7 +317,7 @@ describe('the armoury catalogue', () => {
   });
 });
 
-// What a weapon is worth, on the counts a player feels, so a dearer one (in ZP, or in scrap at a store) never loses
+// What a weapon is worth, on the counts a player feels, so a dearer one (in ZP, or in diamonds at a store) never loses
 // to a cheaper one of its kind on every count. Holds for any weapon added later: add it to GUNS or MELEE and KIT.
 describe('price and worth', () => {
   const loud = (n: number) => (n <= 7 ? 0 : n <= 30 ? 1 : 2); // silent, heard nearby, heard down the street
@@ -330,7 +347,7 @@ describe('price and worth', () => {
   const zp = (w: string) => KIT.find((k) => k.id === w)?.price ?? 0;
   for (const family of [Object.keys(GUNS), Object.keys(MELEE)]) {
     for (const a of family) for (const b of family) {
-      for (const [price, what] of [[zp, 'ZP'], [(w: string) => WEAPON_PRICES[w as GunKind], 'scrap']] as const) {
+      for (const [price, what] of [[zp, 'ZP'], [(w: string) => WEAPON_PRICES[w as GunKind], 'diamonds']] as const) {
         if (price(a) <= price(b)) continue;
         it(`the ${a} (${price(a)} ${what}) beats the ${b} (${price(b)} ${what}) on something`, () => {
           const wa = worth(a), wb = worth(b);

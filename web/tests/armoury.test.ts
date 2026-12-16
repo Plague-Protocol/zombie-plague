@@ -170,7 +170,7 @@ describe('survivors: a bit of everything', () => {
   it('no two are the same shape', () => {
     expect(new Set(ids.map((id) => SURVIVORS[id].traits.join())).size).toBe(ids.length);
   });
-  it('the traits reach the night: reloads, blows, noise, being seen, bites, speed, searching, scrap', () => {
+  it('the traits reach the night: reloads, blows, noise, being seen, bites, speed, searching, diamonds', () => {
     const plain = createGame(5);
     const as = (id: SurvivorId) => createGame(5, undefined, { loadout: { kit: [], ups: {}, survivor: id } });
     const rook = as('rook'), vex = as('vex'), sam = as('sam');

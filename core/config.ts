@@ -150,12 +150,19 @@ export const STORE_DOOR_RADIUS = 1.5; // walk into the doorway to go in
 export const WEAPON_PRICES = { pistol: 60, shotgun: 120, rifle: 220, smg: 160, hunting: 200, crossbow: 140, baton: 20, bat: 35, machete: 60, axe: 50, sledge: 75, chainsaw: 180, revolver: 110, flamer: 240, katana: 90 } as const;
 export const AMMO_PRICES = { pistol: 15, shotgun: 25, rifle: 35, smg: 25, hunting: 30, crossbow: 20, revolver: 20, flamer: 35 } as const;
 export const MEDKIT_PRICE = 40;
-/** Damage, magazine and reload have three levels each. Damage: +20% per level; magazine: +40%; reload time: -20%.
+/** Damage, magazine and reload have three levels each. Damage: +30% per level on a gun (+20% on a blade or club, which
+ * already hit hard); magazine: +40%; reload time: -20%.
  * A suppressor (quiet) and a scope are one level: a suppressed gun is heard much nearer, a scope reaches further and
  * shoots straighter. A blade or a club takes a grip (three levels, each swing 10% quicker). */
 export const UPGRADE_LEVELS = 3;
 export const UPGRADE_MAX = { damage: 3, mag: 3, reload: 3, quiet: 1, scope: 1, grip: 3 } as const;
-export const UPGRADE_EFFECT = { damage: 0.2, mag: 0.4, reload: 0.2, quiet: 0.6, scope: 0.3, grip: 0.1 } as const;
+export const UPGRADE_EFFECT = { damage: 0.3, mag: 0.4, reload: 0.2, quiet: 0.6, scope: 0.3, grip: 0.1 } as const;
+/** A blade's or club's damage upgrade, a level. */
+export const MELEE_DAMAGE_UP = 0.2;
+/** Each damage level on a gun also wins back a third of what a long shot loses, and a third of the chance a walker is only
+ * cut in half: at the top level a shot hits as hard far off as close, and a walker it kills stays down. So a fully
+ * upgraded pistol (34 x 1.9 = 65) drops a walker (60) with one round, anywhere in its reach. */
+export const DAMAGE_LEVEL_SURE = 1 / 3;
 /** Price of an upgrade level = base for the weapon x factor for the kind x level (1, 2 or 3). */
 export const UPGRADE_BASE = { pistol: 35, shotgun: 50, rifle: 65, smg: 50, hunting: 60, crossbow: 45, baton: 25, bat: 30, machete: 40, axe: 35, sledge: 40, chainsaw: 55, revolver: 45, flamer: 70, katana: 45 } as const;
 export const UPGRADE_FACTOR = { damage: 1.2, mag: 1, reload: 0.8, quiet: 1.6, scope: 1.4, grip: 1 } as const;

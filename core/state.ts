@@ -11,7 +11,7 @@ import {
   LATCH_MAX, LATCH_SHAKE_SPEED, AMMO_PRICES, GUNS, KILL_REWARD, MEDKIT_PRICE, MELEE, MELEE_FALLOFF, MELEE_TIRE, FAR_SHARE, FAR_DAMAGE, PRECISE_GUNS, PICKUP_RADIUS,
   SAFE_AFTER, STAGGER_SECONDS, START_AMMO, START_FUNDS, STORE_DOOR_RADIUS, UPGRADE_BASE, UPGRADE_EFFECT, UPGRADE_FACTOR,
   UPGRADE_MAX, upgradesFor, WEAPON_PRICES, ZOMBIE_HEALTH, BOOTS, GLOVES, GRENADE_DAMAGE, GRENADE_NOISE, GRENADE_PRICE, GRENADE_RADIUS,
-  FIRE_DPS, FIRE_LURE, FIRE_RADIUS, FIRE_SECONDS, MOLOTOV_PRICE, FLAME_BURN, FLAME_BURN_DPS, FLAME_PIERCE,
+  FIRE_DPS, FIRE_LURE, FIRE_RADIUS, FIRE_SECONDS, MOLOTOV_PRICE, MELEE_DAMAGE_UP, DAMAGE_LEVEL_SURE, FLAME_BURN, FLAME_BURN_DPS, FLAME_PIERCE,
   ALARM_RADIUS, ALARM_SECONDS, ALARM_SHOT_RADIUS, BOTTLE_FLIGHT, BOTTLE_RANGE, BOTTLES_PRICE, CLEAR_COUNT, FUEL_SECONDS,
   JERRYCAN_FUEL, JERRYCAN_PRICE, LURE_RADIUS, LURE_SECONDS, PUMP_RATE, REFUEL_SECONDS, SEARCH_SECONDS, START_BOTTLES,
   SURVIVOR_FUNDS, TALK_SECONDS,
@@ -106,7 +106,7 @@ export function meleeStats(a: Arsenal, w: MeleeKind) {
   const base = MELEE[w];
   return {
     ...base,
-    damage: base.damage * (1 + UPGRADE_EFFECT.damage * (a.upgrades[w]?.damage ?? 0)) * (1 + (a.perks?.melee ?? 0)),
+    damage: base.damage * (1 + MELEE_DAMAGE_UP * (a.upgrades[w]?.damage ?? 0)) * (1 + (a.perks?.melee ?? 0)),
     interval: base.interval * (a.gloves ? 1 - GLOVES.swing : 1) * (1 - UPGRADE_EFFECT.grip * (a.upgrades[w]?.grip ?? 0)),
   };
 }
@@ -2099,11 +2099,11 @@ export function aimTarget(s: GameState, w: WeaponKind): Zombie | null {
   return best;
 }
 
-function hurtZombie(s: GameState, z: Zombie, damage: number, dirX: number, dirY: number, stagger = STAGGER_SECONDS, knock = 0.25, gun = false): void {
+function hurtZombie(s: GameState, z: Zombie, damage: number, dirX: number, dirY: number, stagger = STAGGER_SECONDS, knock = 0.25, gun = false, halve = HALVE_CHANCE): void {
   z.health -= damage;
   z.alertT = ALERT_SECONDS;
   // gunfire does not always finish a walker: sometimes it only takes the legs, and the rest keeps coming
-  if (z.health <= 0 && gun && z.kind === 'walker' && !z.husk && next(s.rng2) < HALVE_CHANCE) {
+  if (z.health <= 0 && gun && z.kind === 'walker' && !z.husk && next(s.rng2) < halve) {
     z.kind = 'crawler';
     z.health = ZOMBIE_HEALTH.crawler;
     z.action = 'idle';
@@ -2205,9 +2205,10 @@ function updateWeapons(s: GameState, input: Input, dt: number): void {
     const vic = s.mode === 'room' ? playerOnRay(s, p, dx, dy, hitT) : null; // in a room the first thing on the line may be a person
     if (vic) { hit = null; hitT = vic.t; }
     const precise = PRECISE_GUNS.includes(w);
-    const dmg = spec.damage * (hitT > far * FAR_SHARE && !precise ? FAR_DAMAGE : 1);
+    const sure = Math.min(1, (a.upgrades[w]?.damage ?? 0) * DAMAGE_LEVEL_SURE); // how far the damage upgrades take away a long shot's loss and the half-kills
+    const dmg = spec.damage * (hitT > far * FAR_SHARE && !precise ? FAR_DAMAGE + (1 - FAR_DAMAGE) * sure : 1);
     if (vic) hurtOther(s, s.cur, vic.who, dmg);
-    else if (hit) hurtZombie(s, hit, dmg, dx, dy, STAGGER_SECONDS, 0.25, !precise && !pierce);
+    else if (hit) hurtZombie(s, hit, dmg, dx, dy, STAGGER_SECONDS, 0.25, !precise && !pierce, HALVE_CHANCE * (1 - sure));
     if (k === 0) s.events.push({ type: 'shot', weapon: w, from: { ...p }, to: { x: p.x + dx * hitT, y: p.y + dy * hitT }, hit: hit?.id ?? null });
   }
 

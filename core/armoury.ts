@@ -37,7 +37,7 @@ export const KIT: readonly KitDef[] = [
   { id: 'bottles', name: 'Bottle bag', group: 'supply', price: 50, points: 1, blurb: 'Two more bottles to throw.' },
   { id: 'grenades', name: 'Grenades', group: 'supply', price: 150, points: 2, blurb: 'Two grenades. Throw one into a crowd.' },
   { id: 'molotovs', name: 'Molotovs', group: 'supply', price: 120, points: 1, blurb: 'Two fire bottles. They walk into the flames.' },
-  { id: 'cash', name: 'Scrap stash', group: 'supply', price: 100, points: 1, blurb: '50 more scrap to spend at the stores.' },
+  { id: 'cash', name: 'Diamond pouch', group: 'supply', price: 100, points: 1, blurb: '50 more diamonds to spend at the stores.' },
 ];
 export const kitDef = (id: KitId): KitDef => KIT.find((k) => k.id === id)!;
 
@@ -81,14 +81,14 @@ export const ROSTER: Record<SurvivorId, { price: number; role: string; blurb: st
   zara: { price: 400, role: 'The courier', blurb: 'Ten years of red lights and back alleys.', perk: 'Moves faster' },
   rook: { price: 600, role: 'The fence', blurb: 'Never fired a shot anyone heard.', perk: 'Quieter gunfire' },
   vex: { price: 600, role: 'The mechanic', blurb: 'Half the arm is hers. The other half is steel.', perk: 'Harder melee hits' },
-  tayo: { price: 200, role: 'The street seller', blurb: 'Always has a little put away.', perk: 'Starts with more scrap' },
+  tayo: { price: 200, role: 'The street seller', blurb: 'Always has a little put away.', perk: 'Starts with more diamonds' },
   mimi: { price: 200, role: 'The skater', blurb: 'Can land a bottle in a bin from forty metres.', perk: 'Starts with more bottles' },
 };
 const PERK_WORDS: Record<string, string> = { reload: 'faster reloads', search: 'faster searching', bite: 'less lost to a bite', speed: 'faster on foot', quiet: 'quieter shots', melee: 'more melee damage' };
 /** What a survivor's perk does at a level, in words. */
 export function perkAt(id: SurvivorId, level: number): string {
   const sv = SURVIVORS[id], v = sv.at[level]!;
-  if (sv.perk === 'funds') return '+' + v + ' scrap at the start';
+  if (sv.perk === 'funds') return '+' + v + ' diamonds at the start';
   if (sv.perk === 'bottles') return '+' + v + (v === 1 ? ' bottle' : ' bottles');
   return v ? Math.round(v * 100) + '% ' + PERK_WORDS[sv.perk] : 'no perk yet';
 }

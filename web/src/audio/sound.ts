@@ -253,6 +253,68 @@ export class Sound {
     n.connect(lp).connect(g).connect(this.sfx);
   }
 
+  /**
+   * The night is over for you: heard on every loss and on nothing else. A blow if something got you, then a low funeral
+   * bell tolls twice (inharmonic partials, the high ones gone first) over a drone that sinks. Straight to the master, so
+   * the infection's dulling cannot take it.
+   */
+  death(caught: boolean): void {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t0 = ctx.currentTime;
+    if (caught) {
+      const n = this.noiseSrc(t0, 0.7);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(900, t0);
+      lp.frequency.exponentialRampToValueAtTime(90, t0 + 0.5);
+      const g = ctx.createGain();
+      this.env(g, t0, 0.5, 0.005, 0.6);
+      n.connect(lp).connect(g).connect(this.master);
+      const o = ctx.createOscillator();
+      o.frequency.setValueAtTime(90, t0);
+      o.frequency.exponentialRampToValueAtTime(30, t0 + 0.5);
+      const og = ctx.createGain();
+      this.env(og, t0, 0.55, 0.005, 0.55);
+      o.connect(og).connect(this.master);
+      o.start(t0);
+      o.stop(t0 + 0.6);
+    }
+    const bell = (at: number, f: number, vol: number): void => {
+      // [ratio, level, seconds to fade]: hum, strike, minor third, fifth, octave and the clangy uppers
+      for (const [r, v, d] of [[0.5, 0.9, 6], [1, 0.7, 4.5], [1.19, 0.45, 3.5], [1.5, 0.3, 3], [2, 0.35, 2.6], [2.74, 0.2, 1.6], [3.76, 0.12, 1.1]] as const) {
+        for (const det of [-1.5, 1.5]) {
+          const o = ctx.createOscillator();
+          o.type = 'sine';
+          o.frequency.value = f * r + det; // two a breath apart: the bell beats as it rings
+          const g = ctx.createGain();
+          this.env(g, at, vol * v * 0.5, 0.004, d);
+          o.connect(g).connect(this.master);
+          o.start(at);
+          o.stop(at + d + 0.05);
+        }
+      }
+    };
+    const at = t0 + (caught ? 0.45 : 0.6);
+    bell(at, 98, 0.26);
+    bell(at + 2.1, 92.5, 0.17); // the second toll a little lower
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(500, at);
+    lp.frequency.exponentialRampToValueAtTime(70, at + 5.5);
+    const g = ctx.createGain();
+    this.env(g, at, 0.1, 0.8, 5);
+    lp.connect(g).connect(this.master);
+    for (const f of [49, 49.6, 73.4]) {
+      const o = ctx.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(f, at);
+      o.frequency.exponentialRampToValueAtTime(f * 0.7, at + 5.5);
+      o.connect(lp);
+      o.start(at);
+      o.stop(at + 6);
+    }
+  }
+
   /** The film of you turning: what gets up makes its sound. */
   turned(): void {
     if (!this.ctx) return;
@@ -978,10 +1040,13 @@ export class Sound {
       else if (e.type === 'vehicle-crash') this.thud(Math.min(0.5, e.force / 25));
       else if (e.type === 'zombie-killed' && car) this.thud(0.3);
       else if (e.type === 'zombie-killed') this.sample('hurt', this.panner(0), 0.32, 0.85, undefined, 0.12); // its last sound
+      else if (e.type === 'down' && e.seat === s.player.id && (s.player.status === 'down' || s.player.status === 'dead')) this.death(true); // rooms: you
       else if (e.type === 'down') this.cry(0, 0.35); // a player falls (rooms)
-      else if (e.type === 'lost' && e.reason !== 'carrier' && !car) {
-        // going down: a last heartbeat (what gets up makes its sound with the film, see turned())
-        this.heartbeat(0.45);
+      else if (e.type === 'lost') {
+        // going down: a last heartbeat, then the bell that is only ever heard at the end (what gets up makes its own
+        // sound with the film, see turned())
+        if (e.reason !== 'carrier' && !car) this.heartbeat(0.45);
+        this.death(e.reason === 'caught');
       } else if (e.type === 'turned') this.sample('growl', this.panner(panOf(e.pos.x, e.pos.y)), 0.5, 0.8);
       else if (e.type === 'tier-up' || e.type === 'burst') this.stinger();
       else if (e.type === 'omen') this.omen(panOf(e.pos.x, e.pos.y));
