@@ -26,6 +26,9 @@ const BLURB: Record<WeaponKind, string> = {
   smg: 'Sprays fast. Quieter than the rifle, shorter reach.',
   hunting: 'One shot, one kill, from very far. Slow.',
   crossbow: 'Silent. One bolt drops most of them. Reload after every shot.',
+  revolver: 'Six heavy rounds. One drops most of them.',
+  flamer: 'Fire through the whole crowd. They burn as they come.',
+  katana: 'The best blade: quick, quiet, long reach.',
   baton: 'Quick and quiet. Keeps them off you.',
   bat: 'A wide swing that hits three at once.',
   machete: 'Quiet and quick: out-cuts the axe.',
@@ -33,14 +36,15 @@ const BLURB: Record<WeaponKind, string> = {
   sledge: 'Slow, but knocks three of them flat.',
   chainsaw: 'Cuts through anything. Everyone nearby hears it.',
 };
-const GUN_ORDER: GunKind[] = ['pistol', 'smg', 'shotgun', 'crossbow', 'rifle', 'hunting'];
-const MELEE_ORDER: MeleeKind[] = ['baton', 'bat', 'machete', 'axe', 'sledge', 'chainsaw'];
+const GUN_ORDER: GunKind[] = ['pistol', 'revolver', 'smg', 'shotgun', 'crossbow', 'rifle', 'hunting', 'flamer'];
+const MELEE_ORDER: MeleeKind[] = ['baton', 'bat', 'machete', 'axe', 'katana', 'sledge', 'chainsaw'];
 const UPGRADE_NAMES: Record<UpgradeKind, [string, string]> = {
   damage: ['Damage', `+${UPGRADE_EFFECT.damage * 100}% damage per level`],
   mag: ['Bigger magazine', `+${UPGRADE_EFFECT.mag * 100}% rounds per level`],
   reload: ['Fast reload', `${UPGRADE_EFFECT.reload * 100}% quicker reload per level`],
   quiet: ['Suppressor', `Shots are heard ${UPGRADE_EFFECT.quiet * 100}% less far`],
   scope: ['Scope', `+${UPGRADE_EFFECT.scope * 100}% range, steadier aim`],
+  grip: ['Grip', `Swings ${UPGRADE_EFFECT.grip * 100}% quicker per level`],
 };
 
 /** How far a weapon is heard, in words. */
@@ -57,7 +61,7 @@ function bar(label: string, frac: number, value: string): string {
 /** How rare a thing is (the loadout points it costs in the armoury): the colour of its slot. */
 const RARITY = ['', 'Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
 const RARE: Record<string, number> = {
-  pistol: 1, baton: 1, bat: 1, machete: 2, axe: 2, crossbow: 3, sledge: 3, smg: 4, shotgun: 4, hunting: 5, chainsaw: 5, rifle: 5,
+  pistol: 1, baton: 1, bat: 1, machete: 2, axe: 2, crossbow: 3, sledge: 3, revolver: 3, smg: 4, shotgun: 4, katana: 4, hunting: 5, chainsaw: 5, rifle: 5, flamer: 5,
   vest: 3, helmet: 2, boots: 2, gloves: 1, grenades: 4, molotovs: 3, bottles: 1, medkit: 2, antiviral: 3, jerrycan: 1,
 };
 interface Entry { id: string; pic: string | null; glyph?: string; name: string; r: number; cls: string; badge: string; text?: string; tags?: string; stats?: string; actions: () => HTMLElement[] }

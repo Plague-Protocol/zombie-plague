@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "story": {
     "tier": [
       [],
@@ -1003,6 +1003,186 @@
       "won": {
         "title": "DAWN",
         "text": "The helicopter rises over the freight yards as the sun comes up. The cure is safe, and so are you. Kessington will be saved. You made it."
+      }
+    },
+    {
+      "id": "dustwater",
+      "threat": 3,
+      "name": "Dustwater",
+      "blurb": "An oil town in the desert. The dust town, the oil field, then the salt flats.",
+      "intro": {
+        "card": "DUSTWATER",
+        "sub": "Night four",
+        "lines": [
+          "Narrator|The helicopter left Kessington with the cure. Over the desert its fuel ran out.",
+          "Narrator|It came down hard outside Dustwater, an oil town nobody had heard from in a week.",
+          "Emergency Radio|Any survivors near Dustwater: a rescue helicopter can set down on the salt flats past the oil field. One helicopter. At dawn.",
+          "Sam|The pilot didn't make it. The cure did. Three parts of this town between me and that helicopter.",
+          "Sam|The dust town first. Do the jobs, find the map, get through the gate."
+        ]
+      },
+      "chapters": [
+        {
+          "card": "CHAPTER ONE",
+          "sub": "The dust town. Find the gate out to the oil field.",
+          "theme": "desert",
+          "exit": "gate",
+          "way": "the gate on the highway",
+          "steps": 2,
+          "depth": 1,
+          "light": {
+            "fog": "#1c140c",
+            "sky": "#8a6a48",
+            "ground": "#3a2a18",
+            "moon": "#ffd8a8",
+            "lamp": "#ffb060",
+            "haze": 1.1
+          }
+        },
+        {
+          "card": "CHAPTER TWO",
+          "sub": "The oil field. Find the way into the pipeline.",
+          "theme": "oilfield",
+          "exit": "manhole",
+          "way": "the open hatch into the pipeline",
+          "steps": 2,
+          "depth": 2,
+          "arrive": [
+            "Sam|The oil field. Pump jacks still nodding, nobody working them. There's a pipeline under the sand that runs to the flats.",
+            "Emergency Radio|The helicopter is on its way. Do not light a fire near the tanks."
+          ],
+          "light": {
+            "fog": "#1a100a",
+            "sky": "#7a4a2a",
+            "ground": "#2a1a10",
+            "moon": "#ffc890",
+            "lamp": "#ff9040",
+            "haze": 1.0
+          }
+        },
+        {
+          "card": "CHAPTER THREE",
+          "sub": "The salt flats. Get to the helicopter.",
+          "theme": "saltflat",
+          "exit": "heli",
+          "way": "the helicopter",
+          "steps": 2,
+          "depth": 1,
+          "arrive": [
+            "Sam|Out of the pipe and onto the salt. White ground for miles, and nowhere to hide on it.",
+            "Emergency Radio|Helicopter down by the motel. It will not wait long."
+          ],
+          "light": {
+            "fog": "#1e1e22",
+            "sky": "#8a8a9a",
+            "ground": "#3a3a3a",
+            "moon": "#e8eeff",
+            "lamp": "#ffe0b0",
+            "haze": 1.25
+          }
+        }
+      ],
+      "arrive": {
+        "other": [
+          "Sam|Another dose. Keep moving."
+        ],
+        "final": [
+          "Sam|Last dose. Get to the helicopter."
+        ]
+      },
+      "won": {
+        "title": "LIFT OFF",
+        "text": "The helicopter rises off the salt flats with the cure on board, its shadow running over the white ground. Next stop, the hospital ship. You made it."
+      }
+    },
+    {
+      "id": "ashmoor",
+      "threat": 4,
+      "name": "Ashmoor",
+      "blurb": "Where the plague began. The drowned quarter, the burnt mile, then ground zero.",
+      "intro": {
+        "card": "ASHMOOR",
+        "sub": "Night five",
+        "lines": [
+          "Narrator|The hospital ship waits off Ashmoor, the city where the plague began. It is the only place that can make more of the cure.",
+          "Narrator|The helicopter could not land in the smoke. Sam jumped into the floodwater of the old quarter with the cure case.",
+          "Emergency Radio|Ship's boat to Ashmoor: we will take the cure from the last army camp at ground zero. Get it there.",
+          "Sam|The river came up through the streets. Past that, the part that burned. Then the place it all started.",
+          "Sam|Last city. Do the jobs, find the map, get out."
+        ]
+      },
+      "chapters": [
+        {
+          "card": "CHAPTER ONE",
+          "sub": "The drowned quarter. Find the boat.",
+          "theme": "marsh",
+          "exit": "boat",
+          "way": "the boat at the end of a jetty",
+          "steps": 2,
+          "depth": 2,
+          "light": {
+            "fog": "#0a1210",
+            "sky": "#3e5a50",
+            "ground": "#121a14",
+            "moon": "#b0d8c8",
+            "lamp": "#d0e0a0",
+            "haze": 0.75
+          }
+        },
+        {
+          "card": "CHAPTER TWO",
+          "sub": "The burnt mile. Find the gate in the army line.",
+          "theme": "wasteland",
+          "exit": "gate",
+          "way": "the gate in the army line",
+          "steps": 3,
+          "depth": 2,
+          "arrive": [
+            "Sam|Off the boat, into the ash. The whole district burned. Nothing here but them, and the gate at the far end.",
+            "Emergency Radio|The army line still holds round ground zero. They will open the gate for anyone carrying the cure."
+          ],
+          "light": {
+            "fog": "#120d0b",
+            "sky": "#5a3a30",
+            "ground": "#1a1210",
+            "moon": "#e0a080",
+            "lamp": "#ff7a3a",
+            "haze": 0.85
+          }
+        },
+        {
+          "card": "CHAPTER THREE",
+          "sub": "Ground zero. Get to the helicopter.",
+          "theme": "ruins",
+          "exit": "heli",
+          "way": "the helicopter",
+          "steps": 2,
+          "depth": 3,
+          "arrive": [
+            "Sam|Ground zero. The towers came down here. Last dose, last city.",
+            "Emergency Radio|Helicopter at the last camp. It flies the cure to the ship, and anyone with it."
+          ],
+          "light": {
+            "fog": "#100e0e",
+            "sky": "#4a3a3a",
+            "ground": "#1a1414",
+            "moon": "#d8b8b0",
+            "lamp": "#ff6a3a",
+            "haze": 0.8
+          }
+        }
+      ],
+      "arrive": {
+        "other": [
+          "Sam|Another dose. Keep going."
+        ],
+        "final": [
+          "Sam|Last dose. Get to the helicopter."
+        ]
+      },
+      "won": {
+        "title": "THE CURE",
+        "text": "The helicopter lands on the hospital ship's deck as the sun comes up. They take the case from your hands, and then they give you the first dose they make. Ashmoor is where it began. It is where it ends. You made it."
       }
     }
   ]

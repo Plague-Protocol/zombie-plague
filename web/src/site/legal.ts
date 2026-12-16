@@ -2,11 +2,13 @@
 // words, and only what the game really does: when the game changes what it keeps or how money moves, change these too.
 import type { Page } from './pages';
 import { ICON } from './kit';
+import { CITY_CARDS } from '../seams/cities';
 
 /** Who runs the game, as these pages and the footer name it. */
 export const OPERATOR = 'the Zombie Plague team';
 export const SUPPORT = 'support@zplague.xyz';
 const UPDATED = '11 December 2026';
+const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 
 /** The contents and back-to-top links scroll within the page (not a route change). */
 function docMount(root: HTMLElement): void {
@@ -44,8 +46,8 @@ export const about: Page = {
   <div class="wrap page about">
     <div class="abhero ab2"><span class="abstamp">Outbreak</span>
       <div class="abtext"><div class="kicker">Case file &middot; About</div><h1 class="ph1">Zombie Plague</h1>
-        <p>A survival horror game in your browser. You were bitten, and the clock is your infection: do each district's jobs, find the doses and get out before you turn. Three cities, each harder than the last, and a ranked night every day with the same streets for everyone.</p>
-        <div class="abfacts"><span><b>3</b><small>cities</small></span><span><b>9</b><small>chapters</small></span><span><b>2&ndash;8</b><small>players a room</small></span><span><b>100%</b><small>runs replayed</small></span></div>
+        <p>A survival horror game in your browser. You were bitten, and the clock is your infection: do each district's jobs, find the doses and get out before you turn. ${WORDS[CITY_CARDS.length] ?? CITY_CARDS.length} cities, each harder than the last, and a ranked night every day with the same streets for everyone.</p>
+        <div class="abfacts"><span><b>${CITY_CARDS.length}</b><small>cities</small></span><span><b>${CITY_CARDS.reduce((n, c) => n + c.chapters, 0)}</b><small>chapters</small></span><span><b>2&ndash;8</b><small>players a room</small></span><span><b>100%</b><small>runs replayed</small></span></div>
       </div>
       <div class="abimg"><img src="/intro/bg-zombie-portrait.webp" alt="" loading="lazy" /><span class="abrec"><i></i>Subject 0</span></div>
     </div>

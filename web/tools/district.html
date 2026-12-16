@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- A district from above, as the game builds and lights it: `npm run dev`, then
+     /tools/district.html?city=dustwater&chapter=1 (or ?theme=marsh&seed=7), with &x=160&z=160&h=90 to move the camera.
+     For looking at a new district's ground, buildings and light without playing to it. -->
+<html><head><meta charset="utf-8"><title>District</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000}canvas{display:block}</style></head>
+<body><script type="module">
+import { AmbientLight, Color, DirectionalLight, Fog, HemisphereLight, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer } from 'three';
+import { setContent, cityDef } from '/../core/content.ts';
+import { generateMap } from '/../core/map.ts';
+import { buildCity } from '/src/render/city.ts';
+
+const q = new URLSearchParams(location.search);
+setContent(await (await fetch('/content/tasks.json')).json());
+const ch = cityDef(q.get('city') ?? 'halden').chapters[Number(q.get('chapter') ?? 0)] ?? {};
+const theme = q.get('theme') ?? ch.theme ?? 'downtown';
+const L = ch.light ?? {}, hex = (c, d) => (c ? parseInt(c.slice(1), 16) : d);
+const map = generateMap(Number(q.get('seed') ?? 7), theme);
+const city = buildCity(map, 7, hex(L.lamp, 0xffcf8a));
+const scene = new Scene();
+scene.add(city.group, city.pools);
+scene.fog = new Fog(hex(L.fog, 0x0b0d12), 60, 260 * (L.haze ?? 1));
+scene.add(new HemisphereLight(hex(L.sky, 0x5a6c94), hex(L.ground, 0x262018), 2.2));
+scene.add(new AmbientLight(0xffffff, 0.5));
+const moon = new DirectionalLight(hex(L.moon, 0xa8bcff), 1.6); moon.position.set(-60, 120, 40); scene.add(moon);
+const r = new WebGLRenderer({ antialias: true });
+r.setSize(innerWidth, innerHeight); r.outputColorSpace = SRGBColorSpace; r.setClearColor(new Color(hex(L.fog, 0x0b0d12)));
+document.body.appendChild(r.domElement);
+const x = Number(q.get('x') ?? 160), z = Number(q.get('z') ?? 160), h = Number(q.get('h') ?? 90);
+const cam = new PerspectiveCamera(45, innerWidth / innerHeight, 0.5, 900);
+cam.position.set(x, h, z + h * 0.75); cam.lookAt(x, 0, z);
+r.render(scene, cam);
+window.__ready = true;
+</script></body></html>

@@ -15,6 +15,15 @@ const SOLID_COLORS: Record<string, string> = {
   tower: '#15161a', building: '#15161a', shop: '#2a2622', house: '#4a3a30', warehouse: '#24272c', container: '#5a3a2a',
   store: '#8c2422', hospital: '#c8c8c0', bus: '#6a6a60', truck: '#3f4628', sandbag: '#7a6a4a', ambulance: '#d8d8d2', tree: '#2e5a33', deadtree: '#4a4136', water: '#0f2a3d',
   wall: '#6a6258', counter: '#4a3e32',
+  ruin: '#1d1b19', tank: '#9a968c', jack: '#c8a020', cactus: '#4a6a34', rock: '#5a4e40',
+};
+/** Districts in the desert and in the burnt cities: sand, salt and ash instead of grass. */
+const THEME_DISTRICTS: Record<string, Record<string, string>> = {
+  desert: { residential: '#5a4a34', park: '#6a5638', outskirts: '#6a5638' },
+  oilfield: { residential: '#4a4034', industrial: '#5a4a34', outskirts: '#6a5638' },
+  saltflat: { residential: '#4a4540', industrial: '#8a857a', outskirts: '#9a958a' },
+  wasteland: { residential: '#2e2c2a', park: '#2a2826', outskirts: '#2e2a27', downtown: '#34322f' },
+  ruins: { residential: '#2e2c2a', park: '#3a3a32', outskirts: '#2e2a27', downtown: '#3a3835' },
 };
 
 /** The left safe-area inset (a phone's notch in landscape), in CSS px. */
@@ -32,7 +41,7 @@ export function drawBase(map: MapData, fallen: number[] = []): HTMLCanvasElement
   g.fillStyle = '#5a5d63'; // roads
   g.fillRect(0, 0, map.size, map.size);
   for (const b of map.blocks) {
-    g.fillStyle = DISTRICT_COLORS[b.district] ?? '#333';
+    g.fillStyle = (map.theme && THEME_DISTRICTS[map.theme]?.[b.district]) ?? DISTRICT_COLORS[b.district] ?? '#333';
     g.fillRect(b.x, b.y, b.size, b.size);
   }
   for (const i of fallen) {
@@ -45,13 +54,14 @@ export function drawBase(map: MapData, fallen: number[] = []): HTMLCanvasElement
   for (const d of map.decor) {
     if (d.kind === 'pier') { g.fillStyle = '#5a4a35'; g.fillRect(d.x, d.y, d.w, d.h); }
     if (d.kind === 'canopy') { g.fillStyle = '#7a7670'; g.fillRect(d.x, d.y, d.w, d.h); }
+    if (d.kind === 'flood') { g.fillStyle = 'rgba(20,52,62,.85)'; g.fillRect(d.x, d.y, d.w, d.h); }
   }
   for (const it of map.interiors) { g.fillStyle = '#3c3830'; g.fillRect(it.x, it.y, it.w, it.h); } // a floor you can cross; its walls go over it
   for (const o of map.buildings) {
     const col = SOLID_COLORS[o.kind];
     if (!col) continue;
     g.fillStyle = col;
-    if (o.kind === 'tree' || o.kind === 'deadtree') { g.beginPath(); g.arc(o.x + o.w / 2, o.y + o.h / 2, 1.6, 0, Math.PI * 2); g.fill(); }
+    if (o.kind === 'tree' || o.kind === 'deadtree' || o.kind === 'cactus') { g.beginPath(); g.arc(o.x + o.w / 2, o.y + o.h / 2, 1.6, 0, Math.PI * 2); g.fill(); }
     else g.fillRect(o.x, o.y, o.w, o.h);
   }
   return c;

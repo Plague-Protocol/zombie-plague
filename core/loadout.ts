@@ -6,6 +6,7 @@ import { applySurvivor, type SurvivorId } from './survivors';
 
 /** Things you own outright and may bring: weapons beyond the pistol and baton, gear, and supplies. */
 export type KitId = 'shotgun' | 'rifle' | 'bat' | 'machete' | 'axe' | 'sledge' | 'chainsaw' | 'smg' | 'hunting' | 'crossbow'
+  | 'revolver' | 'flamer' | 'katana'
   | 'vest' | 'helmet' | 'boots' | 'gloves' | 'ammo' | 'bottles' | 'grenades' | 'molotovs' | 'cash';
 /** A permanent upgrade of a weapon, owned by level (1..UPGRADE_LEVELS). */
 export type UpId = `${WeaponKind}.${UpgradeKind}`;
@@ -23,7 +24,7 @@ export interface Loadout {
 
 /** The two weapons everyone starts with. */
 export const STANDARD: readonly WeaponKind[] = ['pistol', 'baton'];
-export const ALL_WEAPONS: readonly WeaponKind[] = ['pistol', 'baton', 'bat', 'machete', 'axe', 'sledge', 'chainsaw', 'shotgun', 'smg', 'crossbow', 'rifle', 'hunting'];
+export const ALL_WEAPONS: readonly WeaponKind[] = ['pistol', 'baton', 'bat', 'machete', 'axe', 'katana', 'sledge', 'chainsaw', 'revolver', 'shotgun', 'smg', 'crossbow', 'rifle', 'hunting', 'flamer'];
 export const isWeapon = (w: unknown): w is WeaponKind => typeof w === 'string' && (ALL_WEAPONS as readonly string[]).includes(w);
 const kitWeapon = (k: KitId): k is KitId & WeaponKind => isWeapon(k);
 /** The weapons a loadout puts in your hands. */
@@ -36,7 +37,7 @@ export function applyLoadout(a: Arsenal, funds: number, l: Loadout | undefined):
   for (const w of l.kit.filter(kitWeapon)) if (!a.owned.includes(w)) a.owned.push(w);
   for (const [key, n] of Object.entries(l.ups)) {
     const [w, u] = key.split('.') as [WeaponKind, UpgradeKind];
-    if (n) (a.upgrades[w] ??= { damage: 0, mag: 0, reload: 0, quiet: 0, scope: 0 })[u] = n;
+    if (n) (a.upgrades[w] ??= { damage: 0, mag: 0, reload: 0, quiet: 0, scope: 0, grip: 0 })[u] = n;
   }
   for (const g of Object.keys(GUNS) as GunKind[]) {
     if (!a.owned.includes(g)) continue;

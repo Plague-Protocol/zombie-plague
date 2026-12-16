@@ -577,6 +577,56 @@ function weapon(name, m, extras) {
   weapon('chainsaw', m, { finish: 0xe07a1f });
 }
 
+{ // revolver: a heavy six-shot, long barrel with a top rib, a fluted cylinder, a wooden grip (finish: the grip)
+  const m = new Model();
+  m.profile(rounded([[0.16, 0.2], [0.16, 0.08], [0.05, 0.06], [-0.07, 0.08], [-0.09, 0.15], [-0.06, 0.2]], [0.01, 0.01, 0.01, 0.02, 0.02, 0.01]), 0.05, STEEL, { bevel: 0.008 }); // frame
+  m.cyl(0.39, 0.165, 0, 0.022, 0.022, 0.46, 'x', STEEL, 12); // barrel
+  m.box(0.39, 0.195, 0, 0.46, 0.022, 0.026, STEEL_HI); // top rib
+  m.box(0.39, 0.135, 0, 0.42, 0.03, 0.03, STEEL); // ejector rod shroud
+  m.box(0.6, 0.218, 0, 0.03, 0.026, 0.012, 0x101010); // front sight
+  m.cyl(0.625, 0.165, 0, 0.012, 0.012, 0.01, 'x', 0x050505, 8); // bore
+  m.cyl(0.08, 0.14, 0, 0.058, 0.058, 0.13, 'x', BLUED, 6); // cylinder
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + Math.PI / 6; m.box(0.08, 0.14 + Math.sin(a) * 0.058, Math.cos(a) * 0.058, 0.1, 0.012, 0.012, 0x15171a); } // flutes
+  m.box(-0.08, 0.21, 0, 0.04, 0.03, 0.02, STEEL_HI, rz(-0.5)); // hammer
+  m.profile(rounded([[0.06, 0.07], [0.05, 0.02], [0.0, 0.0], [-0.03, 0.06]], 0.01), 0.026, STEEL, { holes: [[[0.045, 0.06], [0.035, 0.025], [0.003, 0.015], [-0.012, 0.06]]] }); // trigger guard
+  m.box(0.02, 0.04, 0, 0.01, 0.035, 0.01, 0x101010, rz(0.3)); // trigger
+  m.profile(rounded([[-0.03, 0.08], [-0.07, 0.08], [-0.15, -0.14], [-0.1, -0.17], [-0.04, -0.15], [-0.01, 0.05]], [0, 0.01, 0.03, 0.03, 0.02, 0.01]), 0.06, PAINT(1), { bevel: 0.012 }); // grip
+  m.cyl(-0.07, -0.05, 0, 0.01, 0.01, 0.064, 'z', BRASS, 8); // grip screw
+  weapon('revolver', m, { muzzle: [0.63, 0.165, 0], finish: WOOD_DARK });
+}
+
+{ // flamethrower: a fuel tank under a long wand, a shrouded nozzle with a pilot light, a front grip (finish: the tank)
+  const m = new Model();
+  m.cyl(0.08, 0.02, 0, 0.09, 0.09, 0.5, 'x', PAINT(1), 14); // fuel tank
+  for (const x of [-0.17, 0.33]) m.cyl(x, 0.02, 0, 0.092, 0.092, 0.03, 'x', 0x2a2b2e, 14); // tank end caps
+  m.box(0.08, 0.02, 0.092, 0.2, 0.05, 0.004, 0xd8c030); // hazard label
+  m.cyl(0.42, 0.19, 0, 0.03, 0.028, 0.9, 'x', STEEL, 12); // wand
+  m.cyl(0.9, 0.19, 0, 0.055, 0.045, 0.14, 'x', 0x2a2b2e, 12); // nozzle shroud
+  m.cyl(0.975, 0.19, 0, 0.03, 0.03, 0.02, 'x', 0x050505, 10); // nozzle
+  m.cyl(0.9, 0.25, 0, 0.012, 0.012, 0.08, 'x', BRASS, 8); // pilot tube
+  m.cyl(0.95, 0.25, 0, 0.016, 0.016, 0.02, 'x', 0xff8a2a, 8); // pilot light
+  m.cyl(0.36, 0.1, 0, 0.014, 0.014, 0.18, 'y', 0x1d1e20, 8); // feed hose
+  m.profile(rounded([[0.0, 0.18], [0.02, 0.17], [-0.04, -0.06], [-0.11, -0.06], [-0.08, 0.18]], [0, 0.01, 0.015, 0.02, 0]), 0.06, 0x2a2b2e, { bevel: 0.012 }); // rear grip
+  m.profile(rounded([[0.66, 0.17], [0.69, 0.16], [0.66, -0.02], [0.6, -0.02], [0.61, 0.17]], [0, 0.01, 0.015, 0.02, 0]), 0.055, 0x2a2b2e, { bevel: 0.01 }); // front grip
+  m.box(-0.18, 0.12, 0, 0.12, 0.08, 0.06, 0x3a3c40); // valve body
+  weapon('flamer', m, { muzzle: [0.99, 0.19, 0], finish: 0xa8321e });
+}
+
+{ // katana: a long, slightly curved blade with a pale edge, a round guard, a wrapped handle (finish: the wrap)
+  const m = new Model();
+  const spine = [], edge = [], bright = [];
+  for (let i = 0; i <= 10; i++) { const t = i / 10, y = 0.27 + t * 1.0, bow = Math.sin(t * Math.PI * 0.5) * 0.07; spine.push([-0.035 - bow, y]); edge.push([0.045 - bow, y]); bright.push([0.02 - bow, y]); }
+  const tip = [-0.09, 1.34]; // the point, swept back toward the spine
+  m.profile([...edge.slice(0, 10), tip, ...spine.slice(0, 10).reverse()], 0.016, 0xb4b9c0, { bevel: 0.004 }); // blade
+  m.profile([...edge.slice(0, 10), tip, ...bright.slice(0, 10).reverse()], 0.02, 0xeef0f3); // the bright cutting edge (the hamon)
+  m.cyl(0, 0.255, 0, 0.075, 0.075, 0.016, 'y', 0x2a2b2e, 14); // tsuba (the guard)
+  m.cyl(0, 0.275, 0, 0.026, 0.024, 0.03, 'y', BRASS, 10); // habaki (the collar)
+  m.cyl(0, 0.04, 0, 0.026, 0.024, 0.42, 'y', PAINT(1), 10); // handle
+  for (let i = 0; i < 9; i++) m.box(0, -0.13 + i * 0.042, 0, 0.056, 0.012, 0.03, 0xe8e2d0, { x: 0, y: i % 2 ? 0.6 : -0.6, z: 0, order: 'XYZ', isEuler: true }); // the diamond wrap
+  m.cyl(0, -0.18, 0, 0.028, 0.028, 0.025, 'y', 0x2a2b2e, 10); // pommel cap
+  weapon('katana', m, { finish: 0x1d1a24 });
+}
+
 // ---------------------------------------------------------------- write
 
 const scene = new Scene();

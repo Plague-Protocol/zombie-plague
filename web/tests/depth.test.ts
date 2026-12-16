@@ -30,7 +30,7 @@ describe('deeper chapters and higher threat', () => {
 
   it('the first cities keep the depths and threat they always had', () => {
     expect([0, 1, 2].map((k) => chapterDepth(k, 'halden'))).toEqual([0, 1, 2]);
-    for (const c of cities()) {
+    for (const c of cities().slice(0, 3)) { // Port Halden, Redwater, Kessington (the later ones go deeper)
       expect(cityThreat(c.id)).toBeLessThanOrEqual(2);
       for (let k = 0; k < c.chapters.length; k++) expect(chapterDepth(k, c.id)).toBeLessThanOrEqual(2);
     }

@@ -11,7 +11,7 @@ import {
   LATCH_MAX, LATCH_SHAKE_SPEED, AMMO_PRICES, GUNS, KILL_REWARD, MEDKIT_PRICE, MELEE, MELEE_FALLOFF, MELEE_TIRE, FAR_SHARE, FAR_DAMAGE, PRECISE_GUNS, PICKUP_RADIUS,
   SAFE_AFTER, STAGGER_SECONDS, START_AMMO, START_FUNDS, STORE_DOOR_RADIUS, UPGRADE_BASE, UPGRADE_EFFECT, UPGRADE_FACTOR,
   UPGRADE_MAX, upgradesFor, WEAPON_PRICES, ZOMBIE_HEALTH, BOOTS, GLOVES, GRENADE_DAMAGE, GRENADE_NOISE, GRENADE_PRICE, GRENADE_RADIUS,
-  FIRE_DPS, FIRE_LURE, FIRE_RADIUS, FIRE_SECONDS, MOLOTOV_PRICE,
+  FIRE_DPS, FIRE_LURE, FIRE_RADIUS, FIRE_SECONDS, MOLOTOV_PRICE, FLAME_BURN, FLAME_BURN_DPS, FLAME_PIERCE,
   ALARM_RADIUS, ALARM_SECONDS, ALARM_SHOT_RADIUS, BOTTLE_FLIGHT, BOTTLE_RANGE, BOTTLES_PRICE, CLEAR_COUNT, FUEL_SECONDS,
   JERRYCAN_FUEL, JERRYCAN_PRICE, LURE_RADIUS, LURE_SECONDS, PUMP_RATE, REFUEL_SECONDS, SEARCH_SECONDS, START_BOTTLES,
   SURVIVOR_FUNDS, TALK_SECONDS,
@@ -80,7 +80,7 @@ export function chapterSeed(night: number, chapter: number): number {
 export const isMelee = (w: WeaponKind): w is MeleeKind => w in MELEE;
 export const isGun = (w: WeaponKind): w is GunKind => w in GUNS;
 
-const noUpgrades = () => ({ damage: 0, mag: 0, reload: 0, quiet: 0, scope: 0 });
+const noUpgrades = () => ({ damage: 0, mag: 0, reload: 0, quiet: 0, scope: 0, grip: 0 });
 const ALL_GUNS = Object.keys(GUNS) as GunKind[];
 const ALL_KINDS = [...ALL_GUNS, ...(Object.keys(MELEE) as MeleeKind[])];
 /** Every weapon at no upgrade (older arsenals may lack a weapon added since). */
@@ -107,7 +107,7 @@ export function meleeStats(a: Arsenal, w: MeleeKind) {
   return {
     ...base,
     damage: base.damage * (1 + UPGRADE_EFFECT.damage * (a.upgrades[w]?.damage ?? 0)) * (1 + (a.perks?.melee ?? 0)),
-    interval: base.interval * (a.gloves ? 1 - GLOVES.swing : 1),
+    interval: base.interval * (a.gloves ? 1 - GLOVES.swing : 1) * (1 - UPGRADE_EFFECT.grip * (a.upgrades[w]?.grip ?? 0)),
   };
 }
 
@@ -256,7 +256,7 @@ export function createGame(
   const carryFor = (seat: number): Carry => opts.carry ?? withLoadout({
     arsenal: {
       weapon: 'pistol', owned: ['pistol', 'baton'],
-      mag: { pistol: GUNS.pistol.mag, shotgun: 0, rifle: 0, smg: 0, hunting: 0, crossbow: 0 },
+      mag: { pistol: GUNS.pistol.mag, shotgun: 0, rifle: 0, smg: 0, hunting: 0, crossbow: 0, revolver: 0, flamer: 0 },
       ammo: { ...START_AMMO },
       upgrades: freshUpgrades(),
       fireCd: 0, reloadT: 0, swing: 0, bottles: START_BOTTLES, cans: 0, gear: { vest: 0, helmet: 0 },
@@ -1836,8 +1836,16 @@ function blast(s: GameState, at: Vec2): void {
   }
 }
 
-/** Molotov fires burn down; whatever stands in one burns. */
+/** Molotov fires burn down; whatever stands in one burns, and so does whatever the flamethrower has set alight. */
 function updateFires(s: GameState, dt: number): void {
+  for (const z of s.zombies) {
+    if (!z.burnT) continue;
+    if (z.action === 'dead') { delete z.burnT; continue; }
+    z.burnT = Math.max(0, z.burnT - dt);
+    if (!z.burnT) delete z.burnT;
+    z.health -= FLAME_BURN_DPS * dt;
+    if (z.health <= 0) hurtZombie(s, z, 0, dcos(z.heading), dsin(z.heading));
+  }
   if (!s.fires.length) return;
   for (const f of s.fires) {
     f.t -= dt;
@@ -2177,14 +2185,21 @@ function updateWeapons(s: GameState, input: Input, dt: number): void {
     const far = spec.range * (s.player.roof !== null ? ROOF_RANGE : 1);
     const wall = rayToWall(s, p, dx, dy, far);
     const reach = Math.min(far, wall);
-    // first zombie the ray passes through
+    // first zombie the ray passes through (fire goes on through all of them, and sets each alight)
     let hit: Zombie | null = null, hitT = reach;
+    const pierce = FLAME_PIERCE.includes(w);
     for (const z of s.zombies) {
       if (z.action === 'dead' || z.action === 'dormant') continue; // shots pass over the ones lying down
       const ox = z.pos.x - p.x, oy = z.pos.y - p.y;
       const t = ox * dx + oy * dy;
       if (t <= 0 || t >= hitT) continue;
       if (Math.abs(ox * dy - oy * dx) > ZOMBIE_RADIUS + 0.2) continue;
+      if (pierce) {
+        if (s.mode === 'room' && playerOnRay(s, p, dx, dy, t)) continue; // a person in the way takes it (below)
+        z.burnT = FLAME_BURN;
+        hurtZombie(s, z, spec.damage, dx, dy, STAGGER_SECONDS * 0.3, 0.05);
+        continue;
+      }
       hit = z; hitT = t;
     }
     const vic = s.mode === 'room' ? playerOnRay(s, p, dx, dy, hitT) : null; // in a room the first thing on the line may be a person
@@ -2192,7 +2207,7 @@ function updateWeapons(s: GameState, input: Input, dt: number): void {
     const precise = PRECISE_GUNS.includes(w);
     const dmg = spec.damage * (hitT > far * FAR_SHARE && !precise ? FAR_DAMAGE : 1);
     if (vic) hurtOther(s, s.cur, vic.who, dmg);
-    else if (hit) hurtZombie(s, hit, dmg, dx, dy, STAGGER_SECONDS, 0.25, !precise);
+    else if (hit) hurtZombie(s, hit, dmg, dx, dy, STAGGER_SECONDS, 0.25, !precise && !pierce);
     if (k === 0) s.events.push({ type: 'shot', weapon: w, from: { ...p }, to: { x: p.x + dx * hitT, y: p.y + dy * hitT }, hit: hit?.id ?? null });
   }
 

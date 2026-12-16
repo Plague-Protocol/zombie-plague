@@ -21,14 +21,17 @@ function chapterOf(city: string, chapter: number, night: number): GameState {
 }
 
 describe('cities', () => {
-  it('the content has three cities, each opening onto its own run of chapters', () => {
+  it('the content has five cities, each opening onto its own run of chapters', () => {
     expect(validate(content())).toEqual([]);
-    expect(cities().map((c) => c.id)).toEqual(['halden', 'redwater', 'kessington']);
-    expect(cities().map((c) => c.chapters.length)).toEqual([3, 4, 2]);
+    expect(cities().map((c) => c.id)).toEqual(['halden', 'redwater', 'kessington', 'dustwater', 'ashmoor']);
+    expect(cities().map((c) => c.chapters.length)).toEqual([3, 4, 2, 3, 3]);
     // Port Halden is as it always was: two missions a chapter, its difficulty the chapter
     for (let k = 0; k < 3; k++) { expect(chapterSteps(k, 'halden').count).toBe(2); expect(chapterDepth(k, 'halden')).toBe(k); }
     // and each city keeps its own last selves (Port Halden's slots unchanged)
-    expect([selfSlot(undefined, 2), selfSlot('halden', 1), selfSlot('redwater', 0), selfSlot('kessington', 1)]).toEqual([2, 1, 8, 17]);
+    expect([selfSlot(undefined, 2), selfSlot('halden', 1), selfSlot('redwater', 0), selfSlot('kessington', 1), selfSlot('dustwater', 0), selfSlot('ashmoor', 2)]).toEqual([2, 1, 8, 17, 24, 34]);
+    // each city is harder than the one before it
+    const threats = cities().map((c) => c.threat ?? 0);
+    threats.slice(1).forEach((t, i) => expect(t).toBeGreaterThan(threats[i]!));
   });
 
   it('every chapter deals the missions it says, all of them reachable, and ends the city on its last', () => {
@@ -55,6 +58,23 @@ describe('cities', () => {
     expect(kinds('redwater', 3).has('lab')).toBe(true);
     expect(kinds('kessington', 0).has('tent')).toBe(true); // the army's posts
     expect(chapterOf('redwater', 2, 7).map.decor.some((d) => d.kind === 'pool')).toBe(true); // the estate
+    // Dustwater: cactus and adobe in the sand, pump jacks and tanks on the oil field, salt and boulders on the flats
+    expect(kinds('dustwater', 0).has('cactus')).toBe(true);
+    expect(chapterOf('dustwater', 0, 7).map.decor.some((d) => d.kind === 'sand')).toBe(true);
+    expect(kinds('dustwater', 1).has('jack') && kinds('dustwater', 1).has('tank')).toBe(true);
+    expect(kinds('dustwater', 2).has('rock')).toBe(true);
+    expect(chapterOf('dustwater', 2, 7).map.decor.some((d) => d.kind === 'salt')).toBe(true);
+    // Ashmoor: floodwater in the streets, burnt shells and craters, the army's last camp among the ruins
+    expect(chapterOf('ashmoor', 0, 7).map.decor.filter((d) => d.kind === 'flood').length).toBeGreaterThan(20);
+    expect(kinds('ashmoor', 1).has('ruin')).toBe(true);
+    expect(chapterOf('ashmoor', 1, 7).map.decor.some((d) => d.kind === 'crater')).toBe(true);
+    expect(kinds('ashmoor', 2).has('ruin') && kinds('ashmoor', 2).has('tent')).toBe(true);
+    // every one still has houses to search and somewhere to go in
+    for (const [city, ch] of [['dustwater', 0], ['dustwater', 1], ['dustwater', 2], ['ashmoor', 0], ['ashmoor', 1], ['ashmoor', 2]] as const) {
+      const g = chapterOf(city, ch, 7);
+      expect(g.houses.length, `${city} ${ch + 1} houses`).toBeGreaterThan(2);
+      expect(g.map.interiors.length, `${city} ${ch + 1} interiors`).toBeGreaterThan(0);
+    }
   });
 
   it('a whole city can be played through, chapter by chapter, to its own ending', () => {

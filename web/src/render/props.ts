@@ -194,10 +194,10 @@ export function pickupMesh(kind: PickupKind, yaw: number): Group {
   const item: Object3D = kind === 'ammo' ? ammoMesh() : kind === 'bottles' ? bottlesMesh() : kind === 'jerrycan' ? jerrycanMesh()
     : kind === 'antiviral' ? antiviralMesh() : kind === 'sponsor' ? sponsorMesh()
     : kind === 'vest' || kind === 'helmet' ? gearMesh(kind) : weaponMesh(kind);
-  if (kind === 'baton' || kind === 'bat' || kind === 'machete' || kind === 'axe' || kind === 'sledge' || kind === 'chainsaw') {
+  if (kind === 'baton' || kind === 'bat' || kind === 'machete' || kind === 'axe' || kind === 'sledge' || kind === 'chainsaw' || kind === 'katana') {
     item.rotation.set(0, 0, Math.PI / 2); // lying along the ground
     item.position.y = 0.07;
-  } else if (kind === 'pistol' || kind === 'shotgun' || kind === 'rifle' || kind === 'smg' || kind === 'hunting' || kind === 'crossbow') {
+  } else if (kind === 'pistol' || kind === 'shotgun' || kind === 'rifle' || kind === 'smg' || kind === 'hunting' || kind === 'crossbow' || kind === 'revolver' || kind === 'flamer') {
     item.rotation.set(Math.PI / 2, 0, 0); // on its side, flat on the ground
     item.position.y = 0.05;
   } else if (kind === 'vest') {
@@ -905,6 +905,9 @@ export class Evac {
 }
 
 /** Short-lived combat effects from pools: tracers, muzzle flashes, blood and sparks. */
+/** The most fire particles alive at once. */
+const FLAMES = 120;
+
 export class Effects {
   private tracers: InstancedMesh;
   private tracerLife: number[] = [];
@@ -917,6 +920,9 @@ export class Effects {
   private col = new Color();
   /** Swing trails: a flat crescent swept over the arc, drawn on as the swing goes round, then fading. */
   private slashes: Array<{ mesh: Mesh; t: number; sweep: number; life: number; segs: number }> = [];
+  /** Fire: the flamethrower's jets and the embers off whatever is burning. Its own pool, so a long burst never takes the blood's. */
+  private flames: InstancedMesh;
+  private fl: Array<{ p: Vector3; v: Vector3; life: number; max: number; size: number }> = [];
   private scene: Scene;
 
   constructor(scene: Scene) {
@@ -932,8 +938,11 @@ export class Effects {
     this.particles = new InstancedMesh(new BoxGeometry(0.14, 0.14, 0.14), new MeshBasicMaterial(), 48);
     this.particles.frustumCulled = false;
     this.particles.count = 0;
+    this.flames = new InstancedMesh(new BoxGeometry(0.3, 0.3, 0.3), new MeshBasicMaterial({ transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false }), FLAMES);
+    this.flames.frustumCulled = false;
+    this.flames.count = 0;
     this.flash = new PointLight(0xffc870, 0, 10, 1.5);
-    scene.add(this.tracers, this.particles, this.flash);
+    scene.add(this.tracers, this.particles, this.flames, this.flash);
   }
 
   private hide(m: InstancedMesh, i: number): void {
@@ -1003,6 +1012,27 @@ export class Effects {
     this.slashes.splice(i, 1);
   }
 
+  /** A flamethrower's jet from `from` along (dirX, dirZ): tongues of fire that spread, slow and rise as they go. */
+  flame(from: Vector3, dirX: number, dirZ: number, range: number): void {
+    for (let k = 0; k < 7; k++) {
+      if (this.fl.length >= FLAMES) this.fl.shift();
+      const sp = (range / 0.34) * (0.6 + Math.random() * 0.5), side = (Math.random() - 0.5) * 0.5, max = 0.26 + Math.random() * 0.14;
+      this.fl.push({ p: from.clone(), v: new Vector3((dirX - dirZ * side) * sp, (Math.random() - 0.3) * 1.5, (dirZ + dirX * side) * sp), life: max, max, size: 0.6 + Math.random() * 0.6 });
+    }
+    this.flash.position.copy(from);
+    this.flash.color.setHex(0xff8a30);
+    this.flash.distance = 12;
+    this.flash.intensity = 40;
+    this.flashLife = 0.12;
+  }
+
+  /** Embers and a lick of flame off something burning. */
+  burn(at: Vector3): void {
+    if (this.fl.length >= FLAMES) this.fl.shift();
+    const max = 0.3 + Math.random() * 0.25;
+    this.fl.push({ p: at.clone(), v: new Vector3((Math.random() - 0.5) * 0.8, 1.5 + Math.random() * 1.5, (Math.random() - 0.5) * 0.8), life: max, max, size: 0.35 + Math.random() * 0.4 });
+  }
+
   /** Blood thrown one way (where a blow drove it), with a few drops falling short. */
   spray(at: Vector3, dirX: number, dirZ: number, color: number, count: number, speed: number): void {
     for (let k = 0; k < count; k++) {
@@ -1044,7 +1074,23 @@ export class Effects {
       if (this.tracerLife[i]! <= 0) { this.hide(this.tracers, i); this.tracers.instanceMatrix.needsUpdate = true; }
     }
     this.tracers.visible = this.tracerLife.some((l) => l > 0); // nothing flying: no draw
-    if (this.flashLife > 0) { this.flashLife -= dt; if (this.flashLife <= 0) this.flash.intensity = 0; }
+    if (this.flashLife > 0) { this.flashLife -= dt; if (this.flashLife <= 0) { this.flash.intensity = 0; this.flash.color.setHex(0xffc870); } }
+    this.fl = this.fl.filter((q) => (q.life -= dt) > 0);
+    this.fl.forEach((q, i) => {
+      const age = 1 - q.life / q.max; // 0 new, 1 gone
+      q.v.multiplyScalar(Math.max(0, 1 - 3 * dt)); // the jet slows in the air
+      q.v.y += 5 * dt; // and the fire climbs
+      q.p.addScaledVector(q.v, dt);
+      this.tmp.position.copy(q.p);
+      this.tmp.rotation.set(age * 3, age * 5, 0);
+      this.tmp.scale.setScalar(q.size * (0.4 + age * 1.4) * Math.min(1, (1 - age) * 3));
+      this.tmp.updateMatrix();
+      this.flames.setMatrixAt(i, this.tmp.matrix);
+      this.flames.setColorAt(i, this.col.setHex(age < 0.25 ? 0xfff0a0 : age < 0.55 ? 0xff9a30 : age < 0.8 ? 0xd8461a : 0x5a1a0a));
+    });
+    this.flames.count = this.fl.length;
+    this.flames.visible = this.fl.length > 0;
+    if (this.fl.length) { this.flames.instanceMatrix.needsUpdate = true; if (this.flames.instanceColor) this.flames.instanceColor.needsUpdate = true; }
     this.parts = this.parts.filter((q) => (q.life -= dt) > 0);
     this.parts.forEach((q, i) => {
       q.v.y -= 14 * dt;

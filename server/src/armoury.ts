@@ -7,7 +7,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
   DAILY_CAP, DAILY_RATION, earnedFor, EMPTY_LOADOUT, KIT, kitDef, LATE_DAYS, lateFee, LEND_RATES, lendFee, lenderCut, loadoutProblem, loanFee,
-  MAX_GRIT, MAX_LOANS, ROUND_PAY, salePrice, SURVIVORS, svLevel, svPrice, upgradable, upgradePrice, weaponsOf,
+  ALL_WEAPONS, MAX_GRIT, MAX_LOANS, ROUND_PAY, salePrice, SURVIVORS, svLevel, svPrice, upgradable, UPGRADE_NAMES, upgradePrice, weaponsOf,
   type KitId, type Sale, type LendRate, type LoanDays, type Loadout, type Owned, type SurvivorId, type UpId,
 } from '../../core/armoury.ts';
 import { UPGRADE_LEVELS, UPGRADE_MAX } from '../../core/config.ts';
@@ -119,12 +119,12 @@ export async function payForRound(store: Store, accountId: string, ref: string, 
   if (pay > 0) await store.ledger(accountId, pay, 'round', ref);
 }
 
-const upId = z.string().regex(/^(pistol|shotgun|rifle|smg|hunting|crossbow|baton|bat|machete|axe|sledge|chainsaw)\.(damage|mag|reload|quiet|scope)$/);
+const upId = z.string().regex(new RegExp(`^(${ALL_WEAPONS.join('|')})\\.(${Object.keys(UPGRADE_NAMES).join('|')})$`));
 const kitId = z.enum(KIT.map((k) => k.id) as [KitId, ...KitId[]]);
 const loadoutSchema = z.object({
   kit: z.array(kitId).max(KIT.length),
   ups: z.record(upId, z.number().int().min(0).max(UPGRADE_LEVELS)),
-  hand: z.enum(['pistol', 'shotgun', 'rifle', 'smg', 'hunting', 'crossbow', 'baton', 'bat', 'machete', 'axe', 'sledge', 'chainsaw']).optional(),
+  hand: z.enum(ALL_WEAPONS as [WeaponKind, ...WeaponKind[]]).optional(),
   survivor: z.enum(Object.keys(SURVIVORS) as [SurvivorId, ...SurvivorId[]]).optional(),
   grit: z.number().int().min(0).max(MAX_GRIT).optional(),
 });

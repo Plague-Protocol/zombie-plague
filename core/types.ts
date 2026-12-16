@@ -8,6 +8,8 @@ export type ObstacleKind =
   | 'car' | 'wreck' | 'dumpster' | 'barrel' | 'barricade' | 'lamp' | 'tree' | 'deadtree' | 'fence' | 'pump' | 'bench'
   | 'water' | 'store'
   | 'bus' | 'truck' | 'sandbag' | 'ambulance' | 'hospital'
+  /** Dustwater and Ashmoor: a cactus, a boulder, an oil pump jack, a round storage tank, a burnt-out shell of a building. */
+  | 'cactus' | 'rock' | 'jack' | 'tank' | 'ruin'
   /** The newer cities: a stack of felled logs, an army or camping tent, a research lab building. */
   | 'logs' | 'tent' | 'lab'
   /** A walk-in building's walls, and the counters and shelving inside it. */
@@ -22,8 +24,10 @@ export interface HideSpot { id: number; pos: Vec2; kind: 'dumpster' | 'wreck'; b
 export type District = 'downtown' | 'residential' | 'park' | 'industrial' | 'outskirts' | 'water';
 /** What part of the city a chapter is in: the centre, the docks and rail yard, or the edge of town (Port Halden);
  * woods and a logging yard, a lakeside, a gated estate, a research campus (Redwater); an army-held city, freight
- * yards (Kessington). */
-export type Theme = 'downtown' | 'docks' | 'edge' | 'forest' | 'lake' | 'estate' | 'lab' | 'blockade' | 'rail';
+ * yards (Kessington); a desert town, an oil field, the salt flats (Dustwater); a flooded quarter, burnt wasteland,
+ * the ruins at ground zero (Ashmoor). */
+export type Theme = 'downtown' | 'docks' | 'edge' | 'forest' | 'lake' | 'estate' | 'lab' | 'blockade' | 'rail'
+  | 'desert' | 'oilfield' | 'saltflat' | 'marsh' | 'wasteland' | 'ruins';
 
 export interface Block {
   i: number;
@@ -41,7 +45,9 @@ export interface Decor {
   kind: 'grass' | 'dirt' | 'canopy' | 'pier' | 'plaza' | 'lot'
     | 'rubble' | 'litter' | 'luggage' | 'weeds' | 'fallenlamp' | 'scorch' | 'checkpoint' | 'rails'
     /** A swimming pool (the estate), a hazard stripe painted round a lab's yard. */
-    | 'pool' | 'hazard';
+    | 'pool' | 'hazard'
+    /** Drifted sand, salt crust, ash, standing floodwater (you wade through it), a blast crater. */
+    | 'sand' | 'salt' | 'ash' | 'flood' | 'crater';
   x: number;
   y: number;
   w: number;
@@ -97,6 +103,8 @@ export interface Storefront {
 
 export interface MapData {
   size: number;
+  /** The part of the city it is (how the renderer dresses the ground and the houses). */
+  theme?: Theme;
   cols: number; // nav grid is cols x cols, 1 unit per cell
   buildings: Building[]; // every solid obstacle
   blocked: Uint8Array; // 1 = not walkable for pathing
@@ -224,6 +232,8 @@ export interface Zombie {
   /** Drawn to a noise (a smashed bottle, a car alarm): walks there instead of hunting you. */
   lure?: Vec2 | null;
   lureT?: number;
+  /** On fire (a flamethrower's jet): seconds it still burns. */
+  burnT?: number;
   /** Hanging on to a vehicle (its id), at a spot on its body (along, across, in its own frame). */
   latch?: number | null;
   latchAt?: Vec2;
@@ -317,10 +327,10 @@ export interface Fire {
   t: number; // seconds left
 }
 
-export type GunKind = 'pistol' | 'shotgun' | 'rifle' | 'smg' | 'hunting' | 'crossbow';
-export type MeleeKind = 'baton' | 'bat' | 'machete' | 'axe' | 'sledge' | 'chainsaw';
+export type GunKind = 'pistol' | 'shotgun' | 'rifle' | 'smg' | 'hunting' | 'crossbow' | 'revolver' | 'flamer';
+export type MeleeKind = 'baton' | 'bat' | 'machete' | 'axe' | 'sledge' | 'chainsaw' | 'katana';
 export type WeaponKind = GunKind | MeleeKind;
-export type UpgradeKind = 'damage' | 'mag' | 'reload' | 'quiet' | 'scope';
+export type UpgradeKind = 'damage' | 'mag' | 'reload' | 'quiet' | 'scope' | 'grip';
 /** What the Throw button throws. */
 export type ThrowKind = 'bottle' | 'grenade' | 'molotov';
 

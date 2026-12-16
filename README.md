@@ -372,12 +372,15 @@ poses play on the upper body only, over whatever the legs are doing. Credits:
 
 Our own models, drawn in code by `web/tools/build-models.mjs` (side profiles extruded with rounded
 edges, turned wheels and bats) into `web/public/assets/models/models.glb`: sedan, pickup, van, a
-motorbike, pistol, shotgun, rifle, baton, bat and machete. Each is one
+motorbike, the helicopter, and every weapon (pistol, revolver, SMG, shotgun, rifle, hunting rifle, crossbow,
+flamethrower; baton, bat, machete, fire axe, katana, sledgehammer, chainsaw). Each is one
 vertex-coloured mesh (one draw call; vehicles add one for their lights). Parts in the marker colour
 (magenta) take a **finish** at load: a car's paint, a gun's furniture. That is the hook for personal
 assets: same model, the owner's finish (`modelGeometry(name, finish)` in `web/src/render/models.ts`).
 Rebuild with `node web/tools/build-models.mjs web/public/assets/models/models.glb`; look at them (with a
-colour picker) at `/tools/models.html` under `npm run dev`.
+colour picker) at `/tools/models.html` under `npm run dev`. An armoury picture is a screenshot of
+`/tools/items.html?item=<weapon>` (640x400, transparent), shrunk to 320x200 WebP in `web/public/armoury/`.
+A district can be looked at from above, lit as its chapter, at `/tools/district.html?city=ashmoor&chapter=1`.
 
 ## Performance budget
 

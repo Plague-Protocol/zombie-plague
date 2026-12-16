@@ -28,8 +28,8 @@ const RARITY = ['Common', 'Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'] as 
 const rarity = (points: number) => Math.max(1, Math.min(5, points));
 const pointsOf = (id: string) => (KIT.find((k) => k.id === id)?.points ?? 0);
 const CLASS: Record<string, string> = {
-  pistol: 'Sidearm', shotgun: 'Shotgun', rifle: 'Assault', smg: 'SMG', hunting: 'Marksman', crossbow: 'Silent',
-  baton: 'Melee', bat: 'Melee', machete: 'Blade', axe: 'Melee', sledge: 'Heavy', chainsaw: 'Power tool',
+  pistol: 'Sidearm', shotgun: 'Shotgun', rifle: 'Assault', smg: 'SMG', hunting: 'Marksman', crossbow: 'Silent', revolver: 'Sidearm', flamer: 'Fire',
+  baton: 'Melee', bat: 'Melee', machete: 'Blade', axe: 'Melee', sledge: 'Heavy', chainsaw: 'Power tool', katana: 'Blade',
 };
 const classOf = (id: string) => CLASS[id] ?? (KIT.find((k) => k.id === id)?.group === 'gear' ? 'Gear' : 'Supply');
 /** A display case: the picture lit on its shelf, corner marks, and what it is. */
@@ -141,9 +141,9 @@ export function mountArmoury(root: HTMLElement): void {
     const top = (w: string) => upgradable(w as WeaponKind).reduce((n, u) => n + UPGRADE_MAX[u], 0);
     const w = upw as WeaponKind, r = rarity(pointsOf(w)), gun = w in GUNS;
     /** A weapon's numbers at a set of levels. */
-    const at = (lvl: Partial<Record<UpgradeKind, number>>) => {
+    const at = (lvl: Partial<Record<UpgradeKind, number>>): Record<string, number> => {
       const e = UPGRADE_EFFECT, n = (u: UpgradeKind) => lvl[u] ?? 0;
-      if (!gun) { const m = MELEE[w as keyof typeof MELEE]; return { damage: m.damage * (1 + e.damage * n('damage')) }; }
+      if (!gun) { const m = MELEE[w as keyof typeof MELEE]; return { damage: m.damage * (1 + e.damage * n('damage')), swing: m.interval * (1 - e.grip * n('grip')) }; }
       const g = GUNS[w as keyof typeof GUNS];
       return { damage: g.damage * g.pellets * (1 + e.damage * n('damage')), mag: Math.round(g.mag * (1 + e.mag * n('mag'))), reload: g.reload * (1 - e.reload * n('reload')),
         noise: g.noise * (1 - e.quiet * n('quiet')), range: g.range * (1 + e.scope * n('scope')) };
@@ -151,14 +151,14 @@ export function mountArmoury(root: HTMLElement): void {
     const ups = upgradable(w), own = Object.fromEntries(ups.map((u) => [u, has(w, u)])), full = Object.fromEntries(ups.map((u) => [u, UPGRADE_MAX[u]]));
     const base = at({}), now = at(own), max = at(full);
     // the stat sheet: one row a number; for reload and noise less is better, so the bar is how far below the worst it is
-    type Row = [label: string, key: 'damage' | 'mag' | 'reload' | 'noise' | 'range', scale: (x: number) => number, show: (x: number) => string, cls: string];
+    type Row = [label: string, key: 'damage' | 'mag' | 'reload' | 'noise' | 'range' | 'swing', scale: (x: number) => number, show: (x: number) => string, cls: string];
     const sheet: Row[] = gun ? [
       ['DMG', 'damage', (x) => x / 220, (x) => String(Math.round(x)), ''],
       ['MAG', 'mag', (x) => x / 72, (x) => String(x), ' y'],
       ['RELOAD', 'reload', (x) => 1 - x / 2.8, (x) => `${x.toFixed(1)}s`, ' y'],
       ['RANGE', 'range', (x) => x / 48, (x) => `${Math.round(x)}m`, ' b'],
       ['QUIET', 'noise', (x) => 1 - x / 55, (x) => (x <= 5 ? 'silent' : `${Math.round(x)} loud`), ' r'],
-    ] : [['DMG', 'damage', (x) => x / 160, (x) => String(Math.round(x)), '']];
+    ] : [['DMG', 'damage', (x) => x / 160, (x) => String(Math.round(x)), ''], ['SWING', 'swing', (x) => 1 - x / 1.1, (x) => `${x.toFixed(2)}s`, ' y']];
     const pct = (x: number) => `${Math.round(Math.max(0, Math.min(1, x)) * 100)}%`;
     const stats = sheet.map(([label, k, f, show, cls]) => {
       const b = (base as Record<string, number>)[k]!, n = (now as Record<string, number>)[k]!, m = (max as Record<string, number>)[k]!;
@@ -169,9 +169,9 @@ export function mountArmoury(root: HTMLElement): void {
     const WHAT: Record<UpgradeKind, [string, string, Row[1]]> = {
       damage: ['Damage', `+${UPGRADE_EFFECT.damage * 100}% a level`, 'damage'], mag: ['Magazine', `+${UPGRADE_EFFECT.mag * 100}% rounds a level`, 'mag'],
       reload: ['Reload', `${UPGRADE_EFFECT.reload * 100}% quicker a level`, 'reload'], quiet: ['Suppressor', `${UPGRADE_EFFECT.quiet * 100}% quieter`, 'noise'],
-      scope: ['Scope', `+${UPGRADE_EFFECT.scope * 100}% reach, half the spread`, 'range'],
+      scope: ['Scope', `+${UPGRADE_EFFECT.scope * 100}% reach, half the spread`, 'range'], grip: ['Grip', `${UPGRADE_EFFECT.grip * 100}% quicker swings a level`, 'swing'],
     };
-    const ICON: Record<UpgradeKind, string> = { damage: '&#10022;', mag: '&#9776;', reload: '&#8635;', quiet: '&#8767;', scope: '&#8853;' };
+    const ICON: Record<UpgradeKind, string> = { damage: '&#10022;', mag: '&#9776;', reload: '&#8635;', quiet: '&#8767;', scope: '&#8853;', grip: '&#9995;' };
     const mods = ups.map((u) => {
       const mx = UPGRADE_MAX[u], n = has(w, u), done = n >= mx, basePrice = done ? 0 : upgradePrice(w, u, n + 1), price = cost(basePrice, 'upgrade');
       const [name, what, key] = WHAT[u], row = sheet.find((x) => x[1] === key)!;
@@ -190,7 +190,7 @@ export function mountArmoury(root: HTMLElement): void {
         <div class="bbody"><div class="whead"><span class="rar">${RARITY[r]} &middot; ${esc(classOf(w))}</span><h2>${WEAPON_NAMES[w]}</h2></div>
           <div class="wtotal wtotal2${done >= all ? ' full' : ''}"><span>Upgraded</span><i class="wcells">${Array.from({ length: all }, (_, k) => `<u class="${k < done ? 'on' : ''}"></u>`).join('')}</i><em>${done}/${all}</em></div>
           <div class="wmods">${mods}</div>
-          <p class="fine">Upgrades are yours for good. Each level you bring into a ranked night costs a loadout point.${gun ? '' : ' Blades and bats take damage only.'}</p></div></div>
+          <p class="fine">Upgrades are yours for good. Each level you bring into a ranked night costs a loadout point.${gun ? '' : w === 'chainsaw' ? ' A chainsaw takes damage only.' : ' Blades and clubs take damage and a grip.'}</p></div></div>
       <p class="fine">More weapons in the <a href="#shop" data-a="tab:shop">Shop</a>.</p></div>`;
   }
 

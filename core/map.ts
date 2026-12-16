@@ -34,6 +34,10 @@ const PROP: Partial<Record<ObstacleKind, [number, number, number]>> = {
   tent: [3.2, 3.6, 2.1],
   sandbag: [4.0, 0.7, 1.1],
   truck: [3.0, 8.0, 3.2],
+  cactus: [0.8, 0.8, 3.2],
+  rock: [2.4, 1.9, 1.5],
+  jack: [2.2, 6.6, 4.6],
+  tank: [7.5, 7.5, 6.5],
 };
 
 function prop(kind: ObstacleKind, x: number, y: number, rotate: boolean, rng: Rng): Building {
@@ -48,11 +52,12 @@ function overlaps(a: Building, b: Building, pad: number): boolean {
 
 /** The hospital's name in the newer cities' districts (Port Halden's is Mercy Hospital). */
 /** Park and warehouse names for the newer towns (Port Halden keeps its own). */
-const PARK_NAME: Partial<Record<Theme, string>> = { estate: 'Pinecrest Green', lab: 'Research gardens', blockade: 'Kessington Common', rail: 'Station gardens' };
-const YARD_NAME: Partial<Record<Theme, string>> = { forest: 'Timber yard', lake: 'Boat yard', estate: 'Service yard', lab: 'Lab stores', blockade: 'Army depot', rail: 'Goods sheds' };
+const PARK_NAME: Partial<Record<Theme, string>> = { estate: 'Pinecrest Green', lab: 'Research gardens', blockade: 'Kessington Common', rail: 'Station gardens', desert: 'Dry wash', marsh: 'The bog', wasteland: 'Dead orchard' };
+const YARD_NAME: Partial<Record<Theme, string>> = { forest: 'Timber yard', lake: 'Boat yard', estate: 'Service yard', lab: 'Lab stores', blockade: 'Army depot', rail: 'Goods sheds', oilfield: 'Pipe yard', saltflat: 'Salt works' };
 
 const HOSPITAL_NAME: Partial<Record<Theme, string>> = {
   forest: 'Redwater Clinic', lake: 'Lakeside Clinic', estate: 'Pinecrest Medical', lab: 'Research Infirmary', blockade: 'Field Hospital', rail: 'Kessington General',
+  desert: 'Dustwater Clinic', oilfield: 'Company Infirmary', saltflat: 'Roadside Clinic', marsh: "St Brennan's", wasteland: 'Ashmoor General', ruins: 'Last Field Hospital',
 };
 
 /** The rail yard's row of blocks in the docks. */
@@ -74,6 +79,12 @@ function assignDistricts(rng: Rng, theme: Theme): District[][] {
       else if (theme === 'rail') k = j % 2 === 1 || j === WATER_ROW - 1 ? 'industrial' : rim(i, j) ? 'outskirts' : 'residential'; // freight yards between rows of workers' houses
       else if (theme === 'docks') k = j >= 2 ? 'industrial' : rim(i, j) && chance(rng, 0.5) ? 'outskirts' : 'residential'; // yards, sheds, rows of workers' houses
       else if (theme === 'edge') k = i >= 2 && i <= 5 && j >= 2 && j <= 3 ? 'residential' : 'outskirts'; // a last few streets, then open ground
+      else if (theme === 'desert') k = rim(i, j) || j === WATER_ROW - 1 ? 'outskirts' : i >= 2 && i <= 5 && j >= 1 && j <= 4 && (i + j) % 3 !== 0 ? 'residential' : 'park'; // an adobe town in open desert
+      else if (theme === 'oilfield') k = j === WATER_ROW - 1 || (rim(i, j) && chance(rng, 0.5)) ? 'outskirts' : (i + j) % 4 === 0 ? 'residential' : 'industrial'; // wells and tanks, crew camps between
+      else if (theme === 'saltflat') k = (i === 3 || i === 4) && (j === 2 || j === 3) ? 'residential' : (i === 1 && j === 1) || (i === 6 && j === 4) ? 'industrial' : 'outskirts'; // white and empty: a motel, two salt works
+      else if (theme === 'marsh') k = j === WATER_ROW - 1 || (i + j) % 3 === 0 ? 'park' : rim(i, j) && chance(rng, 0.4) ? 'outskirts' : 'residential'; // streets gone under the water, bog between
+      else if (theme === 'wasteland') k = i >= 2 && i <= 5 && j >= 2 && j <= 3 ? 'downtown' : rim(i, j) ? 'outskirts' : (i + j) % 3 === 0 ? 'park' : 'residential'; // burnt to the ground
+      else if (theme === 'ruins') k = i >= 1 && i <= 6 && j >= 1 && j <= 4 ? ((i * 7 + j) % 5 === 0 ? 'park' : 'downtown') : rim(i, j) ? 'outskirts' : 'residential'; // the towers fell here
       else if (j === WATER_ROW - 1) k = 'industrial';
       else if (i >= 2 && i <= 5 && j >= 2 && j <= 3) k = 'downtown';
       else if (rim(i, j)) k = chance(rng, 0.8) ? 'outskirts' : 'residential';
@@ -82,7 +93,7 @@ function assignDistricts(rng: Rng, theme: Theme): District[][] {
   }
   // 2x2 parks (woods, at the edge of town) in what is left
   const host: District = theme === 'edge' ? 'outskirts' : 'residential';
-  const parks = theme === 'edge' ? 3 : theme === 'docks' || theme === 'rail' || theme === 'forest' || theme === 'lab' ? 0 : 1;
+  const parks = theme === 'edge' ? 3 : theme === 'docks' || theme === 'rail' || theme === 'forest' || theme === 'lab' || theme === 'oilfield' || theme === 'saltflat' || theme === 'ruins' ? 0 : 1;
   for (let n = parks; n > 0; n--) {
     const spots: Array<[number, number]> = [];
     for (let i = 1; i < BLOCKS - 2; i++) for (let j = 1; j < WATER_ROW - 2; j++) {
@@ -379,6 +390,8 @@ function streetDamage(seed: number, obstacles: Building[], decor: Decor[], label
 
 interface BlockKit {
   bx: number; by: number; block: Block; decor: Decor[]; rng: Rng; xr: Rng; edge: boolean;
+  /** This block is the gas station (left to the blocks every city has). */
+  gas?: boolean;
   tryAdd: (o: Building, pad?: number) => boolean;
   scatter: (kinds: readonly ObstacleKind[], n: number) => void;
   lampCorners: () => void;
@@ -477,6 +490,222 @@ function themedBlock(theme: Theme, district: District, i: number, j: number, k: 
     if (i === 3 && j === 3) block.landmark = 'Army post';
     return true;
   }
+  return newerBlock(theme, district, i, j, k);
+}
+
+/** Dustwater's and Ashmoor's blocks: desert, oil field, salt flats; floodwater, wasteland, ruins. */
+function newerBlock(theme: Theme, district: District, i: number, j: number, k: BlockKit): boolean {
+  const { bx, by, block, decor, rng, tryAdd, scatter, lampCorners } = k;
+  const at = (lo: number, hi: number) => range(rng, lo, hi);
+  const house = (x: number, y: number, w: number, h: number, height: number) => tryAdd({ kind: 'house', x, y, w, h, height, tone: next(rng) });
+  const shop = (x: number, y: number, w: number, h: number, height: number) => tryAdd({ kind: 'shop', x, y, w, h, height, tone: next(rng) });
+  const ruin = (x: number, y: number, w: number, h: number, height: number) => tryAdd({ kind: 'ruin', x, y, w, h, height, tone: next(rng) });
+  const floor = (kind: Decor['kind']) => decor.push({ kind, x: bx, y: by, w: BLOCK, h: BLOCK });
+  const patch = (kind: Decor['kind'], lo: number, hi: number) => decor.push({ kind, x: bx + at(0, BLOCK - hi), y: by + at(0, BLOCK - hi), w: at(lo, hi), h: at(lo, hi) });
+  const some = (kind: ObstacleKind, lo: number, hi: number, pad = 1.4) => { for (let n = int(rng, lo, hi); n > 0; n--) tryAdd(prop(kind, bx + at(1, BLOCK - 3), by + at(1, BLOCK - 3), chance(rng, 0.5), rng), pad); };
+  const lots = (fill: (x: number, y: number) => void) => { for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) if (!(a === 1 && b === 1)) fill(bx + a * 10, by + b * 10); };
+  if (k.gas && district === 'outskirts') return false; // the gas station, as in every city
+
+  if (theme === 'desert') {
+    floor('sand');
+    if (district === 'residential') { // flat-roofed adobe round a yard, a mud wall in places, a car baking in the sun
+      lots((x, y) => {
+        const r = next(rng);
+        if (r < 0.62) house(x + at(1, 3), y + at(1, 3), at(5.5, 7), at(5.5, 7), at(3.2, 4.6));
+        else if (r < 0.82) shop(x + at(0.8, 2.5), y + at(0.8, 2.5), at(6, 7.4), at(5.5, 7), at(3.4, 4.2));
+        else decor.push({ kind: 'dirt', x: x + 1, y: y + 1, w: 8, h: 8 });
+      });
+      if (chance(rng, 0.5)) tryAdd({ kind: 'fence', x: bx + 1.5, y: by + 0.2, w: at(8, 14), h: 0.35, height: 1.4, tone: 0.8 }, 1);
+      some('cactus', 0, 2, 1);
+      scatter(['barrel', 'wreck', 'car'], int(rng, 0, 2));
+      if (chance(rng, 0.5)) lampCorners();
+      if (i === 3 && j === 2) block.landmark = 'Old town';
+      return true;
+    }
+    if (district === 'park') { // the open desert between the streets: cactus, boulders, a car that never made it
+      patch('dirt', 6, 14);
+      some('cactus', 4, 8, 1.6);
+      some('rock', 1, 3, 1.6);
+      some('deadtree', 0, 2);
+      if (chance(rng, 0.4)) tryAdd(prop('wreck', bx + at(4, 20), by + at(4, 18), chance(rng, 0.5), rng));
+      if (i === 2 && j === 4) block.landmark = PARK_NAME.desert;
+      return true;
+    }
+    if (district === 'outskirts') { // a camp of the ones who ran, or nothing at all
+      if (chance(rng, 0.4)) {
+        some('tent', 2, 4, 1.4);
+        decor.push({ kind: 'scorch', x: bx + at(10, 18), y: by + at(10, 18), w: 2.5, h: 2.5 });
+        if (i === 0 && j === 3) block.landmark = 'Nomad camp';
+      }
+      some('rock', 1, 3, 1.6);
+      some('cactus', 1, 4, 1.4);
+      scatter(['wreck', 'barrel', 'deadtree'], int(rng, 1, 3));
+      return true;
+    }
+  }
+
+  if (theme === 'oilfield') {
+    if (district === 'industrial') {
+      floor('sand');
+      patch('lot', 10, 18);
+      lampCorners(); // the floodlights on their masts
+      if ((i + j) % 3 === 0) { // a tank farm: fat round tanks inside a sandbagged bund
+        for (const [tx, ty] of [[2, 2], [14, 2], [2, 15], [14, 15]] as const) if (chance(rng, 0.8)) tryAdd(prop('tank', bx + tx + at(0, 3), by + ty + at(0, 3), false, rng), 1.2);
+        if (i === 3 || i === 4) block.landmark = 'Tank farm';
+      } else { // well heads: pump jacks nodding over the sand, a truck, drums of something
+        for (let n = int(rng, 2, 4); n > 0; n--) tryAdd(prop('jack', bx + at(1, 26), by + at(1, 22), chance(rng, 0.5), rng), 2);
+        if (chance(rng, 0.6)) tryAdd(prop('truck', bx + at(2, 24), by + at(2, 20), chance(rng, 0.5), rng));
+        if (chance(rng, 0.4)) tryAdd({ kind: 'warehouse', x: bx + at(1, 14), y: by + at(1, 16), w: at(10, 13), h: at(7, 9), height: at(5, 6.5), tone: next(rng) });
+        if (i === 2 && j === 2) block.landmark = 'Well site';
+      }
+      scatter(['barrel', 'barrel', 'container'], int(rng, 1, 3));
+      return true;
+    }
+    if (district === 'residential') { // the crew camp: rows of trailers, a canteen, pickups left running dry
+      floor('dirt');
+      lampCorners();
+      for (let r = 0; r < 3; r++) {
+        if (chance(rng, 0.75)) shop(bx + at(1, 4), by + 1.5 + r * 9.5, at(9, 11), at(3.4, 4), at(3.2, 3.6));
+        if (chance(rng, 0.65)) house(bx + at(16, 19), by + 1.5 + r * 9.5, at(7, 9), at(5.5, 6.5), at(3.4, 4));
+      }
+      scatter(['car', 'barrel', 'dumpster'], int(rng, 1, 3));
+      if (i === 4 && j === 4) block.landmark = 'Crew camp';
+      return true;
+    }
+    if (district === 'outskirts') {
+      floor('sand');
+      some('rock', 1, 3, 1.6);
+      some('cactus', 1, 3, 1.4);
+      if (chance(rng, 0.4)) tryAdd(prop('jack', bx + at(4, 22), by + at(4, 18), chance(rng, 0.5), rng), 2);
+      scatter(['wreck', 'barrel'], int(rng, 0, 2));
+      return true;
+    }
+  }
+
+  if (theme === 'saltflat') {
+    if (district === 'outskirts') { // white crust to the horizon, nowhere to hide
+      floor('salt');
+      if (chance(rng, 0.5)) patch('sand', 6, 12);
+      some('rock', 1, 4, 1.6); // boulders: the only cover out here, so there is some in every block
+      if (chance(rng, 0.45)) { // a convoy that never got out: a truck and the cars behind it, nose to tail
+        const along = chance(rng, 0.5), x0 = bx + at(2, 8), y0 = by + at(2, 8);
+        tryAdd(prop('truck', x0, y0, along, rng), 0.6);
+        for (let n = 1; n <= 2; n++) tryAdd(prop('wreck', along ? x0 + n * 9.5 : x0, along ? y0 : y0 + n * 9.5, along, rng), 0.6);
+      } else scatter(['wreck', 'wreck', 'barrel'], int(rng, 1, 2));
+      if (chance(rng, 0.3)) tryAdd(prop(chance(rng, 0.5) ? 'deadtree' : 'cactus', bx + at(2, 26), by + at(2, 26), false, rng));
+      if (chance(rng, 0.2)) decor.push({ kind: 'scorch', x: bx + at(4, 22), y: by + at(4, 22), w: 3, h: 3 });
+      return true;
+    }
+    if (district === 'residential') { // the motel by the highway, its rooms in a row, a few houses behind
+      floor('lot');
+      lampCorners();
+      shop(bx + 2, by + at(1.5, 3), at(20, 24), at(6, 7), at(3.6, 4.2)); // the motel's row of rooms
+      house(bx + at(2, 5), by + at(17, 19), at(6, 7.5), at(6, 7.5), at(3.6, 4.6));
+      house(bx + at(15, 18), by + at(17, 19), at(6, 7.5), at(6, 7.5), at(3.6, 4.6));
+      scatter(['car', 'wreck', 'barrel', 'dumpster'], int(rng, 1, 3));
+      if (i === 3 && j === 2) block.landmark = 'Starlite Motel';
+      return true;
+    }
+    if (district === 'industrial') { // the salt works: a long shed, the heaps, the trucks that hauled it
+      floor('salt');
+      lampCorners();
+      tryAdd({ kind: 'warehouse', x: bx + 1, y: by + 1, w: at(14, 18), h: at(8, 10), height: at(5.5, 7), tone: next(rng) });
+      for (let n = int(rng, 2, 4); n > 0; n--) decor.push({ kind: 'rubble', x: bx + at(2, 24), y: by + at(14, 26), w: at(2, 4), h: at(2, 4) });
+      some('truck', 1, 2, 1.6);
+      scatter(['barrel', 'container'], int(rng, 1, 2));
+      block.landmark = YARD_NAME.saltflat;
+      return true;
+    }
+  }
+
+  if (theme === 'marsh') {
+    if (district === 'residential') { // houses standing in the floodwater, a car up to its doors, the trees drowning
+      floor('grass');
+      lots((x, y) => { if (chance(rng, 0.72)) house(x + at(1.2, 3), y + at(1.2, 3), at(5.5, 7), at(5.5, 7), at(3.6, 5.4)); });
+      for (let n = int(rng, 2, 4); n > 0; n--) patch('flood', 8, 16);
+      some('deadtree', 1, 3);
+      if (chance(rng, 0.5)) tryAdd(prop(chance(rng, 0.5) ? 'wreck' : 'car', bx + 11.5, by + 12, chance(rng, 0.5), rng));
+      if (chance(rng, 0.35)) lampCorners();
+      return true;
+    }
+    if (district === 'park') { // the bog: black water, reeds, trees dead to the knee
+      floor('flood');
+      for (let n = int(rng, 2, 3); n > 0; n--) patch('weeds', 5, 10);
+      some('deadtree', 5, 9, 1.6);
+      some('tree', 1, 3, 1.6);
+      if (chance(rng, 0.5)) some('logs', 1, 2);
+      if (i === 2 && j === 3) block.landmark = PARK_NAME.marsh;
+      return true;
+    }
+    if (district === 'outskirts') { // the boat sheds, up on the higher ground
+      floor('dirt');
+      patch('flood', 8, 14);
+      for (const lx of [2, 17]) if (chance(rng, 0.7)) shop(bx + lx, by + at(2, 18), at(7, 9), at(6, 8), at(3.4, 4.4));
+      scatter(['logs', 'barrel', 'wreck'], int(rng, 1, 3));
+      if (i === 0 && j === 2) block.landmark = 'Boat sheds';
+      return true;
+    }
+  }
+
+  if (theme === 'wasteland' || theme === 'ruins') {
+    if (district === 'downtown') {
+      floor(theme === 'ruins' ? 'plaza' : 'ash');
+      // four lots: a burnt-out shell on most, a crater or a heap of what fell on the rest
+      for (const [lx, ly] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
+        const x0 = bx + lx * 15.5 + 0.8, y0 = by + ly * 15.5 + 0.8;
+        if (chance(rng, theme === 'ruins' ? 0.72 : 0.6)) {
+          const w = at(9, 12.5), h = at(9, 12.5);
+          ruin(x0 + at(0, 12.8 - w), y0 + at(0, 12.8 - h), w, h, theme === 'ruins' ? at(6, 16) : at(4, 9));
+        } else if (chance(rng, 0.5)) {
+          decor.push({ kind: 'crater', x: x0 + 1, y: y0 + 1, w: at(7, 10), h: at(7, 10) });
+        } else {
+          decor.push({ kind: 'rubble', x: x0 + 1, y: y0 + 1, w: at(5, 9), h: at(5, 9) });
+          if (chance(rng, 0.6)) shop(x0 + 2, y0 + 2, at(6, 8), at(5.5, 7), at(3.4, 4.2)); // one still standing, the way in open
+        }
+      }
+      for (let n = int(rng, 1, 3); n > 0; n--) decor.push({ kind: 'rubble', x: bx + at(1, 24), y: by + at(1, 24), w: at(2, 4), h: at(2, 4) });
+      scatter(['wreck', 'wreck', 'barricade'], int(rng, 0, 2));
+      if (i === 3 && j === 2) block.landmark = theme === 'ruins' ? 'Ground zero' : 'The burnt mile';
+      return true;
+    }
+    if (district === 'park') {
+      floor('ash');
+      if (theme === 'ruins') { // the army's last camp, dug in among the rubble
+        lampCorners();
+        some('tent', 3, 5, 1.2);
+        some('sandbag', 2, 4, 0.8);
+        if (chance(rng, 0.7)) tryAdd(prop('truck', bx + at(2, 24), by + at(2, 20), chance(rng, 0.5), rng));
+        decor.push({ kind: 'checkpoint', x: bx + at(3, 26), y: by + at(3, 26), w: 0.4, h: 0.4 });
+        if (i === 1 && j === 4) block.landmark = 'Last camp';
+        return true;
+      }
+      some('deadtree', 6, 11, 1.4); // an orchard burnt to sticks
+      decor.push({ kind: 'crater', x: bx + at(4, 16), y: by + at(4, 16), w: at(6, 9), h: at(6, 9) });
+      if (i === 2 && j === 4) block.landmark = PARK_NAME.wasteland;
+      return true;
+    }
+    if (district === 'residential') { // a street of houses: some gutted to the walls, some still with a door that shuts
+      floor('ash');
+      lots((x, y) => {
+        const r = next(rng);
+        if (r < 0.4) ruin(x + at(1, 3), y + at(1, 3), at(5.5, 7), at(5.5, 7), at(2.4, 4));
+        else if (r < 0.78) house(x + at(1, 3), y + at(1, 3), at(5.5, 7), at(5.5, 7), at(3.6, 5));
+        else decor.push({ kind: 'rubble', x: x + 1.5, y: y + 1.5, w: at(4, 7), h: at(4, 7) });
+      });
+      some('deadtree', 0, 2);
+      if (chance(rng, 0.5)) tryAdd(prop('wreck', bx + 11.5, by + 12, chance(rng, 0.5), rng));
+      if (chance(rng, 0.4)) decor.push({ kind: 'scorch', x: bx + at(4, 22), y: by + at(4, 22), w: 3, h: 3 });
+      return true;
+    }
+    if (district === 'outskirts') {
+      floor('ash');
+      if (chance(rng, 0.5)) decor.push({ kind: 'crater', x: bx + at(3, 18), y: by + at(3, 18), w: at(6, 10), h: at(6, 10) });
+      some('rock', 0, 2, 1.6);
+      scatter(['wreck', 'wreck', 'deadtree', 'barricade'], int(rng, 2, 4));
+      if (chance(rng, 0.4)) { const w = at(5, 8), h = at(5, 7); ruin(bx + at(1, BLOCK - w - 1), by + at(1, BLOCK - h - 1), w, h, at(2.4, 4)); }
+      return true;
+    }
+  }
   return false;
 }
 
@@ -551,7 +780,7 @@ export function generateMap(seed: number, theme: Theme = 'downtown'): MapData {
       }
 
       // ---- the newer cities' own blocks (the rest fall through to the ones every city has)
-      if (themedBlock(theme, district, i, j, { bx, by, block, decor, tryAdd, scatter, lampCorners, rng, xr, edge })) { obstacles.push(...inBlock); continue; }
+      if (themedBlock(theme, district, i, j, { bx, by, block, decor, tryAdd, scatter, lampCorners, rng, xr, edge, gas: special.gas === i * BLOCKS + j })) { obstacles.push(...inBlock); continue; }
 
       switch (district) {
         case 'downtown': {
@@ -687,6 +916,14 @@ export function generateMap(seed: number, theme: Theme = 'downtown'): MapData {
     x0 = px + STREET;
   }
 
+  if (theme === 'marsh') { // the water has the streets too: wide sheets of it lying across the crossings
+    const fr = createRng(seed ^ 0xf100d);
+    for (let n = 0; n < 22; n++) {
+      const a = int(fr, 0, BLOCKS), b = int(fr, 0, WATER_ROW - 1), w = range(fr, 8, 18), h = range(fr, 8, 18);
+      decor.push({ kind: 'flood', x: STREET / 2 + a * PITCH - w / 2, y: STREET / 2 + b * PITCH - h / 2, w, h });
+    }
+  }
+
   // Buildings to walk into, then the streets after the outbreak (pile-ups, an overrun checkpoint, debris), clear of their doors.
   const storeDoors = [...storeBlocks.values()].map((f) => f.door);
   const interiors = carveInteriors(seed, obstacles, storeDoors);
@@ -757,7 +994,7 @@ export function generateMap(seed: number, theme: Theme = 'downtown'): MapData {
     }
     it.spots = cells.sort((a, b) => dhypot(b.x - it.door.x, b.y - it.door.y) - dhypot(a.x - it.door.x, a.y - it.door.y));
   }
-  return { size: MAP_SIZE, cols, buildings: obstacles, blocked, reach, ladders, hides, interiors, points, blocks, decor, parking: parkingFree, storefronts, labels, grid, gridCell: GRID_CELL, gridN };
+  return { size: MAP_SIZE, theme, cols, buildings: obstacles, blocked, reach, ladders, hides, interiors, points, blocks, decor, parking: parkingFree, storefronts, labels, grid, gridCell: GRID_CELL, gridN };
 }
 
 export function districtAt(map: MapData, p: Vec2): Block | null {

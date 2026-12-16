@@ -9,7 +9,7 @@ import { buildCity, type CityMeshes, type LightSource } from './city';
 import { MeshBuilder } from './mesh';
 import { ArmyGate, bandageMesh, bandolierMesh, satchelMesh, barricadeMesh, barricadeRubble, bottleMesh, burningFlare, Effects, fireMesh, Evac, gearMesh, glint, SubwayExit, type StoryItem, pickupMesh, pulseGlint, storefrontMesh, storyItem, vehicleMesh, weaponMesh, wreckVehicle, BoatExit, ManholeExit } from './props';
 import { currentTask, escortGroup, finalChapter, gunStats, heightOf, infection, isGun, isRevealed, lightOn, onBody, playerSpeed, playerVehicle, requiredDone, type GameState } from '../../../core/state';
-import { ATTACK_WINDUP, FIRE_LURE, FIRE_RADIUS, GRENADE_RADIUS, ZOMBIE_CLIMB_SECONDS, COUGH_NOISE, LASH_REACH, MELEE, PLAYER_HEALTH, SAFEHOUSE_RADIUS, SCREAM_WINDUP, TASK_RADIUS } from '../../../core/config';
+import { ATTACK_WINDUP, GUNS, FIRE_LURE, FIRE_RADIUS, GRENADE_RADIUS, ZOMBIE_CLIMB_SECONDS, COUGH_NOISE, LASH_REACH, MELEE, PLAYER_HEALTH, SAFEHOUSE_RADIUS, SCREAM_WINDUP, TASK_RADIUS } from '../../../core/config';
 import { plagueDressing, Spores, Tentacles, Waves } from './plague';
 import type { GameEvent, Interior, Task, TaskId, Vec2, WeaponKind, Zombie } from '../../../core/types';
 import { type ExitKind, chapterInfo, stepDef } from '../../../core/content';
@@ -774,13 +774,16 @@ export class GameView {
     for (const e of events) {
       switch (e.type) {
         case 'shot': {
+          const fire = e.weapon === 'flamer', dx = e.to.x - e.from.x, dy = e.to.y - e.from.y, d = Math.hypot(dx, dy) || 1;
           if (e.shooter !== undefined && e.shooter !== s.cur.id) { // rooms: someone else's gun, not yours
-            this.effects.shot(new Vector3(e.from.x, 1.3, e.from.y), new Vector3(e.to.x, 1.3, e.to.y));
+            if (fire) this.effects.flame(new Vector3(e.from.x, 1.3, e.from.y), dx / d, dy / d, GUNS.flamer.range);
+            else this.effects.shot(new Vector3(e.from.x, 1.3, e.from.y), new Vector3(e.to.x, 1.3, e.to.y));
             break;
           }
           this.lastShot = this.time;
-          this.effects.shot(this.muzzle(s), new Vector3(e.to.x, 1.3, e.to.y));
-          this.shake(e.weapon === 'shotgun' || e.weapon === 'hunting' ? 0.25 : e.weapon === 'crossbow' ? 0.04 : 0.08);
+          if (fire) this.effects.flame(this.muzzle(s), dx / d, dy / d, GUNS.flamer.range); // a jet of fire, not a tracer
+          else this.effects.shot(this.muzzle(s), new Vector3(e.to.x, 1.3, e.to.y));
+          this.shake(e.weapon === 'shotgun' || e.weapon === 'hunting' ? 0.25 : e.weapon === 'revolver' ? 0.2 : e.weapon === 'crossbow' ? 0.04 : fire ? 0.03 : 0.08);
           this.player.setUpper('ShootUpper', { restart: true, timeScale: 1.6 });
           break;
         }
@@ -869,7 +872,7 @@ export class GameView {
           if (e.weapon !== 'chainsaw') {
             // the weapon's path through the air, round the way the arm goes; you put your weight into it
             const p = s.player.pos;
-            this.effects.slash(new Vector3(p.x, 0, p.y), s.player.heading, spec.arc, spec.range, back ? -1 : 1, Math.min(0.16, spec.interval * 0.32), e.weapon === 'machete' || e.weapon === 'axe' ? 0xffe9d0 : 0xf0ead8, heavy);
+            this.effects.slash(new Vector3(p.x, 0, p.y), s.player.heading, spec.arc, spec.range, back ? -1 : 1, Math.min(0.16, spec.interval * 0.32), e.weapon === 'machete' || e.weapon === 'axe' || e.weapon === 'katana' ? 0xffe9d0 : 0xf0ead8, heavy);
             this.swingStep = { t: this.time, amt: e.weapon === 'sledge' ? 0.34 : heavy ? 0.26 : 0.18, dur: Math.min(0.3, spec.interval * 0.45) };
           }
           if (e.hits > 0) {
@@ -1123,6 +1126,8 @@ export class GameView {
       this.bottle.position.set(tb.from.x + (tb.to.x - tb.from.x) * k, 1.5 + Math.sin(k * Math.PI) * 2.6 - k * 1.2, tb.from.y + (tb.to.y - tb.from.y) * k);
       this.bottle.rotation.set(this.time * 14, 0, this.time * 9);
     }
+    // the ones the flamethrower set alight: flames licking up off them while they burn
+    for (const z of s.zombies) if (z.burnT && z.action !== 'dead' && Math.random() < dt * 22) this.effects.burn(new Vector3(z.pos.x + (Math.random() - 0.5) * 0.5, 0.5 + Math.random() * 1.1, z.pos.y + (Math.random() - 0.5) * 0.5));
     // molotov fires: one group per fire, flickering, shrinking as it burns down, each a real light while it burns
     while (this.fireGroups.length < s.fires.length) { const g = fireMesh(FIRE_RADIUS); this.scene.add(g); this.fireGroups.push(g); }
     if (this.fireLights.length || s.fires.length) {
@@ -1489,7 +1494,7 @@ export class GameView {
     this.carryKey = key;
     const p = this.player;
     // the back: up to two long things, crossed; their grips low on the back, barrels up past a shoulder
-    const LONG = ['rifle', 'hunting', 'shotgun', 'smg', 'crossbow', 'sledge', 'axe', 'bat', 'chainsaw'] as const;
+    const LONG = ['rifle', 'hunting', 'flamer', 'shotgun', 'smg', 'crossbow', 'katana', 'sledge', 'axe', 'bat', 'chainsaw'] as const;
     const back = LONG.filter((w) => spare.includes(w));
     for (let k = 0; k < 2; k++) {
       const w = back[k];

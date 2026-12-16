@@ -1,6 +1,8 @@
 // The WebSocket door at /play: checks every frame, turns sockets into connections, hands them to the rooms.
 import { nameFor } from '../../core/names.ts';
 import { roomLoadout } from './armoury.ts';
+import { ALL_WEAPONS } from '../../core/loadout.ts';
+import type { WeaponKind } from '../../core/types.ts';
 import type { IncomingMessage, Server } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { WebSocketServer, type WebSocket } from 'ws';
@@ -19,7 +21,7 @@ const INPUTS_PER_SECOND = 60;
 const int = (lo: number, hi: number) => z.number().int().min(lo).max(hi);
 const cmd = z.discriminatedUnion('t', [
   z.object({ t: z.literal('buy'), item: z.any() }),
-  z.object({ t: z.literal('equip'), weapon: z.enum(['pistol', 'shotgun', 'rifle', 'smg', 'hunting', 'crossbow', 'baton', 'bat', 'machete', 'axe', 'sledge', 'chainsaw']) }),
+  z.object({ t: z.literal('equip'), weapon: z.enum(ALL_WEAPONS as [WeaponKind, ...WeaponKind[]]) }),
   z.object({ t: z.literal('throwable'), kind: z.enum(['bottle', 'grenade', 'molotov']) }),
   z.object({ t: z.literal('solve'), id: z.string().max(64), answer: z.union([z.string().max(16), z.array(z.number().int().min(0).max(8)).max(9)]) }),
 ]);

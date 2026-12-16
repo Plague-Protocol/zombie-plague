@@ -97,7 +97,15 @@ export const GUNS = {
   smg: { name: 'SMG', damage: 15, pellets: 1, spread: 0.13, range: 16, interval: 0.075, mag: 32, reload: 1.5, noise: 30, ammoPack: 64 },
   hunting: { name: 'Hunting rifle', damage: 115, pellets: 1, spread: 0.01, range: 36, interval: 1.0, mag: 5, reload: 2.4, noise: 50, ammoPack: 15 },
   crossbow: { name: 'Crossbow', damage: 100, pellets: 1, spread: 0.02, range: 24, interval: 0.6, mag: 1, reload: 1.0, noise: 2, ammoPack: 10 },
+  revolver: { name: 'Revolver', damage: 75, pellets: 1, spread: 0.03, range: 24, interval: 0.5, mag: 6, reload: 2.1, noise: 44, ammoPack: 18 },
+  // a jet of fire, not a bullet: each of its tongues goes through everything in reach (FLAME_PIERCE) and sets it alight
+  flamer: { name: 'Flamethrower', damage: 6, pellets: 3, spread: 0.5, range: 8, interval: 0.1, mag: 60, reload: 2.6, noise: 22, ammoPack: 120 },
 } as const;
+/** Guns whose shots go on through the first one they meet (the flamethrower's fire). */
+export const FLAME_PIERCE: readonly string[] = ['flamer'];
+/** A zombie the flamethrower touches burns this long, losing this much a second (it keeps coming meanwhile). */
+export const FLAME_BURN = 3;
+export const FLAME_BURN_DPS = 16;
 /** Melee: `range` is reach, `arc` the swing's width (radians), `cleave` how many it can hit at once, `knock` how far
  * a hit shoves them back. */
 // A hit staggers for less than the gap to the next swing, so a crowd still gets its bites in: melee holds a door, it
@@ -109,6 +117,7 @@ export const MELEE = {
   axe: { name: 'Fire axe', damage: 70, range: 2.5, arc: 1.5, cleave: 2, interval: 0.62, noise: 4, stagger: 0.36, knock: 0.9 },
   sledge: { name: 'Sledgehammer', damage: 95, range: 2.7, arc: 1.9, cleave: 3, interval: 1.0, noise: 7, stagger: 0.6, knock: 1.8 },
   chainsaw: { name: 'Chainsaw', damage: 24, range: 2.3, arc: 1.3, cleave: 2, interval: 0.14, noise: 26, stagger: 0.1, knock: 0.2 },
+  katana: { name: 'Katana', damage: 72, range: 2.7, arc: 1.5, cleave: 2, interval: 0.38, noise: 3, stagger: 0.24, knock: 0.4 }, // the best blade: the machete's speed with more reach and bite
 } as const;
 /** Behind the first one a swing meets, the rest take less: the swing has spent itself. */
 export const MELEE_FALLOFF = [1, 0.5, 0.25] as const;
@@ -117,9 +126,10 @@ export const MELEE_FALLOFF = [1, 0.5, 0.25] as const;
 export const MELEE_TIRE = { free: 3, slow: 0.2, most: 0.8, recover: 1.1, cap: 3 + 0.8 / 0.2 } as const; // cap: no more than it takes to be slowest, so a breather always works
 export const WEAPON_NAMES: Record<keyof typeof GUNS | keyof typeof MELEE, string> = {
   pistol: GUNS.pistol.name, shotgun: GUNS.shotgun.name, rifle: GUNS.rifle.name, smg: GUNS.smg.name, hunting: GUNS.hunting.name, crossbow: GUNS.crossbow.name,
+  revolver: GUNS.revolver.name, flamer: GUNS.flamer.name, katana: MELEE.katana.name,
   baton: MELEE.baton.name, bat: MELEE.bat.name, machete: MELEE.machete.name, axe: MELEE.axe.name, sledge: MELEE.sledge.name, chainsaw: MELEE.chainsaw.name,
 };
-export const START_AMMO = { pistol: 24, shotgun: 0, rifle: 0, smg: 0, hunting: 0, crossbow: 0 } as const;
+export const START_AMMO = { pistol: 24, shotgun: 0, rifle: 0, smg: 0, hunting: 0, crossbow: 0, revolver: 0, flamer: 0 } as const;
 export const ZOMBIE_HEALTH = { walker: 60, runner: 45, screamer: 40, stalker: 80, crawler: 35, lasher: 110 } as const;
 export const STAGGER_SECONDS = 0.3;
 export const MELEE_KNOCKBACK = 0.7; // a solid hit shoves the zombie back this far
@@ -137,22 +147,23 @@ export const PICKUP_RADIUS = 1.6;
 export const STORE_COUNT = 3;
 export const STORE_NAMES = ['Halden Arms', 'Liberty Outfitters', 'Harbour Gun & Tackle'] as const;
 export const STORE_DOOR_RADIUS = 1.5; // walk into the doorway to go in
-export const WEAPON_PRICES = { pistol: 60, shotgun: 120, rifle: 220, smg: 160, hunting: 200, crossbow: 140, baton: 20, bat: 35, machete: 60, axe: 50, sledge: 75, chainsaw: 180 } as const;
-export const AMMO_PRICES = { pistol: 15, shotgun: 25, rifle: 35, smg: 25, hunting: 30, crossbow: 20 } as const;
+export const WEAPON_PRICES = { pistol: 60, shotgun: 120, rifle: 220, smg: 160, hunting: 200, crossbow: 140, baton: 20, bat: 35, machete: 60, axe: 50, sledge: 75, chainsaw: 180, revolver: 110, flamer: 240, katana: 90 } as const;
+export const AMMO_PRICES = { pistol: 15, shotgun: 25, rifle: 35, smg: 25, hunting: 30, crossbow: 20, revolver: 20, flamer: 35 } as const;
 export const MEDKIT_PRICE = 40;
 /** Damage, magazine and reload have three levels each. Damage: +20% per level; magazine: +40%; reload time: -20%.
  * A suppressor (quiet) and a scope are one level: a suppressed gun is heard much nearer, a scope reaches further and
- * shoots straighter. */
+ * shoots straighter. A blade or a club takes a grip (three levels, each swing 10% quicker). */
 export const UPGRADE_LEVELS = 3;
-export const UPGRADE_MAX = { damage: 3, mag: 3, reload: 3, quiet: 1, scope: 1 } as const;
-export const UPGRADE_EFFECT = { damage: 0.2, mag: 0.4, reload: 0.2, quiet: 0.6, scope: 0.3 } as const;
+export const UPGRADE_MAX = { damage: 3, mag: 3, reload: 3, quiet: 1, scope: 1, grip: 3 } as const;
+export const UPGRADE_EFFECT = { damage: 0.2, mag: 0.4, reload: 0.2, quiet: 0.6, scope: 0.3, grip: 0.1 } as const;
 /** Price of an upgrade level = base for the weapon x factor for the kind x level (1, 2 or 3). */
-export const UPGRADE_BASE = { pistol: 35, shotgun: 50, rifle: 65, smg: 50, hunting: 60, crossbow: 45, baton: 25, bat: 30, machete: 40, axe: 35, sledge: 40, chainsaw: 55 } as const;
-export const UPGRADE_FACTOR = { damage: 1.2, mag: 1, reload: 0.8, quiet: 1.6, scope: 1.4 } as const;
-/** What can be fitted to a weapon: melee only takes damage; a crossbow is already silent, a shotgun has no use for a scope. */
+export const UPGRADE_BASE = { pistol: 35, shotgun: 50, rifle: 65, smg: 50, hunting: 60, crossbow: 45, baton: 25, bat: 30, machete: 40, axe: 35, sledge: 40, chainsaw: 55, revolver: 45, flamer: 70, katana: 45 } as const;
+export const UPGRADE_FACTOR = { damage: 1.2, mag: 1, reload: 0.8, quiet: 1.6, scope: 1.4, grip: 1 } as const;
+/** What can be fitted to a weapon: melee takes damage and a grip (not the chainsaw: its chain sets the pace); a crossbow
+ * is already silent, a shotgun has no use for a scope, a flamethrower for either. */
 export function upgradesFor(w: keyof typeof GUNS | keyof typeof MELEE): Array<keyof typeof UPGRADE_MAX> {
-  if (!(w in GUNS)) return ['damage'];
-  return (['damage', 'mag', 'reload', 'quiet', 'scope'] as const).filter((u) => !(u === 'quiet' && w === 'crossbow') && !(u === 'scope' && w === 'shotgun'));
+  if (!(w in GUNS)) return w === 'chainsaw' ? ['damage'] : ['damage', 'grip'];
+  return (['damage', 'mag', 'reload', 'quiet', 'scope'] as const).filter((u) => !(u === 'quiet' && (w === 'crossbow' || w === 'flamer')) && !(u === 'scope' && (w === 'shotgun' || w === 'flamer')));
 }
 
 // ---- things to throw: a bottle draws them; a grenade blows the nearest apart; a molotov leaves a patch of fire they

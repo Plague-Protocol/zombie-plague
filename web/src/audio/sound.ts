@@ -742,12 +742,13 @@ export class Sound {
   gunshot(kind: GunKind, pan: number | null = null, quiet = false): void {
     const out = pan === null ? this.sfx : this.panner(pan), k = pan === null ? 1 : 0.6;
     if (kind === 'crossbow') { this.twang(out, k); return; }
+    if (kind === 'flamer') { this.roar(out, k); return; }
     if (quiet) { this.muffled(out, k); return; }
-    const base = kind === 'smg' ? 'rifle' : kind === 'hunting' ? 'rifle' : kind;
-    const vol = kind === 'shotgun' ? 0.85 : kind === 'hunting' ? 0.9 : kind === 'rifle' ? 0.7 : kind === 'smg' ? 0.5 : 0.6;
-    if (this.sample(base, out, vol * k, kind === 'hunting' ? 0.7 : kind === 'smg' ? 1.2 : 1, undefined, 0.03)) return;
+    const base = kind === 'smg' || kind === 'hunting' ? 'rifle' : kind === 'revolver' ? 'pistol' : kind;
+    const vol = kind === 'shotgun' ? 0.85 : kind === 'hunting' ? 0.9 : kind === 'revolver' ? 0.85 : kind === 'rifle' ? 0.7 : kind === 'smg' ? 0.5 : 0.6;
+    if (this.sample(base, out, vol * k, kind === 'hunting' ? 0.7 : kind === 'revolver' ? 0.72 : kind === 'smg' ? 1.2 : 1, undefined, 0.03)) return;
     const ctx = this.ctx!, at = ctx.currentTime;
-    const big = kind === 'shotgun' || kind === 'hunting', sharp = kind === 'rifle' || kind === 'smg';
+    const big = kind === 'shotgun' || kind === 'hunting' || kind === 'revolver', sharp = kind === 'rifle' || kind === 'smg';
     const n = this.noiseSrc(at, big ? 0.5 : 0.25);
     const bp = ctx.createBiquadFilter();
     bp.type = 'lowpass';
@@ -764,6 +765,26 @@ export class Sound {
     o.connect(og).connect(out);
     o.start(at);
     o.stop(at + 0.2);
+  }
+
+  /** A flamethrower's jet: a low, breathy roar (one a tenth of a second; a held trigger runs them together). */
+  private roar(out: AudioNode, k: number): void {
+    const ctx = this.ctx!, at = ctx.currentTime;
+    const n = this.noiseSrc(at, 0.22);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = 0.6;
+    bp.frequency.setValueAtTime(380 + Math.random() * 120, at);
+    bp.frequency.exponentialRampToValueAtTime(700, at + 0.18);
+    const g = ctx.createGain();
+    this.env(g, at, 0.26 * k, 0.02, 0.18);
+    n.connect(bp).connect(g).connect(out);
+    const lp = ctx.createBiquadFilter(); // the hiss of the gas behind it
+    lp.type = 'highpass';
+    lp.frequency.value = 4000;
+    const n2 = this.noiseSrc(at, 0.12), g2 = ctx.createGain();
+    this.env(g2, at, 0.04 * k, 0.005, 0.1);
+    n2.connect(lp).connect(g2).connect(out);
   }
 
   /** A crossbow: the string's twang and the bolt's hiss. */

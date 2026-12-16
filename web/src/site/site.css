@@ -692,7 +692,7 @@ details.tips p { margin: 8px 0 0; font-size: 14px; color: #8fa785; }
 .mini:hover { border-color: rgba(132,204,22,.5); transform: translateY(-2px); }
 .mini b { font: 18px 'VT323', monospace; letter-spacing: .14em; text-transform: uppercase; color: #e8e0cc; }
 @media (max-width: 860px) { .deck { grid-template-columns: 1fr; } .hcard { min-height: 0; flex-direction: row; align-items: stretch; } .hcard .hc-art { position: relative; inset: auto; flex: 0 0 120px; background-size: contain; } .hcard::after { display: none; } .hc-body { flex: 1; min-width: 0; padding: 14px; } .hc-body h2 { font-size: 26px; } }
-@media (max-width: 560px) { .dcard { padding: 14px 16px; } .dcard > b { font-size: 23px; } .pips3 > span b { width: 38px; height: 38px; } .minis { gap: 6px; } .mini { padding: 10px 4px; } .mini b { font-size: 14px; letter-spacing: .06em; } .hcard .hc-art { flex-basis: 96px; } .hc-rank b { font-size: 28px; } }
+@media (max-width: 560px) { .dcard { padding: 14px 16px; } .dcard > b { font-size: 23px; } .pips3 > span b { width: 38px; height: 38px; } .pips3 > span small { font-size: 11px; letter-spacing: .02em; } .pips3 .link { margin: 0 2px 18px; } .dnext { gap: 8px; } .dnext b { font-size: 22px; white-space: nowrap; } .dnext .threat { font-size: 11px; gap: 1px; } .dnext .dgo { white-space: nowrap; } .minis { gap: 6px; } .mini { padding: 10px 4px; } .mini b { font-size: 14px; letter-spacing: .06em; } .hcard .hc-art { flex-basis: 96px; } .hc-rank b { font-size: 28px; } }
 
 /* ── ranks: medals, a podium, rows with a score bar ── */
 .m1 { --md: #f2b630; } .m2 { --md: #cfd6dc; } .m3 { --md: #d0843f; }
@@ -1295,7 +1295,7 @@ kbd { min-width: 1.6em; padding: 3px 8px; border-radius: 6px; border-bottom-widt
 .obj2.last .hex { --hx: #e0483a; filter: drop-shadow(0 0 8px rgba(224,72,58,.5)); } .obj2.last .hex b { color: #ff7a6b; } .obj2.last .hex::before { background: linear-gradient(180deg, #2a1210, #100806); } .obj2.last .ok { color: #c0503f; }
 .mcity { --tc: #84cc16; border-radius: 0; border-color: color-mix(in srgb, var(--tc) 35%, transparent); border-top: 2px solid var(--tc);
   background: radial-gradient(ellipse 60% 60% at 50% 0%, color-mix(in srgb, var(--tc) 12%, transparent), transparent 70%), linear-gradient(180deg, #0e150d, #080c08); }
-.mcity.t1 { --tc: #f2b630; } .mcity.t2 { --tc: #e0483a; }
+.mcity.t1 { --tc: #f2b630; } .mcity.t2 { --tc: #e0483a; } .mcity.t3 { --tc: #ff7a1f; } .mcity.t4 { --tc: #b26bff; }
 .mcity .mn { border-radius: 0; color: var(--tc); border-color: var(--tc); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: color-mix(in srgb, var(--tc) 14%, #080c08); border: 0; }
 .mnote { border-radius: 0; }
 .icard { position: relative; border-radius: 0; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%); padding-top: 20px; }

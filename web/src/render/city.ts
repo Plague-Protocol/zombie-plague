@@ -6,7 +6,7 @@ import { MeshBuilder } from './mesh';
 import { weather } from './weather';
 import { BLOCKS, PITCH, STREET } from '../../../core/map';
 import { createRng, chance, int, next, pick, range } from '../../../core/rng';
-import type { Building, MapData } from '../../../core/types';
+import type { Building, MapData, Theme } from '../../../core/types';
 
 export interface LightSource {
   pos: Vector3;
@@ -41,7 +41,22 @@ function poolTexture(): CanvasTexture {
   return new CanvasTexture(c);
 }
 
+/** How a part of the city's ground and houses look: asphalt, the land beyond it, block tops by district, and walls. */
+interface Palette { asphalt: number; beyond: number; top: Partial<Record<string, number>>; wall?: (tone: number) => Color; flatRoofs?: boolean; burnt?: number }
+const DUST: Palette = {
+  asphalt: 0x3a3227, beyond: 0x4a3c2a, top: { park: 0x5e4c32, outskirts: 0x5e4c32, residential: 0x4e4232, industrial: 0x4a4034, downtown: 0x4e4436 },
+  wall: (t) => new Color().setHSL(0.07 + t * 0.03, 0.32, 0.42 + t * 0.12), flatRoofs: true, burnt: 0.06, // sun-baked adobe, pink to ochre
+};
+const PALETTE: Partial<Record<Theme, Palette>> = {
+  desert: DUST, oilfield: DUST,
+  saltflat: { ...DUST, asphalt: 0x3e3b36, beyond: 0x8a8578, top: { ...DUST.top, outskirts: 0x9a958a, industrial: 0x8a8578 } },
+  marsh: { asphalt: 0x1a1f1c, beyond: 0x111712, top: { park: 0x18221a, outskirts: 0x252219, residential: 0x1e271c, industrial: 0x262826, downtown: 0x2a2d2b }, wall: (t) => new Color().setHSL(0.2 + t * 0.1, 0.1, 0.26 + t * 0.08) },
+  wasteland: { asphalt: 0x1d1c1b, beyond: 0x141312, top: { park: 0x262422, outskirts: 0x2a2725, residential: 0x2a2826, industrial: 0x2a2a2a, downtown: 0x2e2c2a }, burnt: 0.55 },
+  ruins: { asphalt: 0x222222, beyond: 0x151413, top: { park: 0x2a2826, outskirts: 0x2a2725, residential: 0x2c2a28, industrial: 0x2a2a2a, downtown: 0x34332f }, burnt: 0.6 },
+};
+
 export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): CityMeshes {
+  const pal = map.theme ? PALETTE[map.theme] : undefined;
   const rng = createRng(seed ^ 0x51ed);
   const n = Math.ceil(map.size / CHUNK);
   const solids = Array.from({ length: n * n }, () => new MeshBuilder());
@@ -59,14 +74,14 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
   const lights: LightSource[] = [];
 
   // --- ground: asphalt per chunk, a wasteland beyond, raised pavements, lane dashes, crossings
-  F(0, 0).floor(-300, -300, map.size + 300, map.size + 300, -0.05, 0x0b0c0f);
+  F(0, 0).floor(-300, -300, map.size + 300, map.size + 300, -0.05, pal?.beyond ?? 0x0b0c0f);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const x0 = i * CHUNK, z0 = j * CHUNK;
-    F(x0 + 1, z0 + 1).floor(x0, z0, Math.min(map.size, x0 + CHUNK), Math.min(map.size, z0 + CHUNK), 0, 0x1b1e23);
+    F(x0 + 1, z0 + 1).floor(x0, z0, Math.min(map.size, x0 + CHUNK), Math.min(map.size, z0 + CHUNK), 0, pal?.asphalt ?? 0x1b1e23);
   }
   for (const b of map.blocks) {
     if (b.district === 'water') continue;
-    const top = b.district === 'park' ? 0x1d2a1b : b.district === 'outskirts' ? 0x2b2620 : b.district === 'industrial' ? 0x2a2b2d : 0x34363b;
+    const top = pal?.top[b.district] ?? (b.district === 'park' ? 0x1d2a1b : b.district === 'outskirts' ? 0x2b2620 : b.district === 'industrial' ? 0x2a2b2d : 0x34363b);
     F(b.x + 1, b.y + 1).box(b.x + BLOCK / 2, 0.075, b.y + BLOCK / 2, BLOCK, 0.15, BLOCK, 0x2b2d31, top);
   }
   for (const d of map.decor) {
@@ -139,6 +154,34 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         break;
       }
       case 'scorch': fb.disc(d.x + d.w / 2, d.y + d.h / 2, Math.max(d.w, d.h) / 2, 0.018, 0x0d0c0b, 10, 0.55, int(rng, 1, 1e6)); break;
+      case 'sand': { // drifted sand, ripples blown across it
+        fb.floor(d.x, d.y, d.x + d.w, d.y + d.h, 0.16, 0x6e5a3c);
+        for (let k = int(rng, 3, 6); k > 0; k--) { const x = d.x + range(rng, 1, d.w - 6), z = d.y + range(rng, 1, d.h - 1); fb.floor(x, z, x + range(rng, 3, 6), z + 0.25, 0.165, 0x7e6a48); }
+        break;
+      }
+      case 'salt': { // white crust, cracked into plates
+        fb.floor(d.x, d.y, d.x + d.w, d.y + d.h, 0.16, 0xa8a398);
+        for (let k = int(rng, 4, 8); k > 0; k--) { const x = d.x + range(rng, 0, d.w - 4), z = d.y + range(rng, 0, d.h); fb.floor(x, z, x + range(rng, 2, 5), z + 0.06, 0.165, 0x7a766c); }
+        break;
+      }
+      case 'ash': { // grey ash over everything, darker where something burned
+        fb.floor(d.x, d.y, d.x + d.w, d.y + d.h, 0.16, 0x2c2a28);
+        for (let k = int(rng, 1, 3); k > 0; k--) fb.disc(d.x + range(rng, 2, d.w - 2), d.y + range(rng, 2, d.h - 2), range(rng, 1, 3), 0.165, 0x161514, 9, 0.5, int(rng, 1, 1e6));
+        break;
+      }
+      case 'flood': { // standing water, black and still, a little higher than the ground under it
+        fb.floor(d.x, d.y, d.x + d.w, d.y + d.h, 0.19, 0x0c1a1c);
+        fb.floor(d.x + 0.4, d.y + 0.4, d.x + d.w - 0.4, d.y + d.h - 0.4, 0.195, 0x10262a);
+        if (chance(rng, 0.5)) fb.floor(d.x + d.w * 0.3, d.y + d.h * 0.4, d.x + d.w * 0.6, d.y + d.h * 0.42, 0.2, 0x3a5a60); // a glint of sky on it
+        break;
+      }
+      case 'crater': { // a blast crater: a black bowl, a lip of thrown earth
+        const cx = d.x + d.w / 2, cz = d.y + d.h / 2, r = Math.min(d.w, d.h) / 2;
+        fb.disc(cx, cz, r, 0.17, 0x3a342c, 12, 0.35, int(rng, 1, 1e6));
+        fb.disc(cx, cz, r * 0.72, 0.175, 0x0d0c0b, 12, 0.3, int(rng, 1, 1e6));
+        for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2 + range(rng, 0, 0.6); sb.box(cx + Math.cos(a) * r * 0.9, 0.2, cz + Math.sin(a) * r * 0.9, range(rng, 0.5, 1.1), 0.35, range(rng, 0.5, 1.1), 0x3e3a34); }
+        break;
+      }
       case 'rails': { // ballast, sleepers and two rails
         fb.floor(d.x, d.y, d.x + d.w, d.y + d.h, 0.165, 0x2c2723);
         for (let x = d.x + 0.3; x < d.x + d.w; x += 1.1) fb.floor(x, d.y + 0.15, x + 0.35, d.y + d.h - 0.15, 0.17, 0x3a2a1e);
@@ -269,7 +312,38 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         s.box(cx, 2.8, cz - 0.5, 0.12, 0.12, 1, 0x2a241e);
         break;
       }
-      case 'fence': s.box(cx, b.height / 2, cz, b.w, b.height, b.h, 0x5d6066, 0x6a6d73); break;
+      case 'fence': s.box(cx, b.height / 2, cz, b.w, b.height, b.h, pal?.flatRoofs ? 0x8a6a48 : 0x5d6066, pal?.flatRoofs ? 0x9a7a58 : 0x6a6d73); break; // a mud wall in the desert
+      case 'cactus': { // a saguaro: the trunk, an arm or two turned up
+        s.prism(cx, 1.6, cz, 0.32, 3.2, 7, 0x3a5a2a, 0x4a6a34);
+        for (const side of [-1, 1]) {
+          if (!chance(rng, 0.7)) continue;
+          const y = range(rng, 1.2, 2.2), ax = cx + side * 0.6;
+          s.box(cx + side * 0.35, y, cz, 0.6, 0.38, 0.38, 0x3a5a2a);
+          s.prism(ax, y + 0.55, cz, 0.22, 1.1, 6, 0x3a5a2a, 0x4a6a34);
+        }
+        break;
+      }
+      case 'rock': s.prism(cx, b.height / 2, cz, Math.min(b.w, b.h) / 2 + 0.2, b.height, 6, 0x5a4e40, 0x6a5e4e); break;
+      case 'jack': { // an oil pump jack: the frame, the walking beam, the horse head over the well
+        const alongZ = b.h > b.w, L = alongZ ? b.h : b.w;
+        const at = (t: number, y: number, w: number, h: number, d: number, c: number) => (alongZ ? s.box(cx, y, cz + t, w, h, d, c) : s.box(cx + t, y, cz, d, h, w, c));
+        at(0, 0.2, 2.2, 0.4, L, 0x3a3c40); // skid
+        at(-L * 0.05, 1.8, 0.5, 3.2, 0.5, 0x4a4e54); // samson post
+        at(-L * 0.1, 3.5, 0.45, 0.45, L * 0.8, 0xc8a020); // walking beam
+        at(L * 0.33, 3.0, 0.5, 1.5, 0.9, 0xc8a020); // horse head
+        at(-L * 0.35, 1.2, 1.4, 1.6, 1.6, 0x2a2c30); // gearbox and counterweights
+        at(L * 0.4, 1.1, 0.12, 2.2, 0.12, 0x1a1a1a); // the polished rod into the well
+        break;
+      }
+      case 'tank': { // a round storage tank, a ladder up its side, rust bleeding down
+        const r = Math.min(b.w, b.h) / 2;
+        s.prism(cx, b.height / 2, cz, r, b.height, 16, 0xb8b4aa, 0x9a968c);
+        s.facade('z+', cz + r * 0.98, cx - 0.4, cx + 0.4, 0, b.height, 0x3a3c40);
+        for (let k = 0; k < 3; k++) { const x = cx + range(rng, -r * 0.7, r * 0.7); s.facade('z+', cz + r + 0.01, x, x + range(rng, 0.2, 0.6), b.height * range(rng, 0.2, 0.6), b.height - 0.2, 0x6a4a30); }
+        if (chance(rng, 0.4)) g.box(cx, b.height + 0.2, cz, 0.3, 0.3, 0.3, 0xff3a2a);
+        break;
+      }
+      case 'ruin': ruin(b); break;
       case 'pump': {
         s.box(cx, 0.15, cz, b.w + 0.6, 0.3, b.h + 0.6, 0x55575c);
         s.box(cx, 1.1, cz, b.w * 0.7, 1.7, b.h * 0.5, 0xd8d3c8, 0xc4302b);
@@ -439,11 +513,14 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
     const cx = b.x + b.w / 2, cz = b.y + b.h / 2;
     const s = S(cx, cz), g = G(cx, cz);
     const r = next(rng);
-    const burned = r < 0.12, boarded = !burned && r < 0.4;
-    const wall = burned ? new Color(0x221e1b) : new Color().setHSL(0.05 + b.tone * 0.12, 0.18, 0.32 + b.tone * 0.14);
+    const burned = r < (pal?.burnt ?? 0.12), boarded = !burned && r < 0.4;
+    const wall = burned ? new Color(0x221e1b) : pal?.wall ? pal.wall(b.tone) : new Color().setHSL(0.05 + b.tone * 0.12, 0.18, 0.32 + b.tone * 0.14);
     s.box(cx, b.height / 2, cz, b.w, b.height, b.h, wall.getHex());
     const roof = pick(rng, [0x3a2420, 0x2a2d33, 0x3d3226, 0x24302a]);
-    if (burned) {
+    if (pal?.flatRoofs && !burned) { // adobe: a flat roof behind a low parapet, the roof beams poking through the wall
+      s.box(cx, b.height + 0.25, cz, b.w + 0.1, 0.5, b.h + 0.1, wall.clone().offsetHSL(0, 0, -0.04).getHex(), wall.clone().offsetHSL(0, 0, -0.12).getHex());
+      for (let x = b.x + 0.6; x < b.x + b.w - 0.4; x += 1.1) s.box(x, b.height - 0.5, b.y + b.h + 0.15, 0.16, 0.16, 0.3, 0x4a3420);
+    } else if (burned) {
       // the roof fell in: charred rafters over an open top
       for (let k = 0; k < 4; k++) s.box(cx - b.w / 2 + (k + 0.5) * (b.w / 4), b.height + 0.4, cz, 0.2, 0.2, b.h * range(rng, 0.4, 1), 0x0d0b0a);
       s.floor(b.x + 0.2, b.y + 0.2, b.x + b.w - 0.2, b.y + b.h - 0.2, b.height + 0.01, 0x0a0908);
@@ -466,6 +543,32 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
     }
     if (!burned && chance(rng, 0.18)) smear(s, cx + range(rng, -b.w * 0.4, b.w * 0.2), b.y + b.h + 0.025);
     s.facade('x+', b.x + b.w + 0.02, cz - 0.6, cz + 0.6, 1.2, 2.2, 0x14171c);
+  }
+
+  /** A burnt-out shell: four walls torn down to ragged tops, black window holes, nothing inside but the dark. */
+  function ruin(b: Building): void {
+    const cx = b.x + b.w / 2, cz = b.y + b.h / 2;
+    const s = S(cx, cz);
+    const wall = new Color().setHSL(0.06, 0.07, 0.07 + b.tone * 0.05), soot = 0x050404, T = 0.35; // charred: what is left is black with soot
+    s.floor(b.x + T, b.y + T, b.x + b.w - T, b.y + b.h - T, 0.2, 0x0a0908); // what is left of the floors, fallen to the ground
+    // each wall in short runs of different heights: the ragged top of a building that burned and fell in
+    const run = (alongX: boolean, fixed: number, a0: number, a1: number) => {
+      for (let u = a0; u < a1 - 0.05; u += 1.6) {
+        const len = Math.min(1.6, a1 - u), h = b.height * range(rng, 0.35, 1);
+        const x = alongX ? u + len / 2 : fixed, z = alongX ? fixed : u + len / 2;
+        s.box(x, h / 2, z, alongX ? len : T, h, alongX ? T : len, wall.getHex(), wall.clone().offsetHSL(0, 0, -0.06).getHex());
+        if (h > 3 && chance(rng, 0.6)) { // a window hole, scorched above
+          const y0 = range(rng, 1, Math.min(h - 1.6, 4));
+          if (alongX) s.facade(fixed > cz ? 'z+' : 'z-', fixed + (fixed > cz ? T / 2 + 0.01 : -T / 2 - 0.01), u + 0.3, u + len - 0.3, y0, y0 + 1.2, soot);
+          else s.facade(fixed > cx ? 'x+' : 'x-', fixed + (fixed > cx ? T / 2 + 0.01 : -T / 2 - 0.01), u + 0.3, u + len - 0.3, y0, y0 + 1.2, soot);
+        }
+      }
+    };
+    run(true, b.y + T / 2, b.x, b.x + b.w);
+    run(true, b.y + b.h - T / 2, b.x, b.x + b.w);
+    run(false, b.x + T / 2, b.y + T, b.y + b.h - T);
+    run(false, b.x + b.w - T / 2, b.y + T, b.y + b.h - T);
+    for (let k = int(rng, 1, 3); k > 0; k--) s.box(b.x + range(rng, 1, b.w - 1), range(rng, 0.3, b.height * 0.5), b.y + range(rng, 1, b.h - 1), range(rng, 1.5, 3), 0.3, 0.3, 0x1a1816); // a fallen beam
   }
 
   /** A dark smear of blood at hand height on a z+ wall, with a couple of drips. */

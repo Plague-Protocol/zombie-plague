@@ -10,6 +10,8 @@ export const CITY_CARDS: readonly CityCard[] = [
   { id: 'halden', name: 'Port Halden', blurb: 'Where it started. A harbour city: downtown, the docks, the edge of town.', chapters: 3, threat: 0 },
   { id: 'redwater', name: 'Redwater', blurb: 'A town in the pines. Woods, the lake, a gated estate, and the lab where the cure is.', chapters: 4, threat: 1 },
   { id: 'kessington', name: 'Kessington', blurb: 'A city the army walled in. The red zone, then the freight yards.', chapters: 2, threat: 2 },
+  { id: 'dustwater', name: 'Dustwater', blurb: 'An oil town in the desert. The dust town, the oil field, then the salt flats.', chapters: 3, threat: 3 },
+  { id: 'ashmoor', name: 'Ashmoor', blurb: 'Where the plague began. The drowned quarter, the burnt mile, then ground zero.', chapters: 3, threat: 4 },
 ];
 
 const DONE_KEY = 'zp.cities';

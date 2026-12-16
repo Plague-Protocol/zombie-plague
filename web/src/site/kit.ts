@@ -158,6 +158,7 @@ export interface ArmouryView {
 export const ITEM_NAMES: Record<string, string> = {
   pistol: 'Pistol', baton: 'Police baton', bat: 'Baseball bat', machete: 'Machete', shotgun: 'Shotgun', rifle: 'Assault rifle',
   axe: 'Fire axe', sledge: 'Sledgehammer', chainsaw: 'Chainsaw', crossbow: 'Crossbow', smg: 'SMG', hunting: 'Hunting rifle',
+  revolver: 'Revolver', katana: 'Katana', flamer: 'Flamethrower',
   helmet: 'Riot helmet', vest: 'Kevlar vest', boots: 'Trail boots', gloves: 'Work gloves',
   ammo: 'Ammo belt', bottles: 'Bottle bag', grenades: 'Grenades', molotovs: 'Molotovs', cash: 'Scrap stash',
 };

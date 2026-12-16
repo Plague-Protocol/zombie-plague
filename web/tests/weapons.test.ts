@@ -129,8 +129,10 @@ describe('the bigger arsenal', () => {
     expect(after.noise).toBeCloseTo(before.noise * (1 - UPGRADE_EFFECT.quiet));
     expect(after.range).toBeCloseTo(before.range * (1 + UPGRADE_EFFECT.scope));
     expect(after.spread).toBeLessThan(before.spread);
-    // melee takes damage only; a crossbow takes no suppressor, a shotgun no scope
-    expect(upgradesFor('machete')).toEqual(['damage']);
+    // melee takes damage and a grip (the chainsaw damage only); a crossbow takes no suppressor, a shotgun no scope
+    expect(upgradesFor('machete')).toEqual(['damage', 'grip']);
+    expect(upgradesFor('chainsaw')).toEqual(['damage']);
+    expect(upgradesFor('flamer')).toEqual(['damage', 'mag', 'reload']);
     expect(upgradesFor('crossbow')).not.toContain('quiet');
     expect(upgradesFor('shotgun')).not.toContain('scope');
     expect(priceOf(g, { kind: 'upgrade', weapon: 'pistol', upgrade: 'scope' })).not.toBeNull();
@@ -214,9 +216,73 @@ describe('the bigger arsenal', () => {
   });
 });
 
+describe('revolver, flamethrower, katana and the grip', () => {
+  it('the flamethrower burns through the whole line in front of you, and they keep burning after', () => {
+    const g = openGame();
+    expect(buy(g, { kind: 'weapon', weapon: 'flamer' })).toBe(true);
+    equip(g, 'flamer');
+    for (let i = 0; i < 20; i++) step(g, IDLE, DT);
+    const p = g.player.pos;
+    const line = [2.5, 4, 5.5].map((dx) => zombie(g, 'walker', { x: p.x + dx, y: p.y }));
+    g.player.heading = 0;
+    for (let i = 0; i < 3; i++) step(g, { dx: 0, dy: 0, fire: true }, DT * 3);
+    for (const z of line) {
+      expect(z.health, 'every one in the line is hit').toBeLessThan(ZOMBIE_HEALTH.walker);
+      expect(z.burnT ?? 0, 'and set alight').toBeGreaterThan(0);
+    }
+    // stop firing: the burning goes on taking their health
+    const before = line.map((z) => z.health);
+    for (let i = 0; i < 10; i++) step(g, IDLE, DT);
+    line.forEach((z, i) => expect(z.action === 'dead' || z.health < before[i]!).toBe(true));
+    // the fire never just takes the legs off (that is for bullets)
+    expect(g.zombies.some((z) => z.kind === 'crawler')).toBe(false);
+  });
+
+  it('the revolver drops a walker with one round and holds six', () => {
+    const g = openGame();
+    expect(buy(g, { kind: 'weapon', weapon: 'revolver' })).toBe(true);
+    expect(g.arsenal.mag.revolver).toBe(GUNS.revolver.mag);
+    equip(g, 'revolver');
+    for (let i = 0; i < 20; i++) step(g, IDLE, DT);
+    const z = zombie(g, 'runner', { x: g.player.pos.x + 6, y: g.player.pos.y });
+    step(g, { dx: 0, dy: 0, fire: true }, DT);
+    expect(z.action).toBe('dead');
+    expect(g.arsenal.mag.revolver).toBe(GUNS.revolver.mag - 1);
+  });
+
+  it('a grip makes swings quicker, level by level, and the katana out-cuts the machete', () => {
+    const g = openGame();
+    buy(g, { kind: 'weapon', weapon: 'katana' });
+    const base = meleeStats(g.arsenal, 'katana').interval;
+    for (let i = 1; i <= UPGRADE_MAX.grip; i++) {
+      expect(buy(g, { kind: 'upgrade', weapon: 'katana', upgrade: 'grip' })).toBe(true);
+      expect(meleeStats(g.arsenal, 'katana').interval).toBeCloseTo(base * (1 - UPGRADE_EFFECT.grip * i));
+    }
+    expect(buy(g, { kind: 'upgrade', weapon: 'katana', upgrade: 'grip' })).toBe(false);
+    expect(MELEE.katana.damage / MELEE.katana.interval).toBeGreaterThan(MELEE.machete.damage / MELEE.machete.interval);
+  });
+
+  it('a night with the new weapons replays to the same end', () => {
+    const night = 91;
+    const l = { kit: ['flamer', 'katana', 'revolver'] as never[], ups: { 'katana.grip': 2, 'flamer.mag': 1 }, hand: 'flamer' as const };
+    const g = createGame(night, undefined, { loadout: l });
+    expect(g.arsenal.owned).toEqual(expect.arrayContaining(['flamer', 'katana', 'revolver']));
+    const rec = new Recorder(night, content().version, l);
+    rec.begin(0, null);
+    for (let i = 0; i < 900 && g.phase === 'playing'; i++) {
+      const input = quantize({ dx: Math.sin(i / 40), dy: Math.cos(i / 55), fire: i % 5 < 3, swap: i === 300 || i === 600 });
+      if (i === 450) { const c = { t: 'equip', weapon: 'katana' } as const; rec.command(c); command(g, c); }
+      step(g, input, STEP);
+      rec.step(input);
+    }
+    const log = JSON.parse(JSON.stringify(rec.log())) as ReturnType<Recorder['log']>;
+    expect(hashState(replay(log))).toBe(hashState(g));
+  });
+});
+
 describe('the armoury catalogue', () => {
   it('every new item has a price and a place in the ranked budget', () => {
-    for (const id of ['smg', 'hunting', 'crossbow', 'axe', 'sledge', 'chainsaw', 'boots', 'gloves', 'grenades', 'molotovs'] as const) {
+    for (const id of ['smg', 'hunting', 'crossbow', 'axe', 'sledge', 'chainsaw', 'revolver', 'katana', 'flamer', 'boots', 'gloves', 'grenades', 'molotovs'] as const) {
       const k = KIT.find((x) => x.id === id)!;
       expect(k, id).toBeDefined();
       expect(k.price).toBeGreaterThan(0);

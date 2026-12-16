@@ -26,6 +26,9 @@ export const KIT: readonly KitDef[] = [
   { id: 'crossbow', name: 'Crossbow', group: 'weapon', price: 700, points: 3, blurb: 'Silent. One bolt drops most of them. Slow to reload.' },
   { id: 'smg', name: 'SMG', group: 'weapon', price: 1000, points: 4, blurb: 'Fast and light. Quieter than the rifle, shorter reach.' },
   { id: 'hunting', name: 'Hunting rifle', group: 'weapon', price: 1300, points: 5, blurb: 'One shot, one kill, from very far away. Five rounds.' },
+  { id: 'revolver', name: 'Revolver', group: 'weapon', price: 600, points: 3, blurb: 'Six heavy rounds. Drops most of them with one. Slow to reload.' },
+  { id: 'katana', name: 'Katana', group: 'weapon', price: 900, points: 4, blurb: 'The best blade there is: quick, quiet, long reach.' },
+  { id: 'flamer', name: 'Flamethrower', group: 'weapon', price: 1800, points: 6, blurb: 'Fire through the whole crowd in front of you. They burn as they come.' },
   { id: 'helmet', name: 'Riot helmet', group: 'gear', price: 250, points: 2, blurb: `Takes ${GEAR.helmet.absorb * 100}% of every hit until it is worn through.` },
   { id: 'vest', name: 'Kevlar vest', group: 'gear', price: 500, points: 3, blurb: `Takes ${GEAR.vest.absorb * 100}% of every hit until it is worn through.` },
   { id: 'boots', name: BOOTS.name, group: 'gear', price: 350, points: 2, blurb: `${BOOTS.speed * 100}% faster on foot.` },
@@ -38,13 +41,13 @@ export const KIT: readonly KitDef[] = [
 ];
 export const kitDef = (id: KitId): KitDef => KIT.find((k) => k.id === id)!;
 
-export const UPGRADE_NAMES: Record<UpgradeKind, string> = { damage: 'Damage', mag: 'Magazine', reload: 'Reload', quiet: 'Suppressor', scope: 'Scope' };
+export const UPGRADE_NAMES: Record<UpgradeKind, string> = { damage: 'Damage', mag: 'Magazine', reload: 'Reload', quiet: 'Suppressor', scope: 'Scope', grip: 'Grip' };
 /** What an upgrade level costs to own, by weapon, in ZP. Cheap to start, steep to finish: level 2 is 4x level 1, level 3
- * 10x (players in Nigeria first, where a first buy has to cost naira, not dollars). Melee only takes damage; a
+ * 10x (players in Nigeria first, where a first buy has to cost naira, not dollars). Melee takes damage and a grip; a
  * suppressor and a scope are one level each. */
-const UP_BASE: Record<WeaponKind, number> = { pistol: 120, baton: 60, bat: 80, machete: 120, axe: 100, sledge: 130, chainsaw: 200, shotgun: 180, smg: 200, crossbow: 160, rifle: 250, hunting: 230 };
+const UP_BASE: Record<WeaponKind, number> = { pistol: 120, baton: 60, bat: 80, machete: 120, axe: 100, sledge: 130, chainsaw: 200, shotgun: 180, smg: 200, crossbow: 160, rifle: 250, hunting: 230, revolver: 160, flamer: 280, katana: 150 };
 const UP_STEP = [0, 1, 4, 10];
-const UP_FACTOR: Record<UpgradeKind, number> = { damage: 1.2, mag: 1, reload: 0.8, quiet: 4, scope: 3.5 };
+const UP_FACTOR: Record<UpgradeKind, number> = { damage: 1.2, mag: 1, reload: 0.8, quiet: 4, scope: 3.5, grip: 1 };
 export const upgradePrice = (w: WeaponKind, u: UpgradeKind, level: number): number => Math.round(UP_BASE[w] * UP_FACTOR[u] * (UP_STEP[level] ?? level * 4) / 10) * 10;
 export const UPGRADE_POINTS = 1; // per level brought
 export const upgradable = (w: WeaponKind): UpgradeKind[] => upgradesFor(w);
