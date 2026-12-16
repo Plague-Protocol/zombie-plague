@@ -6,7 +6,7 @@ import { ALL_WEAPONS, kitDef, loadoutPoints, RANKED_POINTS, ROSTER, UPGRADE_NAME
 import { SURVIVORS, type SurvivorId } from '../../../core/survivors';
 import { UPGRADE_MAX } from '../../../core/config';
 import type { UpgradeKind, WeaponKind } from '../../../core/types';
-import { account, armouryPost, esc, ITEM_NAMES, itemArt } from './kit';
+import { account, armouryPost, esc, ITEM_NAMES, itemArt, keepImages } from './kit';
 
 type Slot = 'ranked' | 'open';
 interface Cached { address: string; loadouts: Record<Slot, Loadout>; carry?: Record<Slot, string[]>; loans?: Array<{ item: string }>; owned?: Owned }
@@ -64,9 +64,10 @@ export function openReady(slot: Slot, title: string, sub: string, start: () => v
       return `<div class="rw${on ? ' hand' : ''}"><button type="button" class="rwb" data-r="hand:${w}" aria-pressed="${on}">
           ${on ? '<span class="rhand">In hand</span>' : '<span class="rtap">Tap to hold</span>'}
           <img src="${itemArt(w)}" alt="" /><b>${esc(ITEM_NAMES[w] ?? w)}</b>${u.length ? `<span class="rpus">${pips}</span>` : ''}</button>
-        ${offUps ? `<button type="button" class="rups" data-r="ups:${w}">Switch on your upgrades</button>` : ''}</div>`;
+        ${offUps ? `<button type="button" class="rups" data-r="ups:${w}">Switch on your upgrades</button>` : ''}
+        ${l.kit.includes(w as KitId) ? `<button type="button" class="rdrop" data-r="drop:${w}">Remove from pack</button>` : '<span class="ralways">Always carried</span>'}</div>`;
     };
-    el.innerHTML = `<div class="rpanel">
+    keepImages(el, `<div class="rpanel">
       <header><span class="rtitle">${esc(title)}</span><small>${esc(sub)}</small><button type="button" class="rx" data-r="back" aria-label="Back">&#10005;</button></header>
       <h2>What you are taking in</h2>
       <div class="rsv"><img src="/survivors/${sv}.webp" alt="" width="60" height="72" /><span><b>${esc(SURVIVORS[sv].name)}</b><small>${esc(ROSTER[sv].perk)}${l.grit ? ` &middot; perk Lv ${l.grit}` : ''}</small></span>
@@ -79,7 +80,7 @@ export function openReady(slot: Slot, title: string, sub: string, start: () => v
       ${slot === 'ranked' && pts > RANKED_POINTS ? `<p class="rnote">Over the ${RANKED_POINTS} ranked points: this game would not count. Change your loadout first.</p>` : ''}
       ${note ? `<p class="rnote">${esc(note)}</p>` : ''}
       <div class="rgo"><a class="linkish" href="/armoury#loadout" data-r="loadout">Change loadout</a><button type="button" class="btn red rstart" data-r="start"${saving ? ' disabled' : ''}>Start game</button></div>
-    </div>`;
+    </div>`);
   }
 
   function save(): void {
@@ -106,6 +107,14 @@ export function openReady(slot: Slot, title: string, sub: string, start: () => v
     else if (k === 'start') { close(); start(); }
     else if (k === 'hand') {
       if (arg === 'pistol') delete l.hand; else l.hand = arg as WeaponKind;
+      save();
+    } else if (k === 'drop') {
+      // out of the pack: its upgrades go with it, and the pistol is in hand if it was
+      const w = arg as KitId & WeaponKind, next = clone(l);
+      next.kit = next.kit.filter((x) => x !== w);
+      for (const key of Object.keys(next.ups)) if (key.startsWith(`${w}.`)) delete next.ups[key as UpId];
+      if (next.hand === w) delete next.hand;
+      loadouts[slot] = next;
       save();
     } else if (k === 'pack') {
       const w = arg as KitId & WeaponKind;
@@ -138,3 +147,4 @@ export function openReady(slot: Slot, title: string, sub: string, start: () => v
   draw();
   el.querySelector<HTMLButtonElement>('.rstart')?.focus();
 }
+

@@ -1902,3 +1902,6 @@ html.ready-open, html.ready-open body { overflow: hidden; }
 .reflist li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; background: rgba(0,0,0,.3); font-size: 14px; } .reflist li b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .reflist small { color: #8fa785; font-size: 12px; } .refpips { display: flex; gap: 3px; } .refpips i { width: 10px; height: 6px; background: rgba(255,255,255,.12); transform: skewX(-14deg); } .refpips i.on { background: #f2b630; }
 .refcard .btn { width: 100%; }
+.rdrop { font: 12px system-ui, sans-serif; padding: 4px 6px; color: #c98a7a; background: transparent; border: 1px solid rgba(201,138,122,.35); cursor: pointer; }
+.rdrop:hover { color: #ff9a85; border-color: rgba(255,154,133,.6); }
+.ralways { font: 12px system-ui, sans-serif; padding: 4px 6px; text-align: center; color: #5f7258; }

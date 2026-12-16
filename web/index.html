@@ -561,6 +561,10 @@
   #btn-swap b { font-size: 21px; color: #f4f1e8; letter-spacing: .04em; }
   #btn-swap.ammo-low { --pc: 242,182,48; border-color: rgba(var(--pc),.9); }
   #btn-swap.ammo-dry { --pc: 255,75,75; border-color: rgba(var(--pc),.95); }
+  /* the names stay inside the circle: long ones (Flamethrower, Hunting rifle) shrink and end in an ellipsis */
+  #btn-swap { overflow: hidden; }
+  #weapon-name, #swap-next { display: block; max-width: 78%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
+  #weapon-name { font-size: 11px; } #swap-next { font-size: 8.5px; opacity: .7; }
   #btn-throw { --pc: 120,200,140; font-size: 13px; }
   #btn-throw b { font-size: 22px; line-height: .9; }
   #btn-throw.grenade { --pc: 200,210,120; } #btn-throw.molotov { --pc: 255,150,60; }

@@ -191,3 +191,17 @@ export async function armouryPost(path: 'buy' | 'borrow' | 'return' | 'lend' | '
     return { view: j };
   } catch { return { error: 'The server is not answering. Try again.' }; }
 }
+
+/**
+ * Redraw a panel without its pictures flickering: the pictures already shown are moved into the new markup in place of
+ * the new ones with the same address, so the browser does not decode them again.
+ */
+export function keepImages(el: HTMLElement, html: string): void {
+  const old = new Map<string, HTMLImageElement[]>();
+  for (const img of el.querySelectorAll('img')) { const k = img.getAttribute('src') ?? ''; (old.get(k) ?? old.set(k, []).get(k)!).push(img); }
+  el.innerHTML = html;
+  for (const img of el.querySelectorAll('img')) {
+    const was = old.get(img.getAttribute('src') ?? '')?.shift();
+    if (was) { was.className = img.className; img.replaceWith(was); }
+  }
+}

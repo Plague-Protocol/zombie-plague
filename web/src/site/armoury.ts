@@ -9,7 +9,7 @@ import {
 import { survivorPerks, TRAIT_MAX, TRAIT_OF, TRAIT_STEP, traitOf, type Trait } from '../../../core/survivors';
 import { GUNS, MELEE, MELEE_DAMAGE_UP, UPGRADE_EFFECT, UPGRADE_MAX, WEAPON_NAMES } from '../../../core/config';
 import type { UpgradeKind, WeaponKind } from '../../../core/types';
-import { armoury, armouryPost, esc, fmt, inMiniPay, itemArt, type ArmouryView } from './kit';
+import { armoury, armouryPost, esc, fmt, inMiniPay, itemArt, keepImages, type ArmouryView } from './kit';
 import { ADD_CASH } from '../net/account';
 import { plain } from '../net/errors';
 
@@ -95,7 +95,7 @@ export function mountArmoury(root: HTMLElement): void {
     const ids = Object.keys(SURVIVORS) as SurvivorId[];
     const sale = v.sale;
     const saleWhat: Record<SaleScope, string> = { all: 'everything', weapon: 'weapons', gear: 'gear', supply: 'supplies', upgrade: 'upgrades', survivor: 'survivors and perks' };
-    root.innerHTML = `
+    keepImages(root, `
     ${sale ? `<div class="salebar"><span class="tag r">🏷️ Sale</span> <b>${esc(sale.title)}</b> <span>${sale.discount}% off ${saleWhat[sale.scope]} until ${new Date(sale.endsAt).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</span></div>` : ''}
     <div class="status"${tab === 'bank' ? ' hidden' : ''} style="margin-bottom:14px">
       <span class="k">Bank</span><span><b style="${v.cash < 0 ? 'color:#ff7a6b' : ''}">${fmt(v.cash)}</b> <span class="muted">ZP</span></span>
@@ -114,7 +114,7 @@ export function mountArmoury(root: HTMLElement): void {
     ${tab === 'upgrades' ? bench() : ''}
     ${tab === 'loadout' ? kitOut() : ''}
     ${tab === 'survivors' ? roster(ids) : ''}
-    ${tab === 'bank' ? vault() : ''}`;
+    ${tab === 'bank' ? vault() : ''}`);
     if (reveal) root.insertAdjacentHTML('beforeend', revealCard(reveal.item, reveal.level));
   }
 
@@ -338,7 +338,7 @@ export function mountArmoury(root: HTMLElement): void {
         <button type="button" role="tab" data-a="slot:open" class="${slot === 'open' ? 'on' : ''}" aria-selected="${slot === 'open'}"><span class="hex"><b>&#9873;</b></span><span><b>Campaign</b><small>Your cities</small></span><em>No limit</em></button>
       </div>
       <p class="slotnote">${slot === 'ranked'
-        ? `<b>The daily challenge: the games that count on the leaderboard.</b> Everyone gets the same ${RANKED_POINTS} points to spend on what they own: owning more gives you choice, not more power.`
+        ? `<b>The daily challenge: the games that count on the leaderboard.</b> Everyone gets the same ${RANKED_POINTS} points to spend on what they own, so it is fair: owning more gives you choice, not more power. Points only decide what you take into this mode: you keep everything you own, and the campaign has no limit.`
         : '<b>The campaign:</b> the cities you have opened, each harder than the one before. Not ranked, so bring anything you own. Campaign games bank half the ZP.'}</p>
       <div class="kgrid">
         <section class="kpanel kop r${tierOf(who)}">

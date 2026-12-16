@@ -86,6 +86,11 @@ export function missionFor(s: GameState): { step: string; title: string; sub: st
   return { step, title, sub: 'Follow the yellow arrow to the yellow ring on your map. Blue rings are extra jobs you can skip.', fight: false };
 }
 
+/** Names short enough for the round Swap button (the rest fit as they are). */
+const SHORT_NAME: Partial<Record<string, string>> = {
+  flamer: 'Flamer', hunting: 'Hunting', rifle: 'Rifle', baton: 'Baton', bat: 'Bat', sledge: 'Sledge', chainsaw: 'Chainsaw', crossbow: 'Crossbow', shotgun: 'Shotgun', revolver: 'Revolver',
+};
+
 export class Hud {
   private timer = $('timer');
   private task = $('task');
@@ -344,10 +349,10 @@ export class Hud {
     if (a.weapon) {
       const gun = isGun(a.weapon) ? a.weapon : null;
       this.ammo.textContent = !gun ? 'MELEE' : a.reloadT > 0 ? '...' : `${a.mag[gun]}/${a.ammo[gun]}`;
-      this.weaponName.textContent = WEAPON_NAMES[a.weapon];
+      this.weaponName.textContent = SHORT_NAME[a.weapon] ?? WEAPON_NAMES[a.weapon];
       // what a swap gives you next, so the button says there is more than the one in hand
       const nx = a.owned.length > 1 ? a.owned[(a.owned.indexOf(a.weapon) + 1) % a.owned.length]! : null;
-      const nxt = nx ? `\u25B8 ${WEAPON_NAMES[nx]}` : '';
+      const nxt = nx ? `\u25B8 ${SHORT_NAME[nx] ?? WEAPON_NAMES[nx]}` : '';
       if (this.swapNext.textContent !== nxt) this.swapNext.textContent = nxt;
       // running out: amber when little is left, red and pulsing when the gun is dry
       const left = gun ? a.mag[gun] + a.ammo[gun] : 99;
