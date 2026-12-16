@@ -7,12 +7,12 @@ import { Actor, loadSkin, type CharacterAssets, type ClipName, type SkinName } f
 import { Crowd, MUT, type CrowdClip } from './crowd';
 import { buildCity, type CityMeshes, type LightSource } from './city';
 import { MeshBuilder } from './mesh';
-import { ArmyGate, bandageMesh, bandolierMesh, satchelMesh, barricadeMesh, barricadeRubble, bottleMesh, burningFlare, Effects, fireMesh, Evac, gearMesh, glint, SubwayExit, type StoryItem, pickupMesh, pulseGlint, storefrontMesh, storyItem, vehicleMesh, weaponMesh, wreckVehicle, BoatExit, ManholeExit } from './props';
+import { doseBeacon, ArmyGate, bandageMesh, bandolierMesh, satchelMesh, barricadeMesh, barricadeRubble, bottleMesh, burningFlare, Effects, fireMesh, Evac, gearMesh, glint, SubwayExit, type StoryItem, pickupMesh, pulseGlint, storefrontMesh, storyItem, vehicleMesh, weaponMesh, wreckVehicle, BoatExit, ManholeExit } from './props';
 import { currentTask, escortGroup, finalChapter, gunStats, heightOf, infection, isGun, isRevealed, lightOn, onBody, playerSpeed, playerVehicle, requiredDone, type GameState } from '../../../core/state';
 import { ATTACK_WINDUP, GUNS, FIRE_LURE, FIRE_RADIUS, GRENADE_RADIUS, ZOMBIE_CLIMB_SECONDS, COUGH_NOISE, LASH_REACH, MELEE, PLAYER_HEALTH, SAFEHOUSE_RADIUS, SCREAM_WINDUP, TASK_RADIUS } from '../../../core/config';
 import { plagueDressing, Spores, Tentacles, Waves } from './plague';
 import type { GameEvent, Interior, Task, TaskId, Vec2, WeaponKind, Zombie } from '../../../core/types';
-import { type ExitKind, chapterInfo, stepDef } from '../../../core/content';
+import { type ExitKind, chapterInfo, FIRST_CITY, stepDef } from '../../../core/content';
 
 const params = new URLSearchParams(location.search);
 const DOOR_LEAF = new BoxGeometry(1, 1.95, 0.06);
@@ -372,6 +372,7 @@ export class GameView {
     }
     for (const p of s.pickups) {
       const g = pickupMesh(p.kind, p.id * 2.4);
+      if (p.kind === 'antiviral') g.add(doseBeacon(learning(s)));
       g.position.set(p.pos.x, this.groundAt(s, p.pos), p.pos.y);
       this.level.add(g);
       this.pickups.set(p.id, g);
@@ -1068,7 +1069,15 @@ export class GameView {
       const g = this.pickups.get(pk.id);
       if (!g) continue;
       g.visible = !pk.taken;
-      if (g.visible) pulseGlint(g.getObjectByName('glint')!, this.time, pk.id * 0.37);
+      if (!g.visible) continue;
+      pulseGlint(g.getObjectByName('glint')!, this.time, pk.id * 0.37);
+      const beam = g.getObjectByName('beacon') as Mesh | undefined;
+      if (beam) {
+        (beam.material as MeshBasicMaterial).opacity = beam.userData.peak * (0.7 + 0.3 * Math.sin(this.time * 3 + pk.id));
+        // the first chapters: a ring goes out along the ground from a dose in sight, every couple of seconds
+        if (learning(s) && Math.floor(this.time / 1.8 + pk.id * 0.31) !== Math.floor((this.time - dt) / 1.8 + pk.id * 0.31)
+          && Math.hypot(pk.pos.x - s.player.pos.x, pk.pos.y - s.player.pos.y) < 35) this.waves.ring(pk.pos.x, pk.pos.y, 2.2, 0x4dff8a, 1.1);
+      }
     }
     // arsenals left by players who turned: there until someone takes one (USE)
     for (const [id, m] of this.dropMeshes) if (!s.drops.some((d) => d.id === id && !d.taken)) { this.level.remove(m); this.dropMeshes.delete(id); }
@@ -1906,4 +1915,9 @@ export class GameView {
   get stats(): { cityTriangles: number; lights: number; zombieActors: number } {
     return { cityTriangles: this.city?.triangles ?? 0, lights: this.lightSources.length, zombieActors: this.crowd.drawn };
   }
+}
+
+/** The first two chapters of the campaign, while a player is learning the game: what is there to pick up is shown loudly. */
+export function learning(s: GameState): boolean {
+  return s.mode !== 'room' && (s.city ?? FIRST_CITY) === FIRST_CITY && s.chapter < 2;
 }

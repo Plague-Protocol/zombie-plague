@@ -1,7 +1,7 @@
 import { atWork, clearLeft, currentTask, escortGroup, finalChapter, infection, interactionFor, isGun, latchedOn, playerVehicle, requiredDone, roomProgress, taskTarget, throwCount, throwKind, type GameState } from '../../../core/state';
 import { ending, exitLabel, objectiveFor, shortName, verbFor } from '../../../core/story';
-import { chapterCount, cityDef } from '../../../core/content';
-import { ANTIVIRAL_KEEP, GEAR, PLAYER_HEALTH, VEHICLES, WEAPON_NAMES } from '../../../core/config';
+import { chapterCount, cityDef, FIRST_CITY } from '../../../core/content';
+import { ANTIVIRAL_KEEP, ANTIVIRAL_SECONDS, GEAR, PLAYER_HEALTH, VEHICLES, WEAPON_NAMES } from '../../../core/config';
 import type { Interaction } from '../../../core/types';
 import type { GameView } from '../render/view';
 
@@ -204,6 +204,7 @@ export class Hud {
   private toldInside = false;
   /** Told why a dose stayed on the ground (once a session). */
   private toldDose = false;
+  private toldBeacon = false;
   /** Told how to follow the objective (once on this device). */
   private toldWay = false;
 
@@ -372,6 +373,13 @@ export class Hud {
     const pp = s.player.pos;
     const inside = s.map.interiors.find((it) => pp.x > it.x && pp.x < it.x + it.w && pp.y > it.y && pp.y < it.y + it.h);
     if (inside && !this.toldInside && s.phase === 'playing') { this.toldInside = true; this.toast('Inside. SEARCH what you find for diamonds and supplies, and mind the ones lying on the floor.', 4200); }
+
+    // the first chapters: the first time a dose's green light is close, say what it is
+    if (!this.toldBeacon && s.phase === 'playing' && s.mode !== 'room' && (s.city ?? FIRST_CITY) === FIRST_CITY && s.chapter < 2
+      && s.pickups.some((k) => !k.taken && k.kind === 'antiviral' && Math.hypot(k.pos.x - pp.x, k.pos.y - pp.y) < 18)) {
+      this.toldBeacon = true;
+      this.toast(`See the green light? An ANTIVIRAL DOSE: walk over it and the infection is held back ${ANTIVIRAL_SECONDS} s. Green crosses on the map.`, 5200, 'good');
+    }
 
     // a dose walked over while the clock is still nearly full stays where it is: say so, once
     if (!this.toldDose && s.phase === 'playing' && s.timeLimit - s.remaining < ANTIVIRAL_KEEP

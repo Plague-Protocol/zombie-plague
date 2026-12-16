@@ -101,7 +101,7 @@ export function markers(s: GameState): Marker[] {
   const pp = s.player.pos;
   const doses = s.pickups.filter((p) => !p.taken && p.kind === 'antiviral')
     .sort((a, b) => Math.hypot(a.pos.x - pp.x, a.pos.y - pp.y) - Math.hypot(b.pos.x - pp.x, b.pos.y - pp.y));
-  doses.forEach((p, i) => out.push({ pos: p.pos, color: '#4ad27a', size: 4.5, shape: 'cross', label: 'Vaccine', rim: i === 0 }));
+  doses.forEach((p, i) => out.push({ pos: p.pos, color: '#4ad27a', size: 4.5, shape: 'cross', label: 'Antiviral', rim: i === 0 }));
   for (const p of s.pickups) if (!p.taken && p.kind === 'jerrycan') out.push({ pos: p.pos, color: '#e05030', size: 3, shape: 'square' });
   for (const p of s.pickups) if (!p.taken && p.kind === 'sponsor') out.push({ pos: p.pos, color: '#ffd25a', size: 4.5, shape: 'square', label: 'Prize box' }); // a sponsor's
   for (const p of s.pickups) if (!p.taken && p.kind !== 'ammo' && p.kind !== 'bottles' && p.kind !== 'jerrycan' && p.kind !== 'antiviral' && p.kind !== 'sponsor') out.push({ pos: p.pos, color: p.kind === 'vest' || p.kind === 'helmet' ? '#8cc4ff' : '#d0a070', size: 3.5, shape: 'dot' }); // weapons tan (yellow is the mission's)

@@ -225,6 +225,33 @@ function sponsorMesh(): Mesh {
   return new Mesh(b.build(), new MeshLambertMaterial({ vertexColors: true, emissive: 0x3a2604 }));
 }
 
+let beamTex: CanvasTexture | null = null;
+/**
+ * The green light over an antiviral dose, so one can be seen from across the street: a column of light fading as it
+ * rises. `tall` for the first chapters, while a player is learning there are doses at all. Named so the view can throb it.
+ */
+export function doseBeacon(tall: boolean): Mesh {
+  if (!beamTex) {
+    const c = document.createElement('canvas');
+    c.width = 4; c.height = 64;
+    const x = c.getContext('2d')!;
+    const g = x.createLinearGradient(0, 0, 0, 64);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(0.7, 'rgba(255,255,255,0.45)');
+    g.addColorStop(1, 'rgba(255,255,255,1)');
+    x.fillStyle = g;
+    x.fillRect(0, 0, 4, 64);
+    beamTex = new CanvasTexture(c);
+  }
+  const h = tall ? 7 : 3;
+  const m = new Mesh(new CylinderGeometry(tall ? 0.42 : 0.3, tall ? 0.42 : 0.3, h, 14, 1, true),
+    new MeshBasicMaterial({ map: beamTex, color: 0x4dff8a, transparent: true, opacity: tall ? 0.6 : 0.3, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }));
+  m.position.y = h / 2;
+  m.name = 'beacon';
+  m.userData.peak = tall ? 0.6 : 0.3;
+  return m;
+}
+
 /** An antiviral dose: a clinic's hard case, open, an injector pen in the foam. */
 function antiviralMesh(): Mesh {
   const b = new MeshBuilder()
