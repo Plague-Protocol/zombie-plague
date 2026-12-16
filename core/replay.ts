@@ -179,6 +179,8 @@ export interface RunStats {
   husks: number;
   /** Sponsor boxes picked up (each one's prize is the server's to draw). */
   boxes?: number;
+  /** Diamonds gained over the night: what was left at the end over what the night began with (never below 0). */
+  diamonds?: number;
 }
 
 export function replayChapters(log: NightLog, watch?: (s: GameState, chapter: number, step: number) => void): { final: GameState; ends: ChapterEnd[]; stats: RunStats } {
@@ -196,8 +198,9 @@ export function replayChapters(log: NightLog, watch?: (s: GameState, chapter: nu
     }
   };
   let s: GameState | null = null;
+  let startFunds = 0;
   for (const ch of log.chapters) {
-    if (!s) s = createGame(log.night, undefined, { husk: ch.husk, loadout: log.loadout, city: log.city, ...(log.sponsor ? { sponsor: log.sponsor } : {}) });
+    if (!s) { s = createGame(log.night, undefined, { husk: ch.husk, loadout: log.loadout, city: log.city, ...(log.sponsor ? { sponsor: log.sponsor } : {}) }); startFunds = s.funds; }
     else if (s.phase !== 'cleared') throw new Error('replay: a chapter follows one that was not cleared');
     else s = nextChapter(s, ch.husk);
     let n = 0, ci = 0;
@@ -222,6 +225,8 @@ export function replayChapters(log: NightLog, watch?: (s: GameState, chapter: nu
   }
   if (!s) throw new Error('replay: empty log');
   stats.kills = s.kills;
+  const gained = s.funds - startFunds;
+  if (gained > 0) stats.diamonds = gained;
   return { final: s, ends, stats };
 }
 

@@ -2,9 +2,9 @@
 // the shop (kit to buy or borrow for a night), weapon upgrades, and loans. Loaded only when the page opens; the
 // catalogue and rules are core/armoury.ts, the same file the server checks against.
 import {
-  ALL_WEAPONS, DAILY_RATION, KIT, kitDef, LATE_DAYS, LEND_RATES, lendFee, lenderCut, loanFee, LOAN_DAYS, loadoutPoints, MAX_LOANS, RANKED_POINTS, ROUND_PAY,
+  ALL_WEAPONS, DAILY_RATION, DIAMONDS_PER_ZP, KIT, kitDef, LATE_DAYS, LEND_RATES, lendFee, lenderCut, loanFee, LOAN_DAYS, loadoutPoints, MAX_LOANS, RANKED_POINTS, ROUND_PAY,
   STANDARD, UPGRADE_NAMES, UPGRADE_POINTS, upgradable, upgradePrice, weaponsOf, type KitId, type LendRate, type LoanDays, type Loadout, type UpId,
-  MAX_GRIT, perkAt, ROSTER, salePrice, SURVIVORS, svLevel, svPrice, type SurvivorId, type SaleScope,
+  MAX_GRIT, packNew, perkAt, ROSTER, salePrice, SURVIVORS, svLevel, svPrice, type SurvivorId, type SaleScope,
 } from '../../../core/armoury';
 import { survivorPerks, TRAIT_MAX, TRAIT_OF, TRAIT_STEP, traitOf, type Trait } from '../../../core/survivors';
 import { GUNS, MELEE, MELEE_DAMAGE_UP, UPGRADE_EFFECT, UPGRADE_MAX, WEAPON_NAMES } from '../../../core/config';
@@ -69,6 +69,8 @@ export function mountArmoury(root: HTMLElement): void {
   let upw: string = 'pistol'; // the weapon on the workbench
   let draft: Record<Slot, Loadout> = { ranked: { kit: [], ups: {} }, open: { kit: [], ups: {} } };
   let dirty = false, msg = '', err = '', busy = false;
+  /** Just bought or borrowed: shown as a card saying it is packed for the next run. */
+  let reveal: { item: string; level: number } | null = null;
   let term: LoanDays = 3; // what the shop's borrow prices are for
   const lendRate: Partial<Record<KitId, LendRate>> = {};
   /** When something is due, in words: the day and time, and how long from now (by the server's clock). */
@@ -98,7 +100,7 @@ export function mountArmoury(root: HTMLElement): void {
     <div class="status"${tab === 'bank' ? ' hidden' : ''} style="margin-bottom:14px">
       <span class="k">Bank</span><span><b style="${v.cash < 0 ? 'color:#ff7a6b' : ''}">${fmt(v.cash)}</b> <span class="muted">ZP</span></span>
       <span class="muted">Earned today <b style="font-size:20px">${fmt(v.earnedToday)}</b> of ${fmt(v.dailyCap)}</span>
-      ${v.cash < 0 ? '<span class="tag r">You owe from a loan: your next nights pay it back</span>' : ''}
+      ${v.cash < 0 ? '<span class="tag r">You owe from a loan: your next runs pay it back</span>' : ''}
     </div>
 
     <div class="seg atabs" role="tablist">${TABS.map(([t, name]) => `<button type="button" role="tab" data-a="tab:${t}" class="${tab === t ? 'on' : ''}" aria-selected="${tab === t}">${name}</button>`).join('')}</div>
@@ -113,6 +115,31 @@ export function mountArmoury(root: HTMLElement): void {
     ${tab === 'loadout' ? kitOut() : ''}
     ${tab === 'survivors' ? roster(ids) : ''}
     ${tab === 'bank' ? vault() : ''}`;
+    if (reveal) root.insertAdjacentHTML('beforeend', revealCard(reveal.item, reveal.level));
+  }
+
+  /** The card after buying or borrowing: what it is, that it is packed (or why not, for ranked), and where to go next. */
+  function revealCard(item: string, level: number): string {
+    const up = item.includes('.'), w = up ? item.split('.')[0]! : item, u = up ? item.split('.')[1] as UpgradeKind : null;
+    const weapon = (ALL_WEAPONS as readonly string[]).includes(w);
+    const name = up ? `${WEAPON_NAMES[w as WeaponKind]}: ${UPGRADE_NAMES[u!]} ${UPGRADE_MAX[u!] > 1 ? `Lv ${level}` : ''}` : kitDef(item as KitId).name;
+    const inR = up ? (v!.loadouts.ranked.ups[item as UpId] ?? 0) >= level : v!.loadouts.ranked.kit.includes(item as KitId);
+    const inO = up ? (v!.loadouts.open.ups[item as UpId] ?? 0) >= level : v!.loadouts.open.kit.includes(item as KitId);
+    const r = rarity(pointsOf(w) || 1);
+    const line = (ok: boolean, what: string, why: string) => `<li class="${ok ? 'ok' : 'no'}"><i aria-hidden="true">${ok ? '&#10003;' : '&#10005;'}</i><span><b>${what}</b>${ok ? '' : ` <small>${why}</small>`}</span></li>`;
+    return `<div class="reveal" role="dialog" aria-modal="true" aria-label="${esc(name)}"><div class="rvcard r${r}">
+      <span class="rvtag">${up ? 'Upgraded' : 'Yours'}</span>
+      ${showcase(w, 'big')}
+      <h2>${esc(name)}</h2>
+      <ul class="rvlist">
+        ${line(inO, 'Packed for campaign runs', '')}
+        ${line(inR, 'Packed for ranked runs', `over the ${RANKED_POINTS}-point ranked budget: make room in Loadout`)}
+        ${weapon && !up && (inO || inR) ? line(true, 'In your hand when your next run starts', '') : ''}
+      </ul>
+      <p class="fine">${weapon ? 'In a run, SWAP (or Q) changes weapons. ' : ''}You can change what you take any time in Loadout.</p>
+      <div class="rvgo">${weapon ? `<button class="btn ghost" type="button" data-a="rvup:${w}">Upgrade it</button>` : `<button class="btn ghost" type="button" data-a="rvclose">Keep shopping</button>`}<a class="btn red" href="/play">Play now</a></div>
+      <button class="rvx" type="button" data-a="rvclose" aria-label="Close">&#10005;</button>
+    </div></div>`;
   }
 
   /** What buying costs now (a sale may take some off), and that price as shown (the old one struck through). */
@@ -190,7 +217,7 @@ export function mountArmoury(root: HTMLElement): void {
         <div class="bbody"><div class="whead"><span class="rar">${RARITY[r]} &middot; ${esc(classOf(w))}</span><h2>${WEAPON_NAMES[w]}</h2></div>
           <div class="wtotal wtotal2${done >= all ? ' full' : ''}"><span>Upgraded</span><i class="wcells">${Array.from({ length: all }, (_, k) => `<u class="${k < done ? 'on' : ''}"></u>`).join('')}</i><em>${done}/${all}</em></div>
           <div class="wmods">${mods}</div>
-          <p class="fine">Upgrades are yours for good. Each level you bring into a ranked night costs a loadout point.${gun ? '' : w === 'chainsaw' ? ' A chainsaw takes damage only.' : ' Blades and clubs take damage and a grip.'}</p></div></div>
+          <p class="fine">Upgrades are yours for good. Each level you bring into a ranked run costs a loadout point.${gun ? '' : w === 'chainsaw' ? ' A chainsaw takes damage only.' : ' Blades and clubs take damage and a grip.'}</p></div></div>
       <p class="fine">More weapons in the <a href="#shop" data-a="tab:shop">Shop</a>.</p></div>`;
   }
 
@@ -256,7 +283,7 @@ export function mountArmoury(root: HTMLElement): void {
           ${bars(star, slv)}<p class="svblurb">${esc(ROSTER[star].blurb)}</p></div>
         <div class="svhbuy">${buyBtn(star, slv)}<a class="btn ghost sm" href="#loadout" data-a="tab:loadout">Change survivor</a>${open !== ranked ? `<small class="muted">Campaign: ${SURVIVORS[open].name}</small>` : ''}</div>
       </div>`;
-    return `<p class="sub svintro">Who you play. Everyone has the same eight points, spread their own way, and one perk that grows their best trait over ${MAX_GRIT} levels. A level brought into a ranked night costs a loadout point.</p>
+    return `<p class="sub svintro">Who you play. Everyone has the same eight points, spread their own way, and one perk that grows their best trait over ${MAX_GRIT} levels. A level brought into a ranked run costs a loadout point.</p>
       ${bar}<div class="svk"><span class="kh">Playing ranked as</span></div>${hero}
       <div class="svk"><span class="kh">All survivors <b>${mineN} of ${ids.length} yours</b></span><small>Tap one for its traits</small></div>
       <div class="grid shopgrid roster2">${ids.map((id) => {
@@ -311,8 +338,8 @@ export function mountArmoury(root: HTMLElement): void {
         <button type="button" role="tab" data-a="slot:open" class="${slot === 'open' ? 'on' : ''}" aria-selected="${slot === 'open'}"><span class="hex"><b>&#9873;</b></span><span><b>Campaign</b><small>Your cities</small></span><em>No limit</em></button>
       </div>
       <p class="slotnote">${slot === 'ranked'
-        ? `<b>The nights that count on the leaderboard.</b> Everyone gets the same ${RANKED_POINTS} points to spend on what they own: owning more gives you choice, not more power.`
-        : '<b>The campaign:</b> the cities you have opened, each harder than the one before. Not ranked, so bring anything you own. Campaign nights bank half the ZP.'}</p>
+        ? `<b>The runs that count on the leaderboard.</b> Everyone gets the same ${RANKED_POINTS} points to spend on what they own: owning more gives you choice, not more power.`
+        : '<b>The campaign:</b> the cities you have opened, each harder than the one before. Not ranked, so bring anything you own. Campaign runs bank half the ZP.'}</p>
       <div class="kgrid">
         <section class="kpanel kop r${tierOf(who)}">
           <div class="kh">Survivor</div>
@@ -335,7 +362,7 @@ export function mountArmoury(root: HTMLElement): void {
           <div class="kh">In hand at the start</div>
           <div class="khand2">${brings.map((w) => `<button type="button" class="khw${(l.hand ?? 'pistol') === w ? ' on' : ''}" data-a="handset:${w}" aria-pressed="${(l.hand ?? 'pistol') === w}"><img src="${itemArt(w)}" alt="" /><span>${WEAPON_NAMES[w]}</span></button>`).join('')}</div>
           <div class="ksave ksave2${dirty ? ' dirty' : ''}">
-            <span class="${over ? 'err' : dirty ? 'warn' : 'ok'}"><i></i>${over ? `${pts - RANKED_POINTS} over the ranked budget: leave something behind` : dirty ? 'Not saved yet' : 'Saved. Used from your next night.'}</span>
+            <span class="${over ? 'err' : dirty ? 'warn' : 'ok'}"><i></i>${over ? `${pts - RANKED_POINTS} over the ranked budget: leave something behind` : dirty ? 'Not saved yet' : 'Saved. Used from your next run.'}</span>
             <button class="btn" type="button" data-a="save"${!dirty || over || busy ? ' disabled' : ''}>Save loadouts</button>
           </div>
         </section>
@@ -357,12 +384,13 @@ export function mountArmoury(root: HTMLElement): void {
     return `<div class="vault">
       <div class="vhero${v!.cash < 0 ? ' debt' : ''}">
         <div class="vcoin" aria-hidden="true">ZP</div>
-        <div class="vbal"><span class="kh">Bank</span><b>${fmt(v!.cash)}<small>ZP</small></b>${v!.cash < 0 ? '<span class="tag r">You owe from a loan: your next nights pay it back</span>' : ''}</div>
+        <div class="vbal"><span class="kh">Bank</span><b>${fmt(v!.cash)}<small>ZP</small></b>${v!.cash < 0 ? '<span class="tag r">You owe from a loan: your next runs pay it back</span>' : ''}</div>
         <div class="vday"><span class="kh">Earned today</span><div class="vdbar"><i style="width:${Math.round(frac * 100)}%"></i></div><small><b>${fmt(v!.earnedToday)}</b> of ${fmt(v!.dailyCap)}${frac >= 1 ? ' &middot; capped until tomorrow' : ''}</small></div>
       </div>
       <div class="vearn vearn2">
-        <div class="g"><span class="hex"><b>&#9733;</b></span><span><em>Every night</em><b>Share of score</b><small>Each night that passes its replay check (campaign nights half)</small></span></div>
-        <div class="y"><span class="hex"><b>&#9788;</b></span><span><em>Daily</em><b>+${fmt(DAILY_RATION)} <i class="coin">Z</i></b><small>Your first night of the day</small></span></div>
+        <div class="g"><span class="hex"><b>&#9733;</b></span><span><em>Every run</em><b>Share of score</b><small>Each run that passes its replay check (campaign runs half)</small></span></div>
+        <div class="c"><span class="hex"><b>&#9670;</b></span><span><em>Every run</em><b>Diamonds &rarr; ZP</b><small>1 ZP for every ${DIAMONDS_PER_ZP} diamonds you end a run with over what you started with (campaign runs half)</small></span></div>
+        <div class="y"><span class="hex"><b>&#9788;</b></span><span><em>Daily</em><b>+${fmt(DAILY_RATION)} <i class="coin">Z</i></b><small>Your first run of the day</small></span></div>
         <div class="b"><span class="hex"><b>&#10070;</b></span><span><em>Rooms</em><b>+${fmt(ROUND_PAY.played)} &middot; +${fmt(ROUND_PAY.escaped)} <i class="coin">Z</i></b><small>A room round, and more if you get out</small></span></div>
       </div>
       <div class="vgrid vgrid2">
@@ -433,7 +461,18 @@ export function mountArmoury(root: HTMLElement): void {
     busy = true; err = ''; msg = ''; draw();
     const r = await armouryPost(path, body);
     busy = false;
-    if (r.view) { take(r.view, path !== 'loadout'); if (path === 'loadout') dirty = false; msg = done; } else err = r.error ?? 'Failed.';
+    if (r.view) {
+      take(r.view, path !== 'loadout');
+      if (path === 'loadout') dirty = false;
+      msg = done;
+      const item = (body as { item?: string }).item;
+      if ((path === 'buy' || path === 'borrow') && item && !item.startsWith('sv.')) {
+        const level = item.includes('.') ? (r.view.owned.ups[item as UpId] ?? 1) : 1;
+        // the server packed it; an unsaved draft gets the same, so saving it does not take it out again
+        if (dirty) draft = { ranked: packNew(draft.ranked, item, level, true), open: packNew(draft.open, item, level, false) };
+        reveal = { item, level };
+      }
+    } else err = r.error ?? 'Failed.';
     draw();
   }
 
@@ -442,6 +481,8 @@ export function mountArmoury(root: HTMLElement): void {
     if (!b || b.tagName === 'SELECT' || !v) return;
     const [k, arg, arg2] = b.dataset.a!.split(':') as [string, string, string | undefined];
     if (k === 'slot') { slot = arg as Slot; draw(); }
+    else if (k === 'rvclose') { reveal = null; draw(); }
+    else if (k === 'rvup') { reveal = null; tab = 'upgrades'; upw = arg; msg = ''; history.replaceState(null, '', `${location.pathname}${location.search}#upgrades`); draw(); root.scrollIntoView({ block: 'start' }); }
     else if (k === 'gritset' || k === 'upset' || k === 'handset') {
       const l = draft[slot];
       if (k === 'handset') { if (arg === 'pistol') delete l.hand; else l.hand = arg as WeaponKind; }
@@ -473,8 +514,8 @@ export function mountArmoury(root: HTMLElement): void {
     else if (k === 'buy') void act('buy', { item: arg }, 'Bought.');
     else if (k === 'term') { term = Number(arg) as LoanDays; draw(); }
     else if (k === 'lrate') { lendRate[arg as KitId] = Number(arg2) as LendRate; draw(); }
-    else if (k === 'borrow') void act('borrow', { item: arg, days: term }, `Borrowed for ${term} day${term > 1 ? 's' : ''}. Add it to a loadout to take it into your next night.`);
-    else if (k === 'borrowp') void act('borrow', { item: arg, days: term, listing: arg2 }, `Borrowed for ${term} day${term > 1 ? 's' : ''}. Add it to a loadout to take it into your next night.`);
+    else if (k === 'borrow') void act('borrow', { item: arg, days: term }, `Borrowed for ${term} day${term > 1 ? 's' : ''}.`);
+    else if (k === 'borrowp') void act('borrow', { item: arg, days: term, listing: arg2 }, `Borrowed for ${term} day${term > 1 ? 's' : ''}.`);
     else if (k === 'return') void act('return', { loan: arg }, 'Returned. That loan place is free again.');
     else if (k === 'lend') { if (confirm(`Put your ${kitDef(arg as KitId).name} up for loan? It comes off your loadouts until you take it back.`)) void act('lend', { item: arg, rate: lendRate[arg as KitId] ?? 100 }, 'Up for loan. You are paid each time someone borrows it.'); }
     else if (k === 'unlist') void act('unlist', { listing: arg }, 'Taken back. Add it to a loadout to carry it again.');

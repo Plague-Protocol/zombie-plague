@@ -49,14 +49,14 @@ export interface Board {
 export const BOARD_NAMES: Record<Kind, string> = { night: 'Today', week: 'This week', all: 'All time', streak: 'Streak', rooms: 'Rooms' };
 /** The dot by a name: green, online now; a ring, active today. */
 export const seenDot = (on: Row['on']): string => (on ? `<i class="seen ${on}" title="${on === 'online' ? 'Online now' : 'Active today'}" aria-label="${on === 'online' ? 'online now' : 'active today'}"></i>` : '');
-export const unitOf = (b: Pick<Board, 'unit'>, n: number): string => (b.unit === 'points' ? 'pts' : b.unit === 'nights' ? (n === 1 ? 'night' : 'nights') : n === 1 ? 'escape' : 'escapes');
+export const unitOf = (b: Pick<Board, 'unit'>, n: number): string => (b.unit === 'points' ? 'pts' : b.unit === 'nights' ? (n === 1 ? 'day' : 'days') : n === 1 ? 'escape' : 'escapes');
 /** One line of what a run or a record was made of. */
 export function detail(kind: Kind, d: Record<string, number | string>): string {
   if (kind === 'night') {
     const out = d.outcome === 'won' ? `got out with ${d.secondsLeft}s left` : `reached district ${d.reached}`;
     return [out, `${d.kills} kills`, `${d.bites} ${d.bites === 1 ? 'bite' : 'bites'}`, d.accuracy ? `${d.accuracy}% hits` : '', d.rescues ? `${d.rescues} helped` : ''].filter(Boolean).join(' · ');
   }
-  if (kind === 'week') return `${d.nights} ${d.nights === 1 ? 'night' : 'nights'} · best ${fmt(Number(d.best))}`;
+  if (kind === 'week') return `${d.nights} ${d.nights === 1 ? 'run' : 'runs'} · best ${fmt(Number(d.best))}`;
   if (kind === 'streak') return `${fmt(Number(d.total))} pts across the streak`;
   if (kind === 'all') return [d.outcome === 'won' ? 'got out of the city' : `reached district ${d.reached}`, `${d.kills} kills`].join(' · ');
   return `${d.rounds} rounds · out ${d.rate}% of the time · ${d.kills} kills`;
@@ -119,7 +119,7 @@ export async function setName(name: string): Promise<string | null> {
 export function signInThen(done: () => void): void {
   void import('../net/gate').then((m) => m.showGate(() => { forgetBoards(); done(); }, {
     title: 'Sign in',
-    text: 'Your nights count on the leaderboard, your last self waits for you where you fell, and multiplayer opens.',
+    text: 'Your runs count on the leaderboard, your last self waits for you where you fell, and multiplayer opens.',
     cancel: true,
   }));
 }
@@ -170,7 +170,7 @@ function keepLoadouts(v: ArmouryView): void {
     const a = account();
     // the names of what each loadout carries go too, so the game can say what you brought without the catalogue
     const names = (l: Loadout) => ['pistol', 'baton', ...l.kit].map((k) => ITEM_NAMES[k] ?? k);
-    if (a) localStorage.setItem('zp.armoury', JSON.stringify({ address: a.address, loadouts: v.loadouts, carry: { ranked: names(v.loadouts.ranked), open: names(v.loadouts.open) }, loans: v.loans.map((x) => ({ item: x.item, dueAt: x.dueAt })) }));
+    if (a) localStorage.setItem('zp.armoury', JSON.stringify({ address: a.address, loadouts: v.loadouts, carry: { ranked: names(v.loadouts.ranked), open: names(v.loadouts.open) }, loans: v.loans.map((x) => ({ item: x.item, dueAt: x.dueAt })), owned: v.owned }));
   } catch { /* the game starts with the standard kit */ }
 }
 /** The account's armoury (and the device's copy of its loadouts brought up to date). */

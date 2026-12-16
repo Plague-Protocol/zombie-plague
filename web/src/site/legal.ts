@@ -53,7 +53,7 @@ export const about: Page = {
     </div>
     <div class="abgrid">
       <div class="abcard ab2 g" data-n="01"><span class="abico">${ICON.users}</span><span class="dk">Who runs it</span><h3>An independent team</h3><p>Made and run by ${OPERATOR}. It is <b>not</b> made by, run by or affiliated with Opera, MiniPay, Celo or any wallet it works in. Those are places it can be played from; questions about the game come to us.</p></div>
-      <div class="abcard ab2 y" data-n="02"><span class="abico">${ICON.coin}</span><span class="dk">Free to play</span><h3>No money needed</h3><p>Diamonds (found during a night) and ZP (banked between nights, spent in the Armoury) are game currencies: not money, never withdrawn. Optional: buying ZP with a stablecoin, and staked rooms where those who get out split the pot.</p></div>
+      <div class="abcard ab2 y" data-n="02"><span class="abico">${ICON.coin}</span><span class="dk">Free to play</span><h3>No money needed</h3><p>Diamonds (found during a run, and banked as ZP at its end) and ZP (banked between runs, spent in the Armoury) are game currencies: not money, never withdrawn. Optional: buying ZP with a stablecoin, and staked rooms where those who get out split the pot.</p></div>
       <div class="abcard ab2 b" data-n="03"><span class="abico">${ICON.play}</span><span class="dk">Getting in</span><h3>Press Play</h3><p>In MiniPay you are signed in with one free signature. Elsewhere, sign in with Google, a passkey or a wallet. The <a href="/how-to-play">field manual</a> has the controls and the rules.</p></div>
       <div class="abcard ab2 r" data-n="04"><span class="abico">${ICON.shield}</span><span class="dk">Fair play</span><h3>Every score is replayed</h3><p>A run is sent as the inputs that made it, and the server plays it again before it counts. What is on the board is what really happened.</p></div>
     </div>
@@ -69,7 +69,7 @@ export const privacy: Page = {
     <div class="sec"><h2 class="ph2">What we keep</h2><ul class="steps">
       <li><b>Your wallet address</b>, which is your account. Other players never see it: they see your name, or a name made from your wallet.</li>
       <li><b>The name you choose</b>, if you choose one.</li>
-      <li><b>Your runs</b>: the inputs of each night (so the server can replay it and check the score), the score, and the path you took (so others can race your ghost).</li>
+      <li><b>Your runs</b>: the inputs of each run (so the server can replay it and check the score), the score, and the path you took (so others can race your ghost).</li>
       <li><b>Your game balances</b>: ZP, what you own, borrow and lend in the Armoury, and your rooms' results.</li>
       <li><b>Deposits and stakes</b>: the transactions you send, which are public on the Celo blockchain anyway.</li>
       <li><b>Short-lived technical data</b>: your IP address, to slow down abuse, and whether you are online. These are not stored with your account.</li>

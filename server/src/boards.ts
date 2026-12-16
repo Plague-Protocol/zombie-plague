@@ -75,9 +75,9 @@ async function rawBoard(store: Store, kind: BoardKind, today: Date, me: string |
     })), me, [
       `Each district cleared ${SCORE.perChapter}. Getting out ${SCORE.win}, plus ${SCORE.perSecondLeft} for every second of infection you had left.`,
       `Kills ${SCORE.perKill} each (up to ${SCORE.killCap}), people helped ${SCORE.perRescue}, optional steps ${SCORE.perOptional}, a last self put down ${SCORE.perHusk}.`,
-      `A steady hand: up to ${SCORE.accuracyMax} for accuracy once you have fired ${SCORE.accuracyMinShots} shots. A night out with no bites: ${SCORE.clean}.`,
+      `A steady hand: up to ${SCORE.accuracyMax} for accuracy once you have fired ${SCORE.accuracyMinShots} shots. A run out with no bites: ${SCORE.clean}.`,
       `Each bite ${SCORE.perBite}, each dose ${SCORE.perDose}, each person you brought in who turned ${SCORE.perLostEscort}.`,
-      'Only your best run of the night counts, and only once the server has replayed it.',
+      'Only your best run of the day counts, and only once the server has replayed it.',
     ]);
   }
   if (kind === 'all') {
@@ -96,7 +96,7 @@ async function rawBoard(store: Store, kind: BoardKind, today: Date, me: string |
       by.set(r.accountId, x);
     }
     return finish('week', 'points', tonight, [...by.values()].map((x) => ({ ...x, detail: { nights: x.nights, best: x.best } })), me, [
-      'Your best score on each of the last seven nights, added up. Play every night to climb.',
+      'Your best score on each of the last seven days, added up. Play every day to climb.',
     ]);
   }
   if (kind === 'streak') {
@@ -111,7 +111,7 @@ async function rawBoard(store: Store, kind: BoardKind, today: Date, me: string |
       while (k < nights.length && m.has(nights[k]!)) { const r = m.get(nights[k]!)!; any = r; total += r.score; n++; k++; }
       if (n > 0) list.push({ accountId: id, name: shown(any!), value: n, tie: total, detail: { total } });
     }
-    return finish('streak', 'nights', tonight, list, me, ["Nights in a row you got out of the city, one a day. Today's does not break it until the day is over."]);
+    return finish('streak', 'nights', tonight, list, me, ["Days in a row you got out of the city, one a day. Today's does not break it until the day is over."]);
   }
   const rows: RoomRow[] = (await store.roomTotals(30)).filter((r) => r.rounds >= ROOMS_MIN_ROUNDS);
   return finish('rooms', 'escapes', tonight, rows.map((r) => ({

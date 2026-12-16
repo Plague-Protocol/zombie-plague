@@ -160,7 +160,7 @@ export const apiBase = (): string => {
 
 /** Send a finished night to the server, which replays it before believing it. Fire and forget: a failure only means it is not on the board. */
 /** What a verified night banked (its pay, the day's ration, loan fees taken) and the balance after. */
-export interface Banked { earned: number; ration: number; fees: number; cash: number; capped: boolean }
+export interface Banked { earned: number; diamonds?: number; ration: number; fees: number; cash: number; capped: boolean }
 /** A sponsor's prize a checked night won (a box it found). */
 export interface Prize { sponsor: string; symbol: string; cents: number }
 export async function uploadRun(r: RunResult): Promise<{ replayOk: boolean; reason?: string; id?: string; score?: number; parts?: Record<string, number>; bank?: Banked; prizes?: Prize[] } | null> {

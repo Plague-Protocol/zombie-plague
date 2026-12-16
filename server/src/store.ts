@@ -56,7 +56,7 @@ export interface NewLoan { id: string; accountId: string; item: string; fee: num
 /** An owned item a player put up for others to borrow: off their loadouts while it is listed. */
 export interface Listing { id: string; ownerId: string; item: string; rate: number; status: 'open' | 'lent' | 'withdrawn'; loanId: string | null; createdAt: Date }
 /** Ledger reasons that count as earning (toward the daily cap). */
-export const EARN_REASONS = ['run', 'round'] as const;
+export const EARN_REASONS = ['run', 'diamonds', 'round'] as const;
 
 
 /** What the server owes the chain for a staked round that has ended: written before the transaction is sent, so a restart resumes instead of repeating. */

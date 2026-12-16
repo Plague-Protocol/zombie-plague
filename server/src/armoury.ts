@@ -6,7 +6,7 @@ import { displayName, nameFor } from '../../core/names.ts';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
-  DAILY_CAP, DAILY_RATION, earnedFor, EMPTY_LOADOUT, KIT, kitDef, LATE_DAYS, lateFee, LEND_RATES, lendFee, lenderCut, loadoutProblem, loanFee,
+  DAILY_CAP, DAILY_RATION, earnedFor, zpForDiamonds, packNew, EMPTY_LOADOUT, KIT, kitDef, LATE_DAYS, lateFee, LEND_RATES, lendFee, lenderCut, loadoutProblem, loanFee,
   ALL_WEAPONS, MAX_GRIT, MAX_LOANS, ROUND_PAY, salePrice, SURVIVORS, svLevel, svPrice, upgradable, UPGRADE_NAMES, upgradePrice, weaponsOf,
   type KitId, type Sale, type LendRate, type LoanDays, type Loadout, type Owned, type SurvivorId, type UpId,
 } from '../../core/armoury.ts';
@@ -42,6 +42,13 @@ async function dropFromLoadouts(store: Store, accountId: string, items: readonly
     return out;
   };
   await store.setLoadouts(accountId, { ranked: drop(bank.loadouts.ranked), open: drop(bank.loadouts.open) });
+}
+
+/** Pack what was just bought or borrowed into both loadouts (the ranked one if it fits the budget): see packNew. */
+async function pack(store: Store, accountId: string, item: string, level: number): Promise<void> {
+  const l = (await store.bank(accountId)).loadouts ?? { ranked: EMPTY_LOADOUT, open: EMPTY_LOADOUT };
+  const next = { ranked: packNew(l.ranked, item, level, true), open: packNew(l.open, item, level, false) };
+  if (next.ranked !== l.ranked || next.open !== l.open) await store.setLoadouts(accountId, next);
 }
 
 /** End a loan: the item leaves the borrower's loadouts and, if a player lent it, goes back on their rack. */
@@ -83,17 +90,20 @@ export async function loadoutRefusal(store: Store, accountId: string, night: num
   return loadoutProblem(l, usable(bank, listings), isDailyNight(night, now), loans.map((x) => x.item as KitId));
 }
 
-/** Pay for a verified night: its share of the score (within the daily cap) and the day's ration. (Loan fees are paid
- * when an item is borrowed; `fees` stays for older clients.) */
-export async function payForRun(store: Store, accountId: string, runId: string, score: number, night: number, _loadout: Loadout | undefined, now: Date) {
+/** Pay for a verified night: its share of the score and the diamonds it gained turned into ZP (both within the daily
+ * cap), and the day's ration. (Loan fees are paid when an item is borrowed; `fees` stays for older clients.) */
+export async function payForRun(store: Store, accountId: string, runId: string, score: number, night: number, _loadout: Loadout | undefined, now: Date, gained = 0) {
   const ranked = isDailyNight(night, now);
   const day = dayStart(now);
-  const left = Math.max(0, DAILY_CAP - await store.earnedSince(accountId, day));
+  let left = Math.max(0, DAILY_CAP - await store.earnedSince(accountId, day));
   const earned = Math.min(left, earnedFor(score, ranked));
   if (earned > 0) await store.ledger(accountId, earned, 'run', runId);
+  left -= earned;
+  const diamonds = Math.min(left, zpForDiamonds(gained, ranked));
+  if (diamonds > 0) await store.ledger(accountId, diamonds, 'diamonds', runId);
   const ration = (await store.ledger(accountId, DAILY_RATION, 'ration', day.toISOString().slice(0, 10))).ok ? DAILY_RATION : 0;
   const cash = (await store.bank(accountId)).cash;
-  return { earned, ration, fees: 0, cash, capped: earned < earnedFor(score, ranked) };
+  return { earned, diamonds, ration, fees: 0, cash, capped: earned + diamonds < earnedFor(score, ranked) + zpForDiamonds(gained, ranked) };
 }
 
 /**
@@ -209,6 +219,7 @@ export function registerArmoury(app: FastifyInstance, d: { store: Store; auth: A
     if (bank.cash < price) return reply.code(402).send({ error: 'not enough ZP' });
     const ok = await d.store.purchase(id, item, level, price, `${item}:${level}`);
     if (!ok) return reply.code(402).send({ error: 'not enough ZP' });
+    await pack(d.store, id, item, level);
     return view(id);
   });
 
@@ -243,6 +254,7 @@ export function registerArmoury(app: FastifyInstance, d: { store: Store; auth: A
       await d.store.ledger(id, -fee, 'borrow', loanId, true);
       await d.store.addLoan({ id: loanId, accountId: id, item, fee, dueAt });
     }
+    await pack(d.store, id, item, 1);
     return view(id);
   });
 

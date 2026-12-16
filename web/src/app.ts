@@ -2,7 +2,7 @@
 // and, on a phone, a tab bar. The game (main.ts: three.js, the city, its assets) is imported in the background as soon as
 // this runs, so it is usually ready by the time someone picks a night; the buttons that start it wait for it.
 import './site/site.css';
-import { pickedCity, syncCities } from './seams/cities';
+import { CITY_CARDS, pickedCity, syncCities } from './seams/cities';
 import { account, armoury, esc, heartbeat, ICON, isAdmin, shown, signInThen, board } from './site/kit';
 import { plain } from './net/errors';
 import { refreshOffline, registerOffline } from './net/offline';
@@ -166,6 +166,14 @@ function checkAdmin(): void {
   void isAdmin().then((ok) => { if (ok !== adminOk) { adminOk = ok; render(); } });
 }
 
+/** Whether a run goes through the Ready screen (site/ready.ts): signed in, past the guided first run, a loadout on this device. */
+function readyWanted(): boolean {
+  try {
+    const a = JSON.parse(localStorage.getItem('zp.armoury') ?? 'null') as { address?: string } | null;
+    return localStorage.getItem('zp.trained') === '1' && !!a && a.address === account()?.address;
+  } catch { return false; }
+}
+
 app.addEventListener('click', (e) => {
   const t = e.target as HTMLElement;
   const menu = app.querySelector<HTMLDetailsElement>('.menu');
@@ -183,9 +191,18 @@ app.addEventListener('click', (e) => {
   const btn = t.closest<HTMLButtonElement>('[data-play]');
   if (!btn || btn.disabled || !game || btn.dataset.play === 'join') return;
   const k = btn.dataset.play;
-  if (k === 'solo' || k === 'campaign') game.playSolo(k === 'campaign', true, k === 'campaign' ? pickedCity() : undefined);
+  if (k === 'solo' || k === 'campaign' || k === 'story') {
+    const g = game, city = pickedCity();
+    const go = () => (k === 'story' ? g.playStory(true, city) : g.playSolo(k === 'campaign', true, k === 'campaign' ? city : undefined));
+    // signed in: the Ready screen first, what you are taking in (its START RUN tap starts the run)
+    const cityName = CITY_CARDS.find((c) => c.id === city)?.name ?? '';
+    if (!readyWanted()) { go(); return; } // straight in, while the tap still counts (full screen, sideways)
+    void import('./site/ready').then((m) => (m.wantsReady()
+      ? m.openReady(k === 'solo' ? 'ranked' : 'open', k === 'solo' ? 'Ranked run' : k === 'story' ? 'Gentle run' : 'Campaign run',
+        k === 'solo' ? 'Port Halden, the same streets for everyone today' : `${cityName}${k === 'story' ? ': more time, softer bites' : ': new streets every run'}`, go)
+      : go()), go);
+  }
   else if (k === 'training') game.playTraining();
-  else if (k === 'story') game.playStory(true, pickedCity());
   else if (k === 'offline') game.playSolo(true);
   else if (k === 'race') { btn.disabled = true; void game.playRace(btn.dataset.race!).then((ok) => { btn.disabled = false; if (!ok) btn.textContent = 'Could not load the ghost: try again'; }); }
   else if (k === 'quick' || k === 'create') game.openRooms({ act: k });

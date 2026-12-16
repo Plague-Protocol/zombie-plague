@@ -457,7 +457,13 @@ function advance(): void {
 function startPlay(): void {
   mode = 'play';
   hud.cinema(false);
-  if (state.chapter === 0 && carried?.length) hud.toast(`You carry: ${carried.join(', ')}`, 4500); // what the armoury sent you in with
+  if (state.chapter !== 0) return;
+  // the first few runs: which weapon is in hand, and that SWAP changes it (more than one, as bought ones are)
+  const a = state.arsenal, tips = Number(localStorage.getItem('zp.swaptips') ?? '0');
+  if (a.weapon && a.owned.length > 1 && tips < 3) {
+    localStorage.setItem('zp.swaptips', String(tips + 1));
+    hud.toast(`${WEAPON_NAMES[a.weapon]} in hand. You have ${a.owned.length} weapons: SWAP${touch ? '' : ' (Q)'} changes them.`, 5000);
+  } else if (carried?.length) hud.toast(`You carry: ${carried.join(', ')}`, 4500); // what the armoury sent you in with
 }
 
 /** Send a friend this night to race: the phone's share sheet, or WhatsApp where there is none. */
@@ -501,7 +507,7 @@ function finish(): void {
   };
   void noopProgress.saveRun(anonymousSession, result);
   // (the guided night and story nights are not sent: one's clock was held, the other's rules are gentler)
-  if (!trainingNight && !state.story && localStorage.getItem('zp.account')) void import('./net/account').then(async (m) => { const up = await m.uploadRun(result); if (up?.id) { lastRunId = up.id; hud.challenge(true); } if (up?.score !== undefined) { hud.toast(`Score ${up.score.toLocaleString()}${up.bank ? ` · +${up.bank.earned + up.bank.ration} ZP${up.bank.fees ? `, ${up.bank.fees} ZP loan fee` : ''}` : ''}`, 4000, 'good'); if (up.prizes?.length) { const total = up.prizes.reduce((a, p) => a + p.cents, 0), p0 = up.prizes[0]!; setTimeout(() => hud.toast(`Prize${up.prizes!.length > 1 ? `s from ${up.prizes!.length} boxes` : ''}: ${(total / 100).toFixed(2)} ${p0.symbol} from ${p0.sponsor}! See it on your profile.`, 6000, 'good'), 4200); } if (race) { const r = race; setTimeout(() => hud.toast(up.score! > r.score ? `You beat ${r.name}'s ${r.score.toLocaleString()}!` : up.score === r.score ? `Level with ${r.name}: ${r.score.toLocaleString()} each.` : `${r.name} is still ahead: ${r.score.toLocaleString()}. Try again?`, 4500, up.score! > r.score ? 'good' : 'warn'), 4200); } } else if (up && !up.replayOk && up.reason) hud.toast(`Not counted: ${up.reason}`, 4500, 'warn'); for (let c = 0; c < 3; c++) serverSelves.set(c, await m.lastSelfFromServer(c)); });
+  if (!trainingNight && !state.story && localStorage.getItem('zp.account')) void import('./net/account').then(async (m) => { const up = await m.uploadRun(result); if (up?.id) { lastRunId = up.id; hud.challenge(true); } if (up?.score !== undefined) { hud.toast(`Score ${up.score.toLocaleString()}${up.bank ? ` · +${up.bank.earned + (up.bank.diamonds ?? 0) + up.bank.ration} ZP${up.bank.diamonds ? ` (${up.bank.diamonds} from diamonds)` : ''}${up.bank.fees ? `, ${up.bank.fees} ZP loan fee` : ''}` : ''}`, 4000, 'good'); if (up.prizes?.length) { const total = up.prizes.reduce((a, p) => a + p.cents, 0), p0 = up.prizes[0]!; setTimeout(() => hud.toast(`Prize${up.prizes!.length > 1 ? `s from ${up.prizes!.length} boxes` : ''}: ${(total / 100).toFixed(2)} ${p0.symbol} from ${p0.sponsor}! See it on your profile.`, 6000, 'good'), 4200); } if (race) { const r = race; setTimeout(() => hud.toast(up.score! > r.score ? `You beat ${r.name}'s ${r.score.toLocaleString()}!` : up.score === r.score ? `Level with ${r.name}: ${r.score.toLocaleString()} each.` : `${r.name} is still ahead: ${r.score.toLocaleString()}. Try again?`, 4500, up.score! > r.score ? 'good' : 'warn'), 4200); } } else if (up && !up.replayOk && up.reason) hud.toast(`Not counted: ${up.reason}`, 4500, 'warn'); for (let c = 0; c < 3; c++) serverSelves.set(c, await m.lastSelfFromServer(c)); });
   hud.challenge(false); // until the server has it
   // gone down on foot: the film of what gets up, then the ending over that face
   if (GameView.turns(state)) hud.playFilm(() => hud.showEnd(state), () => sound?.turned());
@@ -593,7 +599,7 @@ function narrate(events: readonly GameEvent[]): void {
           : e.kind === 'bottles' ? `+${e.amount} bottles: throw one (G) to draw them away`
             : e.kind === 'jerrycan' ? 'Jerrycan: fill up a car (stand by it, REFUEL)'
               : e.kind === 'antiviral' ? (e.amount > 0 ? `Antiviral dose: the infection held back ${e.amount} s` : 'Antiviral dose: nothing to hold back yet')
-              : e.kind === 'sponsor' ? `A prize box${liveSponsor ? ` from ${liveSponsor.name}` : ''}! What it holds is yours once the night is checked`
+              : e.kind === 'sponsor' ? `A prize box${liveSponsor ? ` from ${liveSponsor.name}` : ''}! What it holds is yours once the run is checked`
               : e.kind === 'vest' || e.kind === 'helmet' ? `${GEAR[e.kind].name}: takes part of every hit`
                 : state.arsenal.weapon === e.kind ? `${WEAPON_NAMES[e.kind]}: in your hand` : `${WEAPON_NAMES[e.kind]} added to your arsenal. SWAP to use it.`);
         break;

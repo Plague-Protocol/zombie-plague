@@ -323,6 +323,7 @@
   #btn-reload { right: 34px; bottom: calc(env(safe-area-inset-bottom, 0px) + 136px); width: 50px; height: 50px; font-size: 18px; }
   #btn-swap { right: 96px; bottom: calc(env(safe-area-inset-bottom, 0px) + 128px); width: 64px; height: 64px; font-size: 10px; flex-direction: column; }
   #btn-swap b { font-size: 13px; }
+  #swap-next { font-size: 8.5px; opacity: .75; max-width: 60px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #swap-next:empty { display: none; }
   #btn-swap.ammo-low { border-color: #f2b630; } #btn-swap.ammo-low b { color: #f2b630; }
   #btn-swap.ammo-dry { border-color: #ff4b4b; background: rgba(120,20,20,.6); animation: dry .8s ease-in-out infinite; } #btn-swap.ammo-dry b { color: #ff6b6b; }
   @keyframes dry { 50% { box-shadow: 0 0 0 6px rgba(255,75,75,.35); } }
@@ -797,7 +798,7 @@
 <div id="btn-throw-kind" class="pad" title="Change what you throw (T)">&#8644;</div>
 <div id="btn-light" class="pad"><b id="light-state">ON</b>LIGHT</div>
 <div id="btn-crouch" class="pad"><b id="crouch-state">&#9660;</b>CROUCH</div>
-<div id="btn-swap" class="pad"><b id="ammo">12/24</b><span id="weapon-name">Pistol</span></div>
+<div id="btn-swap" class="pad"><b id="ammo">12/24</b><span id="weapon-name">Pistol</span><small id="swap-next"></small></div>
 <div id="store" class="screen">
   <header><div class="sname"><small>Weapon store</small><h1 id="store-name">HALDEN ARMS</h1></div><span id="store-hand"></span><div class="cash" id="store-cash"></div><button class="close" id="store-close" aria-label="Leave store">Leave &#10005;</button></header>
   <div class="sbody"><nav id="store-tabs"></nav><div id="store-grid"></div><div id="store-detail"></div></div>
@@ -824,10 +825,10 @@
   <h1 id="end-title"></h1>
   <p id="end-text"></p>
   <div class="estats" id="end-stats"></div>
-  <div class="row"><button id="retry">Try again</button><button id="new-night">New night</button><button id="challenge" hidden>Challenge a friend</button><button onclick="location.assign('/')">Home</button></div>
+  <div class="row"><button id="retry">Try again</button><button id="new-night">New run</button><button id="challenge" hidden>Challenge a friend</button><button onclick="location.assign('/')">Home</button></div>
   <div class="seed" id="end-seed"></div></div>
 </div>
-<div id="rotate" class="screen"><div class="phone"></div><p>Turn your phone sideways to play</p><small>The night waits for you</small></div>
+<div id="rotate" class="screen"><div class="phone"></div><p>Turn your phone sideways to play</p><small>Your run waits for you</small></div>
 <pre id="debug"></pre>
 <script type="module" src="/src/app.ts"></script>
 </body>

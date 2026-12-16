@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyLoadout, earnedFor, loadoutPoints, loadoutProblem, RANKED_POINTS, type Loadout, type Owned } from '../../core/armoury';
+import { applyLoadout, DIAMONDS_PER_ZP, earnedFor, zpForDiamonds, loadoutPoints, loadoutProblem, RANKED_POINTS, type Loadout, type Owned } from '../../core/armoury';
 import { createGame, gunStats, meleeStats, sightScale, step } from '../../core/state';
 import { content } from '../../core/content';
 import { SURVIVORS, survivorPerks, traitOf, TRAIT_STEP, TRAITS, TRAIT_TOTAL, TRAIT_MAX, TRAIT_OF, type SurvivorId } from '../../core/survivors';
@@ -108,6 +108,13 @@ describe('the armoury', () => {
     expect(earnedFor(5000, true)).toBe(200);
     expect(earnedFor(5000, false)).toBe(100);
     expect(applyLoadout(createGame(1).arsenal, 10, undefined)).toBe(10);
+  });
+
+  it('banks the diamonds a night gained as ZP, half on a practice night, never what it started with', () => {
+    expect(zpForDiamonds(100, true)).toBe(100 / DIAMONDS_PER_ZP);
+    expect(zpForDiamonds(100, false)).toBe(100 / DIAMONDS_PER_ZP / 2);
+    expect(zpForDiamonds(DIAMONDS_PER_ZP - 1, true)).toBe(0);
+    expect(zpForDiamonds(-50, true)).toBe(0);
   });
 });
 

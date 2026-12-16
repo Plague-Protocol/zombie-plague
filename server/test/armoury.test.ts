@@ -3,9 +3,9 @@ import { makeServer, wallet } from './helpers.ts';
 import { createGame, step } from '../../core/state.ts';
 import { quantize, Recorder, STEP, type NightLog } from '../../core/replay.ts';
 import { content } from '../../core/content.ts';
-import { DAILY_CAP, DAILY_RATION, kitDef, lateFee, lendFee, lenderCut, loanFee, svPrice, upgradePrice, type Loadout } from '../../core/armoury.ts';
+import { DAILY_CAP, DAILY_RATION, DIAMONDS_PER_ZP, kitDef, loadoutPoints, RANKED_POINTS, lateFee, lendFee, lenderCut, loanFee, svPrice, upgradePrice, type Loadout } from '../../core/armoury.ts';
 import { nightOf } from '../src/content.ts';
-import { dayStart, payForRound, roomLoadout } from '../src/armoury.ts';
+import { dayStart, payForRound, payForRun, roomLoadout } from '../src/armoury.ts';
 import type { Claim } from '../src/runs.ts';
 
 /** A night stood still until it ends, carrying a loadout. */
@@ -47,6 +47,23 @@ describe('the armoury', () => {
     expect((await t.post('/armoury/buy', { item: 'rifle' })).statusCode).toBe(402);
     expect((await t.post('/armoury/buy', { item: 'laser' })).statusCode).toBe(400);
     expect((await t.app.inject({ method: 'GET', url: '/armoury' })).statusCode).toBe(401);
+  });
+
+  it('packs what is bought into both loadouts, in hand, with its upgrades; ranked only while it fits the budget', async () => {
+    const t = await setup();
+    await t.store.ledger(t.id, 50000, 'grant', 'test');
+    let v = (await t.post('/armoury/buy', { item: 'shotgun' })).json();
+    expect(v.loadouts.open).toMatchObject({ kit: ['shotgun'], hand: 'shotgun' });
+    expect(v.loadouts.ranked).toMatchObject({ kit: ['shotgun'], hand: 'shotgun' });
+    v = (await t.post('/armoury/buy', { item: 'shotgun.damage' })).json();
+    expect(v.loadouts.open.ups['shotgun.damage']).toBe(1);
+    v = (await t.post('/armoury/buy', { item: 'pistol.damage' })).json(); // the pistol is always brought
+    expect(v.loadouts.open.ups['pistol.damage']).toBe(1);
+    // keep buying: the campaign takes everything, the ranked loadout stops at the budget and is never over it
+    for (const item of ['rifle', 'flamer', 'katana', 'vest', 'helmet']) v = (await t.post('/armoury/buy', { item })).json();
+    expect(v.loadouts.open.kit).toEqual(['shotgun', 'rifle', 'flamer', 'katana', 'vest', 'helmet']);
+    expect(loadoutPoints(v.loadouts.ranked)).toBeLessThanOrEqual(RANKED_POINTS);
+    expect(v.loadouts.ranked.kit.length).toBeLessThan(6);
   });
 
   it('keeps two loadouts: the ranked one inside the budget, both only with what is yours', async () => {
@@ -185,6 +202,19 @@ describe('the armoury', () => {
     await t.post('/armoury/loadout', { ranked: { kit: ['shotgun', 'vest'], ups: {}, hand: 'shotgun' }, open: { kit: [], ups: {} } });
     expect(await roomLoadout(t.store, t.id)).toEqual({ kit: ['shotgun'], ups: {}, hand: 'shotgun' });
     expect(await roomLoadout(t.store, 'nobody')).toBeUndefined();
+  });
+
+  it('banks the diamonds a night gained as ZP, once per run, within the day\'s cap', async () => {
+    const t = await setup();
+    const now = new Date(), ranked = nightOf(now);
+    const a = await payForRun(t.store, t.id, 'run-a', 0, ranked, undefined, now, 100);
+    expect(a).toMatchObject({ earned: 0, diamonds: 100 / DIAMONDS_PER_ZP, ration: DAILY_RATION, cash: DAILY_RATION + 100 / DIAMONDS_PER_ZP });
+    expect((await payForRun(t.store, t.id, 'run-a', 0, ranked, undefined, now, 100)).cash).toBe(a.cash); // the same run twice pays once
+    expect((await payForRun(t.store, t.id, 'run-b', 0, 12345, undefined, now, 100)).diamonds).toBe(100 / DIAMONDS_PER_ZP / 2); // practice
+    expect(await t.store.earnedSince(t.id, dayStart(now))).toBe(100 / DIAMONDS_PER_ZP * 1.5);
+    for (let i = 0; i < 30; i++) await payForRound(t.store, t.id, `room${i}`, true, now);
+    const c = await payForRun(t.store, t.id, 'run-c', 0, ranked, undefined, now, 500);
+    expect(c).toMatchObject({ diamonds: 0, capped: true });
   });
 
   it('caps what a day can earn', async () => {

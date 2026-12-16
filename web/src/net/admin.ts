@@ -529,7 +529,7 @@ export function openAdmin(parent?: HTMLElement): void {
     // the form: make one, or change one
     const c = card('Sponsor a pool', true);
     const f = document.createElement('form'); f.className = 'cmd-form cmd-spf';
-    f.innerHTML = `<div class="cmd-mode"><label><input type="radio" name="mode" value="boxes" checked /><span><b>\u2756 Boxes in the night</b><small>Prize boxes lie in the districts of solo nights; each one reached draws a prize once the night is checked.</small></span></label>
+    f.innerHTML = `<div class="cmd-mode"><label><input type="radio" name="mode" value="boxes" checked /><span><b>\u2756 Boxes in the night</b><small>Prize boxes lie in the districts of solo runs; each one reached draws a prize once the run is checked.</small></span></label>
         <label><input type="radio" name="mode" value="ladder" /><span><b>\u2605 Prize ladder</b><small>Split among the top of a board when it ends: each place its share.</small></span></label></div>
       <input name="sponsor" maxlength="40" placeholder="Sponsor (e.g. Mama Put Foods)" required />
       <input name="title" maxlength="80" placeholder="Headline: Find the gold boxes this week" required />

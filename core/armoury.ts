@@ -111,6 +111,26 @@ const KIT_IDS = new Set(KIT.map((k) => k.id));
  * Why a loadout cannot be carried, or null. Checks its shape (it may come from a client), that everything in it is
  * owned (or `borrowed` for this night), that upgrades are for weapons it brings, and the ranked budget.
  */
+/**
+ * A loadout with something just bought or borrowed packed into it, so it is there next run without a trip to the
+ * Loadout tab: kit goes in (a weapon also into your hand), an upgrade level is switched on for a weapon you bring. A
+ * ranked loadout only takes it if it still fits the budget (else it is left as it was). Survivors are not packed.
+ */
+export function packNew(l: Loadout, item: string, level: number, ranked: boolean): Loadout {
+  if (item.startsWith('sv.')) return l;
+  const x: Loadout = { ...l, kit: [...l.kit], ups: { ...l.ups } };
+  if (item.includes('.')) {
+    const w = item.split('.')[0] as WeaponKind;
+    if (!weaponsOf(x).includes(w)) return l;
+    x.ups[item as UpId] = level;
+  } else {
+    if (!KIT_IDS.has(item as KitId)) return l;
+    if (!x.kit.includes(item as KitId)) x.kit.push(item as KitId);
+    if (isWeapon(item)) x.hand = item;
+  }
+  return ranked && loadoutPoints(x) > RANKED_POINTS ? l : x;
+}
+
 export function loadoutProblem(l: unknown, owned: Owned, ranked: boolean, borrowed: readonly KitId[] = []): string | null {
   if (!l || typeof l !== 'object') return 'not a loadout';
   const x = l as Loadout;
@@ -143,6 +163,10 @@ export function loadoutProblem(l: unknown, owned: Owned, ranked: boolean, borrow
 
 /** ZP banked for a verified night: a share of its score. Practice nights pay half. */
 export const earnedFor = (score: number, ranked: boolean): number => Math.floor(score / (ranked ? 25 : 50));
+/** Diamonds gained in a night (what you end with over what you started with) are banked as ZP at this rate:
+ * one ZP for every DIAMONDS_PER_ZP; practice nights half, as with the score. What you started with never pays. */
+export const DIAMONDS_PER_ZP = 5;
+export const zpForDiamonds = (gained: number, ranked: boolean): number => Math.floor(Math.max(0, gained) / (DIAMONDS_PER_ZP * (ranked ? 1 : 2)));
 /** The first verified night of the day pays this on top. */
 export const DAILY_RATION = 100;
 /** At most this much is banked from nights and rounds in one day (so it cannot be farmed without end). */

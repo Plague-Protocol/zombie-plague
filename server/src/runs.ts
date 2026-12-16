@@ -14,7 +14,7 @@ import { isDailyNight } from './armoury.ts';
 import { payBoxes, sponsorRefusal, type SponsorPrize } from './sponsors.ts';
 
 /** Said of a log played under other rules (the site or this server was updated meanwhile): not a failed replay. */
-export const OTHER_RULES = 'the game was updated while you played, so this night could not be checked. Reload to get the new version';
+export const OTHER_RULES = 'the game was updated while you played, so this run could not be checked. Reload to get the new version';
 
 export const MAX_GZ_BYTES = 400 * 1024;
 export { MAX_CHAPTERS };
@@ -78,7 +78,7 @@ export async function submit(
   store: Store, content: ContentRegistry, accountId: string, c: Claim, now: Date = new Date(),
 ): Promise<{ replayOk: boolean; reason?: string; hash: string; id?: string; score?: number; parts?: Record<string, number>; bank?: Awaited<ReturnType<typeof payForRun>>; prizes?: SponsorPrize[] }> {
   const early = refuseBeforeReplay(c, content)
-    ?? (c.replay.city && isDailyNight(c.seed, now) ? 'the daily night is played in Port Halden' : null) // the board compares like with like
+    ?? (c.replay.city && isDailyNight(c.seed, now) ? 'the daily ranked run is played in Port Halden' : null) // the board compares like with like
     ?? await loadoutRefusal(store, accountId, c.seed, c.replay.loadout, now);
   if (early) return { replayOk: false, reason: early, hash: '' };
   const selves = new Map<number, Husk>();
@@ -104,7 +104,7 @@ export async function submit(
     if (e.phase === 'lost' && (e.lossReason === 'caught' || e.lossReason === 'time')) await store.setLastSelf(accountId, { chapter: slot, x: e.pos.x, y: e.pos.y, weapon: e.weapon }, slot);
   }
   if (c.outcome === 'won') await store.addCityDone(accountId, c.replay.city ?? FIRST_CITY); // got out: the next city opens
-  const bank = await payForRun(store, accountId, run.id, v.scored.score, c.seed, c.replay.loadout, now);
+  const bank = await payForRun(store, accountId, run.id, v.scored.score, c.seed, c.replay.loadout, now, v.stats.diamonds ?? 0);
   const prizes = v.stats.boxes ? await payBoxes(store, accountId, run.id, c.replay, v.stats, now) : [];
   return { replayOk: true, hash: v.hash, id: run.id, score: v.scored.score, parts: v.scored.parts, bank, ...(prizes.length ? { prizes } : {}) };
 }

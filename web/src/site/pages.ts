@@ -53,7 +53,7 @@ export const home: Page = {
     const me = account();
     return `
   <section class="hero hero2"><div class="wrap">
-    <span class="badge">Survival horror &middot; A new night every day</span>
+    <span class="badge">Survival horror &middot; A new ranked run every day</span>
     <h1><span>BITTEN.</span><span class="red">GET OUT.</span></h1>
     <p class="lede">You were bitten in Port Halden, and the infection is your clock. Cross three districts, find the doses that hold it back, and reach the last evacuation helicopter before you turn.</p>
     <div class="ctas">
@@ -61,7 +61,7 @@ export const home: Page = {
       <a class="btn red" href="/play#rooms">Play with friends</a>
       <a class="btn ghost" href="/how-to-play">How to play</a>
     </div>
-    <p class="note">${me ? `Signed in as ${esc(shown(me))}. Today's best run goes on the board.` : 'Free in your browser. Sign in after a few minutes to keep playing and save your nights.'}</p>
+    <p class="note">${me ? `Signed in as ${esc(shown(me))}. Today's best run goes on the board.` : 'Free in your browser. Sign in after a few minutes to keep playing and save your runs.'}</p>
     <div class="ios-tip">For full screen on iPhone: tap Share, then <b>Add to Home Screen</b>, and play from the new icon.</div>
     <div class="stats">
       <a class="stat" href="/play" title="Players with the game open right now, signed in or not"><b data-k="online">&mdash;</b><span><i class="seen online"></i>Online now</span></a>
@@ -79,10 +79,10 @@ export const home: Page = {
           <div class="hc-rank"><span><small>Today</small><b data-k="hrank">&mdash;</b></span><span><small>Score</small><b data-k="hscore">&mdash;</b></span></div>
           <div class="hc-xp"><i data-k="hxp" style="width:0%"></i></div><small class="hc-xpk" data-k="hxpk">ZP earned today</small>
           <div class="hc-stats"><span><small>Bank</small><b data-k="hzp">&mdash;</b></span><span><small>Streak</small><b data-k="hstreak">&mdash;</b></span><span><small>Kit</small><b data-k="hkit">&mdash;</b></span></div>
-        </div></div>` : `<div class="hcard guest"><div class="hc-art"></div><div class="hc-body"><span class="dk">Survivor</span><h2>Guest</h2><p>Sign in, free, to keep your nights, climb the board and bank ZP for the armoury.</p><button class="btn sm" type="button" data-signin>Sign in</button></div></div>`}
+        </div></div>` : `<div class="hcard guest"><div class="hc-art"></div><div class="hc-body"><span class="dk">Survivor</span><h2>Guest</h2><p>Sign in, free, to keep your runs, climb the board and bank ZP for the armoury.</p><button class="btn sm" type="button" data-signin>Sign in</button></div></div>`}
       <div class="dright">
         ${campaignCard()}
-        <a class="dcard ranked" href="/play#solo"><span class="dk">Today's ranked night &middot; Port Halden</span><b>Same streets for everyone</b><span class="dsub" data-k="hstand">Best run of the day goes on the board.</span><span class="dgo">Play ${ICON.chev}</span></a>
+        <a class="dcard ranked" href="/play#solo"><span class="dk">Today's ranked run &middot; Port Halden</span><b>Same streets for everyone</b><span class="dsub" data-k="hstand">Best run of the day goes on the board.</span><span class="dgo">Play ${ICON.chev}</span></a>
         <div class="minis">
           <a class="mini" href="/play#rooms"><span class="ico a">${ICON.users}</span><b>Rooms</b></a>
           <a class="mini" href="/armoury"><span class="ico">${ICON.shieldGun}</span><b>Armoury</b></a>
@@ -92,7 +92,7 @@ export const home: Page = {
       </div>
     </div>
     <div class="sec">
-      <div class="kicker">How a night goes</div>
+      <div class="kicker">How a run goes</div>
       <h2 class="ph2">Three districts. One clock.</h2>
       <p class="sub">Every chapter is a district with jobs to do before the way out opens. Leave one with time to spare and it pays, in diamonds for the stores ahead.</p>
       <div class="grid districts">${DISTRICTS}</div>
@@ -170,14 +170,14 @@ export const home: Page = {
       const set = (k: string, v: string) => { const e = root.querySelector(`[data-k=${k}]`); if (e) e.innerHTML = v; };
       const n = b.me;
       if (n) { set('hrank', `#${n.rank}<small> of ${fmt(b.of)}</small>`); set('hscore', fmt(n.value)); set('htitle', esc(n.title)); set('hstand', `You are <b>#${n.rank}</b> today${n.toNext ? ` &middot; ${fmt(n.toNext.gap)} pts to pass ${esc(n.toNext.name)}` : ''}`); }
-      void board('streak').then((st) => { const k = st?.me?.value ?? 0; set('hstreak', `${k}<small> ${k === 1 ? 'night' : 'nights'}</small>`); });
+      void board('streak').then((st) => { const k = st?.me?.value ?? 0; set('hstreak', `${k}<small> ${k === 1 ? 'day' : 'days'}</small>`); });
     });
   },
 };
 
 // ---------------------------------------------------------------- play
 
-const offlineCard = () => offlineSupported() ? `<div class="mode offline-card" data-k="offline"><span class="ico g">${ICON.shield}</span><span class="body"><h3>Play offline <span class="tag m">Not ranked</span></h3><p data-k="off-text">Save the game on this phone once, then play with no connection and no data: a new city every time. Offline nights are not ranked and bank no ZP.</p><p class="off-row"><button class="btn sm" type="button" data-offline="save">Save for offline</button><button class="btn sm" type="button" data-play="offline" disabled hidden>Play offline</button><button class="linkish" type="button" data-offline="forget" hidden>Remove from this phone</button></p></span></div>` : '';
+const offlineCard = () => offlineSupported() ? `<div class="mode offline-card" data-k="offline"><span class="ico g">${ICON.shield}</span><span class="body"><h3>Play offline <span class="tag m">Not ranked</span></h3><p data-k="off-text">Save the game on this phone once, then play with no connection and no data: a new city every time. Offline runs are not ranked and bank no ZP.</p><p class="off-row"><button class="btn sm" type="button" data-offline="save">Save for offline</button><button class="btn sm" type="button" data-play="offline" disabled hidden>Play offline</button><button class="linkish" type="button" data-offline="forget" hidden>Remove from this phone</button></p></span></div>` : '';
 /** On an Android phone's browser (not in the app, nor saved to the home screen): the app, for full screen. */
 const getAndroidApp = (): boolean => {
   if (!/Android/i.test(navigator.userAgent)) return false;
@@ -200,7 +200,7 @@ function mountOffline(root: HTMLElement): void {
     playBtn.hidden = !saved;
     forget.hidden = !saved;
     save.hidden = saved || !navigator.onLine;
-    if (saved) { text.textContent = 'Saved on this phone: it plays with no connection and no data, a new city every time. Offline nights are not ranked and bank no ZP.'; return; }
+    if (saved) { text.textContent = 'Saved on this phone: it plays with no connection and no data, a new city every time. Offline runs are not ranked and bank no ZP.'; return; }
     if (!navigator.onLine) { text.textContent = 'Not saved on this phone yet. Connect once and save it here, then it plays anywhere.'; return; }
     const d = await toDownload();
     if (d && card.isConnected) save.textContent = `Save for offline (${mb(d.bytes)})`;
@@ -236,22 +236,22 @@ const stakingOn = !!(import.meta as unknown as { env: Record<string, string | un
 const needsSignIn = () => (account() ? '' : '<span class="tag m">Sign in</span>');
 /** A sheet that opens over the page (a short list of choices instead of a long page). */
 const sheet = (k: string, title: string, body: string) => `<div class="sheet" data-sheet="${k}" hidden><div class="sheet-box game" role="dialog" aria-modal="true" aria-label="${title}">
-  <header><div><span class="sk">Choose your night</span><h2>${title}</h2></div><button class="x" type="button" data-close aria-label="Close">&times;</button></header>${body}</div></div>`;
+  <header><div><span class="sk">Choose your run</span><h2>${title}</h2></div><button class="x" type="button" data-close aria-label="Close">&times;</button></header>${body}</div></div>`;
 export const play: Page = {
   title: 'Play',
   html: () => `
   <div class="wrap page">
-    ${head('Choose your night', 'Play', 'On a phone, the game turns sideways when it starts.', ICON.play)}
+    ${head('Choose your run', 'Play', 'On a phone, the game turns sideways when it starts.', ICON.play)}
     ${loading}
     ${raceId() ? `<div class="mode hot race-banner" data-k="race"><span class="ico">${ICON.trophy}</span><span class="body"><h3>A challenge</h3><p data-k="race-text">Finding the run to race&hellip;</p><button class="btn sm" type="button" data-play="race" data-race="${raceId()}" disabled>Race the ghost</button></span></div>` : ''}
     <div data-k="sponsored"></div>
     <div class="mselect">
       ${navigator.onLine ? '' : offlineCard()}
-      <button class="mode hot art big" type="button" data-open="solo" style="--bg:url(/intro/bg-game.webp)"><span class="mk">Mode 01</span><span class="ico">${ICON.bio}</span><span class="body"><h3>Play solo</h3><p>Your campaign, city by city, each harder. Or today's ranked night.</p><span class="mtags"><span class="tag g">Ranked daily</span><span class="tag">Campaign</span></span></span><span class="enter">Enter ${ICON.chev}</span></button>
+      <button class="mode hot art big" type="button" data-open="solo" style="--bg:url(/intro/bg-game.webp)"><span class="mk">Mode 01</span><span class="ico">${ICON.bio}</span><span class="body"><h3>Play solo</h3><p>Your campaign, city by city, each harder. Or today's ranked run.</p><span class="mtags"><span class="tag g">Ranked daily</span><span class="tag">Campaign</span></span></span><span class="enter">Enter ${ICON.chev}</span></button>
       <button class="mode art big a" type="button" data-open="rooms" style="--bg:url(/intro/bg-patient-zero.webp)"><span class="mk">Mode 02</span><span class="ico a">${ICON.users}</span><span class="body"><h3>Play with others</h3><p>Public and private rooms, 2 to 8 players${stakingOn ? ', or staked rooms' : ', or staked rooms for ZP'}.</p><span class="mtags"><span class="tag">2&ndash;8 players</span><span class="tag y">Staked rooms</span></span><p class="live" data-k="live" hidden></p></span><span class="enter">Enter ${ICON.chev}</span></button>
     </div>
     <div class="mselect small">
-      <button class="mode" type="button" data-play="training" disabled><span class="ico b">${ICON.book}</span><span class="body"><h3>Learn to play <span class="tag m">Not ranked</span></h3><p>A guided night, one thing at a time. The clock waits for you.</p></span>${ICON.chev}</button>
+      <button class="mode" type="button" data-play="training" disabled><span class="ico b">${ICON.book}</span><span class="body"><h3>Learn to play <span class="tag m">Not ranked</span></h3><p>A guided run, one thing at a time. The clock waits for you.</p></span>${ICON.chev}</button>
       ${navigator.onLine ? offlineCard() : ''}
       ${appCard()}
     </div>
@@ -265,11 +265,11 @@ export const play: Page = {
     ${sheet('solo', 'Play solo', `
       <div class="ph">Campaign</div>
       ${cityPicker()}
-      <button class="go-btn" type="button" data-play="campaign" disabled><span>Play <b data-k="city-name">${pickedName()}</b></span><small>New streets every night &middot; everything you own &middot; half the ZP</small></button>
+      <button class="go-btn" type="button" data-play="campaign" disabled><span>Play <b data-k="city-name">${pickedName()}</b></span><small>New streets every run &middot; everything you own &middot; half the ZP</small></button>
       <button class="linkish gentle" type="button" data-play="story" disabled>Too hard? Play it gentle: more time, softer bites, no ZP</button>
       <div class="ph" style="margin-top:18px">Ranked</div>
       <div class="modes tight">
-        <button class="mode hot" type="button" data-play="solo" disabled><span class="ico">${ICON.trophy}</span><span class="body"><h3>Today's night <span class="tag g">Ranked</span></h3><p>Port Halden, the same streets for everyone today.</p>${carrying('ranked')}</span>${ICON.chev}</button>
+        <button class="mode hot" type="button" data-play="solo" disabled><span class="ico">${ICON.trophy}</span><span class="body"><h3>Today's run <span class="tag g">Ranked</span></h3><p>Port Halden, the same streets for everyone today.</p>${carrying('ranked')}</span>${ICON.chev}</button>
       </div>`)}
     ${sheet('rooms', 'Play with others', `
       <div class="modes tight">
@@ -348,7 +348,7 @@ export const play: Page = {
 const EMPTY: Record<Kind, string> = {
   night: 'Nobody has a score in today\'s city yet. Be the first: everyone plays the same streets today.',
   week: 'No scores this week yet.',
-  streak: 'No one has got out of the city two nights running. Yet.',
+  streak: 'No one has got out of the city two days running. Yet.',
   rooms: 'Play three rounds of multiplayer signed in to be listed.',
   all: 'Nobody has a score yet. Be the first.',
 };
@@ -384,7 +384,7 @@ export const ranks: Page = {
 /** A sponsor's ladder: the top places of a board share its pool when it ends. */
 interface Ladder { sponsor: string; title: string; url: string | null; symbol: string; mode: string; board: string | null; shares: number[] | null; totalCents: number; endsAt: string; live: boolean }
 /** What each board counts, and when it moves on (a new night starts at UTC midnight). */
-const BOARD_WHAT: Record<Kind, string> = { night: 'Today\'s city, best run each', week: 'Last seven nights added up', all: 'Best run ever, each', streak: 'Nights running got out', rooms: 'Multiplayer, signed in' };
+const BOARD_WHAT: Record<Kind, string> = { night: 'Today\'s city, best run each', week: 'Last seven days added up', all: 'Best run ever, each', streak: 'Days running got out', rooms: 'Multiplayer, signed in' };
 function untilMidnight(): string {
   const n = new Date(), left = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1) - n.getTime();
   const h = Math.floor(left / 36e5), m = Math.floor((left % 36e5) / 6e4);
@@ -402,7 +402,7 @@ function drawBoard(b: Board, ladder: Ladder | null): string {
   const v = (n: number) => `${fmt(n)} <small>${unitOf(b, n)}</small>`;
   // what a place wins from a sponsor's ladder on this board
   const prize = (rank: number) => { const sh = ladder?.shares?.[rank - 1]; return ladder && sh ? `<span class="lprize" title="${esc(ladder.sponsor)} pays this place when the board closes">&#10070; ${money(Math.floor((ladder.totalCents * sh) / 100), ladder.symbol)}</span>` : ''; };
-  const strip = `<div class="bstrip"><span class="bs"><b>${fmt(b.of)}</b> on the board</span><span class="bs">${BOARD_WHAT[b.kind]}</span>${b.kind === 'night' || b.kind === 'week' ? `<span class="bs clock">&#9201; New night in <b>${untilMidnight()}</b></span>` : ''}</div>`
+  const strip = `<div class="bstrip"><span class="bs"><b>${fmt(b.of)}</b> on the board</span><span class="bs">${BOARD_WHAT[b.kind]}</span>${b.kind === 'night' || b.kind === 'week' ? `<span class="bs clock">&#9201; New day in <b>${untilMidnight()}</b></span>` : ''}</div>`
     + (ladder ? `<div class="lban"><span class="sico">&#9733;</span><span class="lb"><small>Sponsored by ${ladder.url ? `<a href="${esc(ladder.url)}" target="_blank" rel="noopener">${esc(ladder.sponsor)}</a>` : esc(ladder.sponsor)}</small><b>${esc(ladder.title)}</b><span>The top ${ladder.shares!.length} on this board when it closes, ${new Date(ladder.endsAt).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}, share the pool.</span></span><span class="lpot"><b>${money(ladder.totalCents, ladder.symbol)}</b><small>prize pool</small></span></div>` : '');
   const chips = (d: string) => d.split(' · ').map((x) => `<span class="dchip">${esc(x)}</span>`).join('');
   const me = b.me
@@ -434,7 +434,7 @@ export const profile: Page = {
   <div class="wrap page">
     ${head('Survivor file', 'Profile', '', ICON.user)}
     <div class="pgate"><span class="hex big"><b>?</b></span><div class="pgb"><span class="pk">File locked</span><h3>Sign in to keep a record</h3>
-      <ul class="pperks"><li><b>&#9733;</b>Your best run each night goes on the leaderboard</li><li><b>&#187;</b>Your streak counts</li><li><b>&#9760;</b>Your last self waits for you where you fell</li><li><b>&#10070;</b>Multiplayer, ZP and sponsors' prize boxes open</li></ul>
+      <ul class="pperks"><li><b>&#9733;</b>Your best run each day goes on the leaderboard</li><li><b>&#187;</b>Your streak counts</li><li><b>&#9760;</b>Your last self waits for you where you fell</li><li><b>&#10070;</b>Multiplayer, ZP and sponsors' prize boxes open</li></ul>
       <p class="muted">Free: Google, a passkey, or a wallet like MiniPay.</p><button class="btn" type="button" data-signin>Sign in</button></div></div>
   </div>`;
     return `
@@ -461,7 +461,7 @@ export const profile: Page = {
         <div class="pprize" data-k="prizes" hidden><span class="sico">&#10070;</span><span class="k">Prizes</span><span class="v" data-k="prizev"></span><small>Won from sponsors and owed to you. Paid out to your wallet with withdrawals (coming soon), after a one-time identity check.</small></div>
         <div class="kicker">Standing <a class="kmore" href="/ranks">All boards &rsaquo;</a></div>
         <div class="boxes2" data-k="boxes">${(Object.keys(BOARD_NAMES) as Kind[]).map((k) => `<a class="box2" href="/ranks" data-box="${k}"><span class="k"><span class="bi">${BOARD_ICON[k]}</span>${BOARD_NAMES[k]}</span><span class="hex"><b>&mdash;</b></span><span class="bt">&nbsp;</span><small>&nbsp;</small></a>`).join('')}</div>
-        <div class="kicker">Last nights <span class="kmore" data-k="rsum"></span></div>
+        <div class="kicker">Last runs <span class="kmore" data-k="rsum"></span></div>
         <ul class="runs runs2" data-k="runs" style="margin-top:8px"><li><span class="body muted">Loading&hellip;</span></li></ul>
       </div>
     </div>
@@ -524,7 +524,7 @@ export const profile: Page = {
     void api<Me>('/me').then((m) => {
       const list = root.querySelector('[data-k=runs]');
       if (!list) return;
-      if (!m) { list.innerHTML = '<li><span class="body muted">Could not load your nights. Your sign-in may have expired: sign out and in again.</span></li>'; return; }
+      if (!m) { list.innerHTML = '<li><span class="body muted">Could not load your runs. Your sign-in may have expired: sign out and in again.</span></li>'; return; }
       const put = (k: string, v: string) => { const e = root.querySelector(`[data-k=${k}]`); if (e) e.textContent = v; };
       put('pruns', fmt(m.okRuns));
       const won = (m.prizes ?? []).filter((p) => p.cents > 0);
@@ -540,7 +540,7 @@ export const profile: Page = {
         const what = won ? `Got out with ${Math.round(r.secondsLeft)}s left` : `${r.lossReason === 'caught' ? 'Caught' : 'Turned'} in district ${r.chapter + 1}`;
         return `<li class="${won ? 'won' : 'fell'}"><span class="ri">${won ? '&#10003;' : '&#9760;'}</span><span class="body"><b>${what}</b><span class="rchips"><span class="dchip">${won ? 'Escaped' : `District ${r.chapter + 1}`}</span><span class="dchip">${r.kills} kills</span><span class="dchip">${ago(r.createdAt)}</span></span></span>`
           + `<span class="v">${r.replayOk ? `<span>${fmt(r.score)} <small>pts</small></span><em class="stamp">Verified</em>` : '<em class="stamp bad">Not verified</em>'}</span></li>`;
-      }).join('') : '<li><span class="body muted">No nights yet. Play one and it shows up here.</span></li>';
+      }).join('') : '<li><span class="body muted">No runs yet. Play one and it shows up here.</span></li>';
     });
   },
 };
@@ -573,7 +573,7 @@ export const how: Page = {
       </div>
       <div class="dk" style="margin:22px 0 10px">The campaign &middot; each city harder</div>
       <div class="mcities">${CITY_CARDS.map((c, i) => `<div class="mcity t${c.threat}"><span class="mn">${i + 1}</span><span><b>${esc(c.name)}</b><small>${c.chapters} chapters</small></span><span class="threat">${skulls(c.threat)}</span><p>${esc(c.blurb)}</p><span class="mpips" title="${c.chapters} chapters">${Array.from({ length: c.chapters }, () => '<i></i>').join('')}</span></div>`).join('')}</div>
-      <div class="mnote mnote2"><span class="hex"><b>&#9788;</b></span><span><b>Today's ranked night</b> is in Port Halden, with the same streets for everyone, so the board is fair. Campaign nights are new streets every time.</span><a class="btn red sm" href="/play">Play now</a></div>
+      <div class="mnote mnote2"><span class="hex"><b>&#9788;</b></span><span><b>Today's ranked run</b> is in Port Halden, with the same streets for everyone, so the board is fair. Campaign runs are new streets every time.</span><a class="btn red sm" href="/play">Play now</a></div>
     </section>
 
     <section data-mp="threats" hidden>
@@ -593,22 +593,22 @@ export const how: Page = {
     <section data-mp="scoring" hidden>
       <div class="split">
         <div class="card mcard"><div class="ph">What counts</div><ol class="steps rules2" data-k="rules"><li class="muted">Loading the rules&hellip;</li></ol>
-          <p class="mfoot">Every run is replayed on the server before it counts. Only your best run of the night is on the board.</p></div>
+          <p class="mfoot">Every run is replayed on the server before it counts. Only your best run of the day is on the board.</p></div>
         <div class="mside">
           <div class="card mcard"><div class="ph">The boards</div><ul class="mboards">${(Object.keys(BOARD_NAMES) as Kind[]).map((k) => `<li><span class="hex"><b>${BOARD_ICON[k]}</b></span><span><b>${BOARD_NAMES[k]}</b><small>${BOARD_WHAT[k]}</small></span></li>`).join('')}</ul><a class="btn ghost sm" href="/ranks">See the boards &rsaquo;</a></div>
           <div class="card mcard"><div class="ph">Multiplayer</div><h3>Rooms</h3><p>2 to 8 players on the same streets, one exit with seats for half of you. Public rooms put you with whoever is waiting; private rooms are joined by code. Three rounds signed in put you on the rooms board.</p></div>
-          <div class="card mcard gold"><div class="ph">Sponsors</div><h3>Prize boxes &amp; ladders</h3><p>When a sponsor is on, gold prize boxes lie in the districts of signed-in solo nights: reach one and its prize (in a stablecoin) is yours once the night is checked. A sponsor's ladder pays the top of a board when it closes.</p></div>
+          <div class="card mcard gold"><div class="ph">Sponsors</div><h3>Prize boxes &amp; ladders</h3><p>When a sponsor is on, gold prize boxes lie in the districts of signed-in solo runs: reach one and its prize (in a stablecoin) is yours once the run is checked. A sponsor's ladder pays the top of a board when it closes.</p></div>
         </div>
       </div>
     </section>
 
     <section data-mp="faq" class="faq faq2" hidden>
       <details><summary>Do I need a wallet?</summary><p>No. Sign in with Google or a passkey, and a wallet is made for you. MiniPay and other wallet browsers sign in with the wallet they already have.</p></details>
-      <details><summary>Is it free?</summary><p>Yes. Guests get about three minutes before a free sign-in (in MiniPay you just play). Diamonds (found during a night) and ZP (banked between nights) are game currencies: not money, never withdrawn. Real money only comes into staked rooms, which are optional, and sponsors' prizes, which cost you nothing.</p></details>
-      <details><summary>What are the gold prize boxes?</summary><p>Sponsors put up a pool in a stablecoin (USDT, USDm or USDC). While it lasts, gold boxes lie in the districts of signed-in solo nights. Reach one and the server draws its prize once your night is checked; it shows on your profile and is paid with withdrawals, after a one-time identity check.</p></details>
+      <details><summary>Is it free?</summary><p>Yes. Guests get about three minutes before a free sign-in (in MiniPay you just play). Diamonds (found during a run; what you gain is banked as ZP when it ends) and ZP (banked between runs) are game currencies: not money, never withdrawn. Real money only comes into staked rooms, which are optional, and sponsors' prizes, which cost you nothing.</p></details>
+      <details><summary>What are the gold prize boxes?</summary><p>Sponsors put up a pool in a stablecoin (USDT, USDm or USDC). While it lasts, gold boxes lie in the districts of signed-in solo runs. Reach one and the server draws its prize once your run is checked; it shows on your profile and is paid with withdrawals, after a one-time identity check.</p></details>
       <details><summary>Why turn my phone?</summary><p>The streets need the width, and the controls need both thumbs. The site works upright; only the game turns.</p></details>
       <details><summary>Full screen on iPhone?</summary><p>Tap Share, then Add to Home Screen, and play from the new icon.</p></details>
-      <details><summary>What is the Armoury?</summary><p>Where you spend ZP: weapons, gear and supplies you keep, upgrades, and survivors with perks. One loadout for ranked nights (everyone gets the same 8 points: choice, not power) and one for the campaign, with no limit. ZP is never paid out.</p></details>
+      <details><summary>What is the Armoury?</summary><p>Where you spend ZP: weapons, gear and supplies you keep, upgrades, and survivors with perks. One loadout for ranked runs (everyone gets the same 8 points: choice, not power) and one for the campaign, with no limit. ZP is never paid out.</p></details>
       <details><summary>Can someone fake a score?</summary><p>Every run is sent as the inputs that made it, and the server plays it again before it counts. A run that does not replay to the same result is not on the board.</p></details>
       <details><summary>Where is my progress kept?</summary><p>Signed in, on the server: your runs, standing, cities and last self. As a guest, only on this device.</p></details>
     </section>
@@ -624,7 +624,7 @@ export const how: Page = {
     if (MANUAL.some(([k]) => k === h)) pick(h);
     void board('night').then((b) => {
       const ul = root.querySelector('[data-k=rules]');
-      if (ul) ul.innerHTML = b?.rules.length ? b.rules.map((r) => `<li>${esc(r)}</li>`).join('') : '<li>Clearing districts, getting out and the time you have left count most; kills, people helped and a clean run add to it; bites and doses cost a little. Only your best run of the night counts.</li>';
+      if (ul) ul.innerHTML = b?.rules.length ? b.rules.map((r) => `<li>${esc(r)}</li>`).join('') : '<li>Clearing districts, getting out and the time you have left count most; kills, people helped and a clean run add to it; bites and doses cost a little. Only your best run of the day counts.</li>';
     });
   },
 };
@@ -635,12 +635,12 @@ export const armouryPage: Page = {
   title: 'Armoury',
   html: () => account() ? `
   <div class="wrap page">
-    ${head('Between nights', 'Armoury', 'Spend what your nights earn, then choose what you carry in.', ICON.shieldGun)}
+    ${head('Between runs', 'Armoury', 'Spend what your runs earn, then choose what you carry in.', ICON.shieldGun)}
     <div data-k="armoury"><div class="loading"><i></i>Opening the armoury&hellip;</div></div>
   </div>` : `
   <div class="wrap page">
-    ${head('Between nights', 'Armoury')}
-    <div class="card" style="max-width:640px"><h3>Sign in to arm yourself</h3><p>Signed in, every verified night banks ZP. Spend it on weapons, gear and upgrades you keep, or borrow kit for a night, and choose the loadout you carry in.</p><p style="margin-top:16px"><button class="btn" type="button" data-signin>Sign in</button></p></div>
+    ${head('Between runs', 'Armoury')}
+    <div class="card" style="max-width:640px"><h3>Sign in to arm yourself</h3><p>Signed in, every verified run banks ZP. Spend it on weapons, gear and upgrades you keep, or borrow kit for a few days, and choose the loadout you carry in.</p><p style="margin-top:16px"><button class="btn" type="button" data-signin>Sign in</button></p></div>
   </div>`,
   mount(root) {
     const into = root.querySelector<HTMLElement>('[data-k=armoury]');

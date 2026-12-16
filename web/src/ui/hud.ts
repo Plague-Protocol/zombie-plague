@@ -105,6 +105,7 @@ export class Hud {
   private useBtn = $('btn-use');
   private ammo = $('ammo');
   private swapBtn = $('btn-swap');
+  private swapNext = $('swap-next');
   private weaponName = $('weapon-name');
   private fireBtn = $('btn-fire');
   private throwBtn = $('btn-throw');
@@ -343,6 +344,10 @@ export class Hud {
       const gun = isGun(a.weapon) ? a.weapon : null;
       this.ammo.textContent = !gun ? 'MELEE' : a.reloadT > 0 ? '...' : `${a.mag[gun]}/${a.ammo[gun]}`;
       this.weaponName.textContent = WEAPON_NAMES[a.weapon];
+      // what a swap gives you next, so the button says there is more than the one in hand
+      const nx = a.owned.length > 1 ? a.owned[(a.owned.indexOf(a.weapon) + 1) % a.owned.length]! : null;
+      const nxt = nx ? `\u25B8 ${WEAPON_NAMES[nx]}` : '';
+      if (this.swapNext.textContent !== nxt) this.swapNext.textContent = nxt;
       // running out: amber when little is left, red and pulsing when the gun is dry
       const left = gun ? a.mag[gun] + a.ammo[gun] : 99;
       const state = !gun ? '' : left <= 0 ? 'dry' : left <= 6 || (a.ammo[gun] <= 0 && a.mag[gun] <= 3) ? 'low' : '';
@@ -480,7 +485,7 @@ export class Hud {
     $('end-text').textContent = s.phase === 'won'
       ? `${e.text} (${fmt(s.remaining)} to spare, ${s.kills} infected down.)`
       : `${e.text} (Chapter ${s.chapter + 1} of ${chapterCount(s.city)}.)`;
-    $('end-kick').textContent = s.phase === 'won' ? 'Night survived' : s.lossReason === 'time' || s.lossReason === 'infected' ? 'Infection complete' : 'Night over';
+    $('end-kick').textContent = s.phase === 'won' ? 'You got out' : s.lossReason === 'time' || s.lossReason === 'infected' ? 'Infection complete' : 'Run over';
     const stat = (k: string, v: string | number, c = '') => `<div class="${c}"><b>${v}</b><small>${k}</small></div>`;
     $('end-stats').innerHTML = [
       stat('Chapter', `${Math.min(s.chapter + 1, chapterCount(s.city))}/${chapterCount(s.city)}`),
@@ -489,7 +494,7 @@ export class Hud {
       stat('Diamonds', s.funds, 's'),
     ].join('');
     $('retry').textContent = s.chapter > 0 && s.phase !== 'won' ? 'Retry chapter' : 'Try again';
-    $('end-seed').textContent = `${s.story ? 'Story mode · ' : ''}${s.mode === 'solo' ? `${cityDef(s.city).name} · ` : ''}Night ${s.night}${s.chapter > 0 ? ` · chapter ${s.chapter + 1}` : ''}`;
+    $('end-seed').textContent = `${s.story ? 'Story mode · ' : ''}${s.mode === 'solo' ? `${cityDef(s.city).name} · ` : ''}Run ${s.night}${s.chapter > 0 ? ` · chapter ${s.chapter + 1}` : ''}`;
     this.arrow.style.display = 'none';
     this.hold.style.display = 'none';
     this.endScreen.style.display = 'flex';
