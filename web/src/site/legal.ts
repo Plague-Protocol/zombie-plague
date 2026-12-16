@@ -53,9 +53,9 @@ export const about: Page = {
     </div>
     <div class="abgrid">
       <div class="abcard ab2 g" data-n="01"><span class="abico">${ICON.users}</span><span class="dk">Who runs it</span><h3>An independent team</h3><p>Made and run by ${OPERATOR}. It is <b>not</b> made by, run by or affiliated with Opera, MiniPay, Celo or any wallet it works in. Those are places it can be played from; questions about the game come to us.</p></div>
-      <div class="abcard ab2 y" data-n="02"><span class="abico">${ICON.coin}</span><span class="dk">Free to play</span><h3>No money needed</h3><p>Diamonds (found during a run, and banked as ZP at its end) and ZP (banked between runs, spent in the Armoury) are game currencies: not money, never withdrawn. Optional: buying ZP with a stablecoin, and staked rooms where those who get out split the pot.</p></div>
+      <div class="abcard ab2 y" data-n="02"><span class="abico">${ICON.coin}</span><span class="dk">Free to play</span><h3>No money needed</h3><p>Diamonds (found during a game, and banked as ZP at its end) and ZP (banked between games, spent in the Armoury) are game currencies: not money, never withdrawn. Optional: buying ZP with a stablecoin, and staked rooms where those who get out split the pot.</p></div>
       <div class="abcard ab2 b" data-n="03"><span class="abico">${ICON.play}</span><span class="dk">Getting in</span><h3>Press Play</h3><p>In MiniPay you are signed in with one free signature. Elsewhere, sign in with Google, a passkey or a wallet. The <a href="/how-to-play">field manual</a> has the controls and the rules.</p></div>
-      <div class="abcard ab2 r" data-n="04"><span class="abico">${ICON.shield}</span><span class="dk">Fair play</span><h3>Every score is replayed</h3><p>A run is sent as the inputs that made it, and the server plays it again before it counts. What is on the board is what really happened.</p></div>
+      <div class="abcard ab2 r" data-n="04"><span class="abico">${ICON.shield}</span><span class="dk">Fair play</span><h3>Every score is replayed</h3><p>A game is sent as the inputs that made it, and the server plays it again before it counts. What is on the board is what really happened.</p></div>
     </div>
     <div class="abcontact ab2"><span class="dk"><i class="sig"></i>Comms channel</span><a class="btn" href="mailto:${SUPPORT}">${SUPPORT}</a><span class="ablinks"><a href="/privacy">Privacy</a> &middot; <a href="/terms">Terms</a></span></div>
   </div>`,
@@ -69,7 +69,7 @@ export const privacy: Page = {
     <div class="sec"><h2 class="ph2">What we keep</h2><ul class="steps">
       <li><b>Your wallet address</b>, which is your account. Other players never see it: they see your name, or a name made from your wallet.</li>
       <li><b>The name you choose</b>, if you choose one.</li>
-      <li><b>Your runs</b>: the inputs of each run (so the server can replay it and check the score), the score, and the path you took (so others can race your ghost).</li>
+      <li><b>Your games</b>: the inputs of each game (so the server can replay it and check the score), the score, and the path you took (so others can race your ghost).</li>
       <li><b>Your game balances</b>: ZP, what you own, borrow and lend in the Armoury, and your rooms' results.</li>
       <li><b>Deposits and stakes</b>: the transactions you send, which are public on the Celo blockchain anyway.</li>
       <li><b>Short-lived technical data</b>: your IP address, to slow down abuse, and whether you are online. These are not stored with your account.</li>
@@ -82,7 +82,7 @@ export const privacy: Page = {
       <li><b>Hosting</b>: the site is served by Vercel and the game server runs on a rented server. Blockchain reads go through Celo's public network.</li>
     </ul></div>
     <div class="sec"><h2 class="ph2">Your choices</h2>
-      <p>You can play as a guest without an account. To have your account, name and runs deleted, write to <a href="mailto:${SUPPORT}">${SUPPORT}</a> with the name you play under. Blockchain transactions cannot be deleted by anyone.</p></div>`),
+      <p>You can play as a guest without an account. To have your account, name and games deleted, write to <a href="mailto:${SUPPORT}">${SUPPORT}</a> with the name you play under. Blockchain transactions cannot be deleted by anyone.</p></div>`),
 };
 
 export const terms: Page = {
@@ -92,7 +92,7 @@ export const terms: Page = {
     <div class="card"><p>By playing Zombie Plague you agree to these terms. The game is run by ${OPERATOR} and is not affiliated with Opera, MiniPay or Celo.</p></div>
     <div class="sec"><h2 class="ph2">The game</h2><ul class="steps">
       <li>The game is offered as it is. We work to keep it running and fair, but it may change, pause or have faults.</li>
-      <li>Play fairly. Scores are checked by replaying them; runs that do not replay, and accounts that cheat, may be removed from the boards and lose their balances.</li>
+      <li>Play fairly. Scores are checked by replaying them; games that do not replay, and accounts that cheat, may be removed from the boards and lose their balances.</li>
       <li>Names must not impersonate others or be offensive; we may change them.</li>
     </ul></div>
     <div class="sec"><h2 class="ph2">Diamonds and ZP</h2>

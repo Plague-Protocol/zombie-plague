@@ -23,7 +23,7 @@ export function showGate(done: () => void, opts: { title?: string; text?: string
   root.id = 'gate';
   const h = document.createElement('h2'); h.textContent = opts.title ?? 'It is in your blood now';
   const p = document.createElement('p');
-  p.textContent = opts.text ?? 'That was your free taste. Sign in to keep playing: your runs count on the leaderboard, your last self waits for you where you fell, and multiplayer opens.';
+  p.textContent = opts.text ?? 'That was your free taste. Sign in to keep playing: your scores count on the leaderboard, your last self waits for you where you fell, and multiplayer opens.';
   const err = document.createElement('div'); err.className = 'err';
   root.append(h, p);
   const go = (label: string, how: (step: (what: string) => void) => Promise<unknown>, ghost = false) => {

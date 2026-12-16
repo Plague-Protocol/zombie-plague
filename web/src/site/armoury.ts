@@ -100,7 +100,7 @@ export function mountArmoury(root: HTMLElement): void {
     <div class="status"${tab === 'bank' ? ' hidden' : ''} style="margin-bottom:14px">
       <span class="k">Bank</span><span><b style="${v.cash < 0 ? 'color:#ff7a6b' : ''}">${fmt(v.cash)}</b> <span class="muted">ZP</span></span>
       <span class="muted">Earned today <b style="font-size:20px">${fmt(v.earnedToday)}</b> of ${fmt(v.dailyCap)}</span>
-      ${v.cash < 0 ? '<span class="tag r">You owe from a loan: your next runs pay it back</span>' : ''}
+      ${v.cash < 0 ? '<span class="tag r">You owe from a loan: your next games pay it back</span>' : ''}
     </div>
 
     <div class="seg atabs" role="tablist">${TABS.map(([t, name]) => `<button type="button" role="tab" data-a="tab:${t}" class="${tab === t ? 'on' : ''}" aria-selected="${tab === t}">${name}</button>`).join('')}</div>
@@ -132,11 +132,11 @@ export function mountArmoury(root: HTMLElement): void {
       ${showcase(w, 'big')}
       <h2>${esc(name)}</h2>
       <ul class="rvlist">
-        ${line(inO, 'Packed for campaign runs', '')}
-        ${line(inR, 'Packed for ranked runs', `over the ${RANKED_POINTS}-point ranked budget: make room in Loadout`)}
-        ${weapon && !up && (inO || inR) ? line(true, 'In your hand when your next run starts', '') : ''}
+        ${line(inO, 'Packed for the campaign', '')}
+        ${line(inR, 'Packed for the daily challenge', `over the ${RANKED_POINTS}-point ranked budget: make room in Loadout`)}
+        ${weapon && !up && (inO || inR) ? line(true, 'In your hand when your next game starts', '') : ''}
       </ul>
-      <p class="fine">${weapon ? 'In a run, SWAP (or Q) changes weapons. ' : ''}You can change what you take any time in Loadout.</p>
+      <p class="fine">${weapon ? 'In a game, SWAP (or Q) changes weapons. ' : ''}You can change what you take any time in Loadout.</p>
       <div class="rvgo">${weapon ? `<button class="btn ghost" type="button" data-a="rvup:${w}">Upgrade it</button>` : `<button class="btn ghost" type="button" data-a="rvclose">Keep shopping</button>`}<a class="btn red" href="/play">Play now</a></div>
       <button class="rvx" type="button" data-a="rvclose" aria-label="Close">&#10005;</button>
     </div></div>`;
@@ -217,7 +217,7 @@ export function mountArmoury(root: HTMLElement): void {
         <div class="bbody"><div class="whead"><span class="rar">${RARITY[r]} &middot; ${esc(classOf(w))}</span><h2>${WEAPON_NAMES[w]}</h2></div>
           <div class="wtotal wtotal2${done >= all ? ' full' : ''}"><span>Upgraded</span><i class="wcells">${Array.from({ length: all }, (_, k) => `<u class="${k < done ? 'on' : ''}"></u>`).join('')}</i><em>${done}/${all}</em></div>
           <div class="wmods">${mods}</div>
-          <p class="fine">Upgrades are yours for good. Each level you bring into a ranked run costs a loadout point.${gun ? '' : w === 'chainsaw' ? ' A chainsaw takes damage only.' : ' Blades and clubs take damage and a grip.'}</p></div></div>
+          <p class="fine">Upgrades are yours for good. Each level you bring into the daily challenge costs a loadout point.${gun ? '' : w === 'chainsaw' ? ' A chainsaw takes damage only.' : ' Blades and clubs take damage and a grip.'}</p></div></div>
       <p class="fine">More weapons in the <a href="#shop" data-a="tab:shop">Shop</a>.</p></div>`;
   }
 
@@ -283,7 +283,7 @@ export function mountArmoury(root: HTMLElement): void {
           ${bars(star, slv)}<p class="svblurb">${esc(ROSTER[star].blurb)}</p></div>
         <div class="svhbuy">${buyBtn(star, slv)}<a class="btn ghost sm" href="#loadout" data-a="tab:loadout">Change survivor</a>${open !== ranked ? `<small class="muted">Campaign: ${SURVIVORS[open].name}</small>` : ''}</div>
       </div>`;
-    return `<p class="sub svintro">Who you play. Everyone has the same eight points, spread their own way, and one perk that grows their best trait over ${MAX_GRIT} levels. A level brought into a ranked run costs a loadout point.</p>
+    return `<p class="sub svintro">Who you play. Everyone has the same eight points, spread their own way, and one perk that grows their best trait over ${MAX_GRIT} levels. A level brought into the daily challenge costs a loadout point.</p>
       ${bar}<div class="svk"><span class="kh">Playing ranked as</span></div>${hero}
       <div class="svk"><span class="kh">All survivors <b>${mineN} of ${ids.length} yours</b></span><small>Tap one for its traits</small></div>
       <div class="grid shopgrid roster2">${ids.map((id) => {
@@ -338,8 +338,8 @@ export function mountArmoury(root: HTMLElement): void {
         <button type="button" role="tab" data-a="slot:open" class="${slot === 'open' ? 'on' : ''}" aria-selected="${slot === 'open'}"><span class="hex"><b>&#9873;</b></span><span><b>Campaign</b><small>Your cities</small></span><em>No limit</em></button>
       </div>
       <p class="slotnote">${slot === 'ranked'
-        ? `<b>The runs that count on the leaderboard.</b> Everyone gets the same ${RANKED_POINTS} points to spend on what they own: owning more gives you choice, not more power.`
-        : '<b>The campaign:</b> the cities you have opened, each harder than the one before. Not ranked, so bring anything you own. Campaign runs bank half the ZP.'}</p>
+        ? `<b>The daily challenge: the games that count on the leaderboard.</b> Everyone gets the same ${RANKED_POINTS} points to spend on what they own: owning more gives you choice, not more power.`
+        : '<b>The campaign:</b> the cities you have opened, each harder than the one before. Not ranked, so bring anything you own. Campaign games bank half the ZP.'}</p>
       <div class="kgrid">
         <section class="kpanel kop r${tierOf(who)}">
           <div class="kh">Survivor</div>
@@ -362,7 +362,7 @@ export function mountArmoury(root: HTMLElement): void {
           <div class="kh">In hand at the start</div>
           <div class="khand2">${brings.map((w) => `<button type="button" class="khw${(l.hand ?? 'pistol') === w ? ' on' : ''}" data-a="handset:${w}" aria-pressed="${(l.hand ?? 'pistol') === w}"><img src="${itemArt(w)}" alt="" /><span>${WEAPON_NAMES[w]}</span></button>`).join('')}</div>
           <div class="ksave ksave2${dirty ? ' dirty' : ''}">
-            <span class="${over ? 'err' : dirty ? 'warn' : 'ok'}"><i></i>${over ? `${pts - RANKED_POINTS} over the ranked budget: leave something behind` : dirty ? 'Not saved yet' : 'Saved. Used from your next run.'}</span>
+            <span class="${over ? 'err' : dirty ? 'warn' : 'ok'}"><i></i>${over ? `${pts - RANKED_POINTS} over the ranked budget: leave something behind` : dirty ? 'Not saved yet' : 'Saved. Used from your next game.'}</span>
             <button class="btn" type="button" data-a="save"${!dirty || over || busy ? ' disabled' : ''}>Save loadouts</button>
           </div>
         </section>
@@ -384,13 +384,13 @@ export function mountArmoury(root: HTMLElement): void {
     return `<div class="vault">
       <div class="vhero${v!.cash < 0 ? ' debt' : ''}">
         <div class="vcoin" aria-hidden="true">ZP</div>
-        <div class="vbal"><span class="kh">Bank</span><b>${fmt(v!.cash)}<small>ZP</small></b>${v!.cash < 0 ? '<span class="tag r">You owe from a loan: your next runs pay it back</span>' : ''}</div>
+        <div class="vbal"><span class="kh">Bank</span><b>${fmt(v!.cash)}<small>ZP</small></b>${v!.cash < 0 ? '<span class="tag r">You owe from a loan: your next games pay it back</span>' : ''}</div>
         <div class="vday"><span class="kh">Earned today</span><div class="vdbar"><i style="width:${Math.round(frac * 100)}%"></i></div><small><b>${fmt(v!.earnedToday)}</b> of ${fmt(v!.dailyCap)}${frac >= 1 ? ' &middot; capped until tomorrow' : ''}</small></div>
       </div>
       <div class="vearn vearn2">
-        <div class="g"><span class="hex"><b>&#9733;</b></span><span><em>Every run</em><b>Share of score</b><small>Each run that passes its replay check (campaign runs half)</small></span></div>
-        <div class="c"><span class="hex"><b>&#9670;</b></span><span><em>Every run</em><b>Diamonds &rarr; ZP</b><small>1 ZP for every ${DIAMONDS_PER_ZP} diamonds you end a run with over what you started with (campaign runs half)</small></span></div>
-        <div class="y"><span class="hex"><b>&#9788;</b></span><span><em>Daily</em><b>+${fmt(DAILY_RATION)} <i class="coin">Z</i></b><small>Your first run of the day</small></span></div>
+        <div class="g"><span class="hex"><b>&#9733;</b></span><span><em>Every game</em><b>Share of score</b><small>Each game that passes its replay check (campaign games half)</small></span></div>
+        <div class="c"><span class="hex"><b>&#9670;</b></span><span><em>Every game</em><b>Diamonds &rarr; ZP</b><small>1 ZP for every ${DIAMONDS_PER_ZP} diamonds you end a game with over what you started with (campaign games half)</small></span></div>
+        <div class="y"><span class="hex"><b>&#9788;</b></span><span><em>Daily</em><b>+${fmt(DAILY_RATION)} <i class="coin">Z</i></b><small>Your first game of the day</small></span></div>
         <div class="b"><span class="hex"><b>&#10070;</b></span><span><em>Rooms</em><b>+${fmt(ROUND_PAY.played)} &middot; +${fmt(ROUND_PAY.escaped)} <i class="coin">Z</i></b><small>A room round, and more if you get out</small></span></div>
       </div>
       <div class="vgrid vgrid2">

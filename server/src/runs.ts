@@ -14,7 +14,7 @@ import { isDailyNight } from './armoury.ts';
 import { payBoxes, sponsorRefusal, type SponsorPrize } from './sponsors.ts';
 
 /** Said of a log played under other rules (the site or this server was updated meanwhile): not a failed replay. */
-export const OTHER_RULES = 'the game was updated while you played, so this run could not be checked. Reload to get the new version';
+export const OTHER_RULES = 'the game was updated while you played, so this game could not be checked. Reload to get the new version';
 
 export const MAX_GZ_BYTES = 400 * 1024;
 export { MAX_CHAPTERS };
@@ -78,7 +78,7 @@ export async function submit(
   store: Store, content: ContentRegistry, accountId: string, c: Claim, now: Date = new Date(),
 ): Promise<{ replayOk: boolean; reason?: string; hash: string; id?: string; score?: number; parts?: Record<string, number>; bank?: Awaited<ReturnType<typeof payForRun>>; prizes?: SponsorPrize[] }> {
   const early = refuseBeforeReplay(c, content)
-    ?? (c.replay.city && isDailyNight(c.seed, now) ? 'the daily ranked run is played in Port Halden' : null) // the board compares like with like
+    ?? (c.replay.city && isDailyNight(c.seed, now) ? 'the daily challenge is played in Port Halden' : null) // the board compares like with like
     ?? await loadoutRefusal(store, accountId, c.seed, c.replay.loadout, now);
   if (early) return { replayOk: false, reason: early, hash: '' };
   const selves = new Map<number, Husk>();

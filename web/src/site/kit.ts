@@ -119,7 +119,7 @@ export async function setName(name: string): Promise<string | null> {
 export function signInThen(done: () => void): void {
   void import('../net/gate').then((m) => m.showGate(() => { forgetBoards(); done(); }, {
     title: 'Sign in',
-    text: 'Your runs count on the leaderboard, your last self waits for you where you fell, and multiplayer opens.',
+    text: 'Your scores count on the leaderboard, your last self waits for you where you fell, and multiplayer opens.',
     cancel: true,
   }));
 }

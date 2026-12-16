@@ -71,14 +71,14 @@ export function openReady(slot: Slot, title: string, sub: string, start: () => v
       <h2>What you are taking in</h2>
       <div class="rsv"><img src="/survivors/${sv}.webp" alt="" width="60" height="72" /><span><b>${esc(SURVIVORS[sv].name)}</b><small>${esc(ROSTER[sv].perk)}${l.grit ? ` &middot; perk Lv ${l.grit}` : ''}</small></span>
         ${slot === 'ranked' ? `<span class="rpts${pts > RANKED_POINTS ? ' over' : ''}"><b>${pts}</b>/${RANKED_POINTS}<small>points</small></span>` : ''}</div>
-      <div class="rh">Weapons <small>SWAP (or Q) changes weapons in a run</small></div>
+      <div class="rh">Weapons <small>SWAP (or Q) changes weapons in a game</small></div>
       <div class="rws">${brings.map(card).join('')}</div>
       ${left.length ? `<div class="rh warn">Yours, but not packed <small>tap to take it in</small></div>
         <div class="rws rleft">${left.map((w) => `<div class="rw"><button type="button" class="rwb" data-r="pack:${w}"><span class="rtap">+ Pack it</span><img src="${itemArt(w)}" alt="" /><b>${esc(ITEM_NAMES[w] ?? w)}</b></button></div>`).join('')}</div>` : ''}
       ${gear.length ? `<div class="rh">Gear and supplies</div><div class="rgear">${gear.map((id) => `<span><img src="${itemArt(id)}" alt="" />${esc(ITEM_NAMES[id] ?? id)}</span>`).join('')}</div>` : ''}
-      ${slot === 'ranked' && pts > RANKED_POINTS ? `<p class="rnote">Over the ${RANKED_POINTS} ranked points: this run would not count. Change your loadout first.</p>` : ''}
+      ${slot === 'ranked' && pts > RANKED_POINTS ? `<p class="rnote">Over the ${RANKED_POINTS} ranked points: this game would not count. Change your loadout first.</p>` : ''}
       ${note ? `<p class="rnote">${esc(note)}</p>` : ''}
-      <div class="rgo"><a class="linkish" href="/armoury#loadout" data-r="loadout">Change loadout</a><button type="button" class="btn red rstart" data-r="start"${saving ? ' disabled' : ''}>Start run</button></div>
+      <div class="rgo"><a class="linkish" href="/armoury#loadout" data-r="loadout">Change loadout</a><button type="button" class="btn red rstart" data-r="start"${saving ? ' disabled' : ''}>Start game</button></div>
     </div>`;
   }
 

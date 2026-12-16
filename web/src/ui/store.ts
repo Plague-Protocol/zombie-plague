@@ -251,8 +251,8 @@ export class StorePage {
         };
       });
       out.push(
-        { id: 'boots', pic: 'boots', name: BOOTS.name, r: RARE.boots!, cls: a.boots ? 'own' : '', badge: priceBadge({ kind: 'boots' }), text: `You move ${BOOTS.speed * 100}% faster on foot. Kept all run.`, actions: () => [this.priceButton({ kind: 'boots' }, BOOTS.name)] },
-        { id: 'gloves', pic: 'gloves', name: GLOVES.name, r: RARE.gloves!, cls: a.gloves ? 'own' : '', badge: priceBadge({ kind: 'gloves' }), text: `Swings ${GLOVES.swing * 100}% quicker, reloads ${GLOVES.reload * 100}% quicker. Kept all run.`, actions: () => [this.priceButton({ kind: 'gloves' }, GLOVES.name)] },
+        { id: 'boots', pic: 'boots', name: BOOTS.name, r: RARE.boots!, cls: a.boots ? 'own' : '', badge: priceBadge({ kind: 'boots' }), text: `You move ${BOOTS.speed * 100}% faster on foot. Kept until you get out.`, actions: () => [this.priceButton({ kind: 'boots' }, BOOTS.name)] },
+        { id: 'gloves', pic: 'gloves', name: GLOVES.name, r: RARE.gloves!, cls: a.gloves ? 'own' : '', badge: priceBadge({ kind: 'gloves' }), text: `Swings ${GLOVES.swing * 100}% quicker, reloads ${GLOVES.reload * 100}% quicker. Kept until you get out.`, actions: () => [this.priceButton({ kind: 'gloves' }, GLOVES.name)] },
       );
       return out;
     }

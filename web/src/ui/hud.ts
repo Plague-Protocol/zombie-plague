@@ -485,7 +485,7 @@ export class Hud {
     $('end-text').textContent = s.phase === 'won'
       ? `${e.text} (${fmt(s.remaining)} to spare, ${s.kills} infected down.)`
       : `${e.text} (Chapter ${s.chapter + 1} of ${chapterCount(s.city)}.)`;
-    $('end-kick').textContent = s.phase === 'won' ? 'You got out' : s.lossReason === 'time' || s.lossReason === 'infected' ? 'Infection complete' : 'Run over';
+    $('end-kick').textContent = s.phase === 'won' ? 'Escaped' : s.lossReason === 'time' || s.lossReason === 'infected' ? 'You turned' : 'You didn\'t make it';
     const stat = (k: string, v: string | number, c = '') => `<div class="${c}"><b>${v}</b><small>${k}</small></div>`;
     $('end-stats').innerHTML = [
       stat('Chapter', `${Math.min(s.chapter + 1, chapterCount(s.city))}/${chapterCount(s.city)}`),
@@ -494,7 +494,7 @@ export class Hud {
       stat('Diamonds', s.funds, 's'),
     ].join('');
     $('retry').textContent = s.chapter > 0 && s.phase !== 'won' ? 'Retry chapter' : 'Try again';
-    $('end-seed').textContent = `${s.story ? 'Story mode · ' : ''}${s.mode === 'solo' ? `${cityDef(s.city).name} · ` : ''}Run ${s.night}${s.chapter > 0 ? ` · chapter ${s.chapter + 1}` : ''}`;
+    $('end-seed').textContent = `${s.story ? 'Story mode · ' : ''}${s.mode === 'solo' ? `${cityDef(s.city).name} · ` : ''}Game #${s.night}${s.chapter > 0 ? ` · chapter ${s.chapter + 1}` : ''}`;
     this.arrow.style.display = 'none';
     this.hold.style.display = 'none';
     this.endScreen.style.display = 'flex';

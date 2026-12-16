@@ -599,7 +599,7 @@ function narrate(events: readonly GameEvent[]): void {
           : e.kind === 'bottles' ? `+${e.amount} bottles: throw one (G) to draw them away`
             : e.kind === 'jerrycan' ? 'Jerrycan: fill up a car (stand by it, REFUEL)'
               : e.kind === 'antiviral' ? (e.amount > 0 ? `Antiviral dose: the infection held back ${e.amount} s` : 'Antiviral dose: nothing to hold back yet')
-              : e.kind === 'sponsor' ? `A prize box${liveSponsor ? ` from ${liveSponsor.name}` : ''}! What it holds is yours once the run is checked`
+              : e.kind === 'sponsor' ? `A prize box${liveSponsor ? ` from ${liveSponsor.name}` : ''}! What it holds is yours once the game is checked`
               : e.kind === 'vest' || e.kind === 'helmet' ? `${GEAR[e.kind].name}: takes part of every hit`
                 : state.arsenal.weapon === e.kind ? `${WEAPON_NAMES[e.kind]}: in your hand` : `${WEAPON_NAMES[e.kind]} added to your arsenal. SWAP to use it.`);
         break;

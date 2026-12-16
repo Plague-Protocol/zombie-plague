@@ -240,10 +240,10 @@ const ERRORS: Record<string, string> = {
   full: 'That room is full.', 'no-room': 'No room with that code.', started: 'That round has already begun.', rate: 'Too fast.', bad: 'Something went wrong.',
   busy: 'The server is full. Try again in a minute.', hello: 'Not connected yet.',
   'staked-off': 'Staked rooms are not open yet.', 'not-staked': 'The chain does not show your stake in that room.',
-  'not-eligible': 'Staked rooms need an account that is a day old, with three runs that passed their replay check, none failed in the last 7 days, and not already in a staked room.',
+  'not-eligible': 'Staked rooms need an account that is a day old, with three games that passed their replay check, none failed in the last 7 days, and not already in a staked room.',
   'no-chain': 'The server could not read the chain. Try again.',
   signin: 'Sign in to play with others.',
-  'no-zp': 'Not enough ZP for that stake. Play a run, or deposit in the Armoury.',
+  'no-zp': 'Not enough ZP for that stake. Play a game, or deposit in the Armoury.',
   'zp-off': 'ZP rooms are not open on this server yet.',
 };
 /** Why a player may not sit in a staked room yet, and when that clears: said before any money moves. */
@@ -256,7 +256,7 @@ export function eligText(e: Eligibility): string {
     case 'busy': return 'You are already in a staked room. Finish or leave that one first.';
     case 'new': return `Your account is new. Staked rooms open to it on ${when(e.until)}.`;
     case 'runs': return `Finish ${e.need - e.have} more ${e.need - e.have === 1 ? 'run' : 'runs'} (solo, signed in) to unlock staked rooms: ${e.have} of ${e.need} so far.`;
-    case 'failed': return `One of your recent runs failed its replay check, so staked rooms are closed to you until ${when(e.until)}. Free and ZP rooms are open.`;
+    case 'failed': return `One of your recent games failed its replay check, so staked rooms are closed to you until ${when(e.until)}. Free and ZP rooms are open.`;
   }
 }
 
@@ -478,7 +478,7 @@ export function openLobby(host: Host, opts: { join?: string; staked?: string; ac
     const n = el('div', { class: `mp-note${stake ? ' gold' : ''}` });
     n.innerHTML = stake
       ? `Everyone stakes <b>${stake} ZP</b>. Those who get out split the pot, less 5%. If nobody gets out, every stake comes back, and leaving before the start gives yours back.`
-      : 'A <b>free room</b>: nothing at stake, just the run. 2 to 8 players, and the way out has seats for half of you.';
+      : 'A <b>free room</b>: nothing at stake, just the game. 2 to 8 players, and the way out has seats for half of you.';
     c.append(n);
     if (zpNote) c.append(el('div', { class: 'ok' }, zpNote));
   };

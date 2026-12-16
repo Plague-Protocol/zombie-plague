@@ -198,8 +198,8 @@ app.addEventListener('click', (e) => {
     const cityName = CITY_CARDS.find((c) => c.id === city)?.name ?? '';
     if (!readyWanted()) { go(); return; } // straight in, while the tap still counts (full screen, sideways)
     void import('./site/ready').then((m) => (m.wantsReady()
-      ? m.openReady(k === 'solo' ? 'ranked' : 'open', k === 'solo' ? 'Ranked run' : k === 'story' ? 'Gentle run' : 'Campaign run',
-        k === 'solo' ? 'Port Halden, the same streets for everyone today' : `${cityName}${k === 'story' ? ': more time, softer bites' : ': new streets every run'}`, go)
+      ? m.openReady(k === 'solo' ? 'ranked' : 'open', k === 'solo' ? 'Daily challenge' : k === 'story' ? 'Gentle mode' : 'Campaign',
+        k === 'solo' ? 'Port Halden, the same streets for everyone today' : `${cityName}${k === 'story' ? ': more time, softer bites' : ': new streets every game'}`, go)
       : go()), go);
   }
   else if (k === 'training') game.playTraining();

@@ -75,9 +75,9 @@ async function rawBoard(store: Store, kind: BoardKind, today: Date, me: string |
     })), me, [
       `Each district cleared ${SCORE.perChapter}. Getting out ${SCORE.win}, plus ${SCORE.perSecondLeft} for every second of infection you had left.`,
       `Kills ${SCORE.perKill} each (up to ${SCORE.killCap}), people helped ${SCORE.perRescue}, optional steps ${SCORE.perOptional}, a last self put down ${SCORE.perHusk}.`,
-      `A steady hand: up to ${SCORE.accuracyMax} for accuracy once you have fired ${SCORE.accuracyMinShots} shots. A run out with no bites: ${SCORE.clean}.`,
+      `A steady hand: up to ${SCORE.accuracyMax} for accuracy once you have fired ${SCORE.accuracyMinShots} shots. A game with no bites: ${SCORE.clean}.`,
       `Each bite ${SCORE.perBite}, each dose ${SCORE.perDose}, each person you brought in who turned ${SCORE.perLostEscort}.`,
-      'Only your best run of the day counts, and only once the server has replayed it.',
+      'Only your best score of the day counts, and only once the server has replayed it.',
     ]);
   }
   if (kind === 'all') {
