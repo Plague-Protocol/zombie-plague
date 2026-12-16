@@ -17,6 +17,7 @@ describe('story', () => {
       // the woods and the dust town deal their own jobs (Redwater's and Dustwater's first chapters)
       for (const t of createGame(chapterSeed(night, 0), undefined, { night, chapter: 0, city: 'redwater' }).tasks) seen.set(t.id, t);
       for (const t of createGame(chapterSeed(night, 0), undefined, { night, chapter: 0, city: 'dustwater' }).tasks) seen.set(t.id, t);
+      for (const t of createGame(chapterSeed(night, 1), undefined, { night, chapter: 1, city: 'dustwater' }).tasks) seen.set(t.id, t); // the oil field
     }
     expect([...seen.keys()].sort()).toEqual([...all].sort());
     for (const t of seen.values()) {

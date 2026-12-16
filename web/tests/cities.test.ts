@@ -62,7 +62,7 @@ describe('cities', () => {
     // salt and boulders on the flats
     expect(kinds('dustwater', 0).has('front') && kinds('dustwater', 0).has('cactus') && kinds('dustwater', 0).has('mesa')).toBe(true);
     expect(chapterOf('dustwater', 0, 7).map.paths?.some((p) => p.kind === 'road')).toBe(true);
-    expect(kinds('dustwater', 1).has('jack') && kinds('dustwater', 1).has('tank')).toBe(true);
+    expect(kinds('dustwater', 1).has('jack') && kinds('dustwater', 1).has('tank') && kinds('dustwater', 1).has('derrick') && kinds('dustwater', 1).has('pipe')).toBe(true);
     expect(kinds('dustwater', 2).has('rock')).toBe(true);
     expect(chapterOf('dustwater', 2, 7).map.decor.some((d) => d.kind === 'salt')).toBe(true);
     // Ashmoor: floodwater in the streets, burnt shells and craters, the army's last camp among the ruins

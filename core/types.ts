@@ -17,6 +17,8 @@ export type ObstacleKind =
   /** The dust town: a wooden false-front on Main Street, the water tower, a wind pump, a mesa of layered rock, a power
    * pole by the highway, a white-boarded chapel. */
   | 'front' | 'watertower' | 'windpump' | 'mesa' | 'pole' | 'chapel'
+  /** The oil field: a drilling rig's derrick, the gas plant's flare stack, a pipeline on its supports, a brine pit. */
+  | 'derrick' | 'flarestack' | 'pipe' | 'pit'
   /** A walk-in building's walls, and the counters and shelving inside it. */
   | 'wall' | 'counter';
 
@@ -31,7 +33,7 @@ export type District = 'downtown' | 'residential' | 'park' | 'industrial' | 'out
  * woods and a logging yard, a lakeside, a gated estate, a research campus (Redwater); an army-held city, freight
  * yards (Kessington); a desert town, an oil field, the salt flats (Dustwater); a flooded quarter, burnt wasteland,
  * the ruins at ground zero (Ashmoor). */
-export type Theme = 'downtown' | 'docks' | 'edge' | 'woods' | 'dusttown' | 'lake' | 'estate' | 'lab' | 'blockade' | 'rail'
+export type Theme = 'downtown' | 'docks' | 'edge' | 'woods' | 'dusttown' | 'wellfield' | 'lake' | 'estate' | 'lab' | 'blockade' | 'rail'
   | 'desert' | 'oilfield' | 'saltflat' | 'marsh' | 'wasteland' | 'ruins';
 
 export interface Block {
@@ -56,7 +58,11 @@ export interface Decor {
     /** The woods: a clearing's grass, ferns and brush under the trees, a stump, a ring of stones round a fire, a river's bank. */
     | 'clearing' | 'brush' | 'stump' | 'campfire' | 'bank'
     /** The dust town: the boardwalk before the false fronts, scrub, a tumbleweed, bleached bones, a graveyard. */
-    | 'boardwalk' | 'scrub' | 'tumbleweed' | 'bones' | 'graves';
+    | 'boardwalk' | 'scrub' | 'tumbleweed' | 'bones' | 'graves'
+    /** The oil field: a gravel well pad or yard, the earth berm round a tank battery. */
+    | 'pad' | 'berm'
+    /** A length of pipeline raised high on tall frames, to walk under. */
+    | 'pipespan';
   x: number;
   y: number;
   w: number;

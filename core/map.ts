@@ -4,6 +4,7 @@ import { INTERIORS, LADDERS, PILEUPS, STORE_COUNT } from './config';
 import { dhypot } from './dmath';
 import { generateWoods } from './woods';
 import { generateDustTown } from './dusttown';
+import { generateWellField } from './wellfield';
 
 // World scale: a character is 2.8 units tall (about 1.75 m), so 1 unit is about 0.63 m.
 export const BLOCKS = 8;
@@ -707,6 +708,7 @@ function newerBlock(theme: Theme, district: District, i: number, j: number, k: B
 export function generateMap(seed: number, theme: Theme = 'downtown'): MapData {
   if (theme === 'woods') return generateWoods(seed);
   if (theme === 'dusttown') return generateDustTown(seed);
+  if (theme === 'wellfield') return generateWellField(seed);
   const rng = createRng(seed);
   const xr = createRng(seed ^ 0xb111d5); // the buildings added later have their own stream, so the rest of the city does not move
   const districts = assignDistricts(rng, theme);

@@ -26,7 +26,7 @@ const ELEVATION = (52 * Math.PI) / 180; // camera pitch: steeper than isometric 
 const YAW = Math.PI / 4; // fixed yaw (matches the control mapping)
 const POOL_LIGHTS = Math.max(0, Math.min(6, Number(params.get('lights') ?? 3))); // real lights at nearby lamps/fires
 /** Steps you stand up to work, the thing at chest height: a counter, a desk, a door, a panel, a wheel, a gate, a phone, a talk. The rest is low down, and you kneel to it. */
-const STAND_SCENES = ['jail-cell', 'windpump-brake', 'rail-signal', 'powder-shed', 'pharmacy', 'butcher', 'radio-shop', 'office-desk', 'map-crate', 'security-door', 'mother', 'shelter-door', 'church',
+const STAND_SCENES = ['wellhead-valve', 'trailer-door', 'flare-igniter', 'pump-panel', 'jail-cell', 'windpump-brake', 'rail-signal', 'powder-shed', 'pharmacy', 'butcher', 'radio-shop', 'office-desk', 'map-crate', 'security-door', 'mother', 'shelter-door', 'church',
   'fuse-box', 'gas-valve', 'gate', 'chained-gate', 'barricade', 'phone-booth', 'survivor-talk', 'loading-dock',
   'fallen-tree', 'ranger-door', 'ranger-radio', 'logging-truck', 'signal-fire'];
 const FOG = 0x0a0e16; // a dark night blue, not black: the far streets fade into it
@@ -841,6 +841,42 @@ export class GameView {
           for (const o of [-2.5, 0, 2.5]) add(id, burningFlare(), x + o, z + 1.6, 0.3 * o, true, { burning: true });
           itemAt = null;
           break;
+        // ---- the oil field
+        case 'wellhead-valve': { // a wellhead's Christmas tree of valves, gas hissing from it in a pale plume until it is shut
+          b.box(x, gy + 0.5, z, 0.7, 1.0, 0.7, 0x8a2a20).box(x, gy + 1.3, z, 0.4, 0.8, 0.4, 0x8a2a20).box(x, gy + 1.1, z, 1.6, 0.3, 0.3, 0x8a2a20);
+          b.prism(x + 0.6, gy + 1.5, z + 0.3, 0.35, 0.08, 10, 0xc8a020); // the master valve's wheel
+          const plume = new MeshBuilder().cone(0, 0, 0, 0.6, 3.2, 6, 0xb8bcc0, 0xe8ecf0);
+          add(id, new Mesh(plume.build(), new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.35, depthWrite: false })), x, z, 0, false, { scenery: true, y: gy + 1.7 });
+          itemAt = null;
+          break;
+        }
+        case 'rig-floor': // steps up to a rig floor, a driller crouched at the top of them
+          for (let k = 0; k < 5; k++) b.box(x - 1.6, gy + 0.2 + k * 0.4, z - 0.4 - k * 0.45, 1.2, 0.12, 0.5, 0x5a5c60);
+          b.box(x - 1.6, gy + 2.1, z - 3, 3.2, 0.2, 1.8, 0x3a3c40).box(x - 1.0, gy + 2.7, z - 2.2, 0.06, 1.2, 0.06, 0xc8a020);
+          if (t.escort) person(id, t.escort.skin, 'Kneel', { x: x - 0.2, y: z + 0.4 }, 2.6, { leaves: true, scale: t.escort.scale });
+          itemAt = null;
+          break;
+        case 'trailer-door': // a trailer's door up two steps, a lamp over it, the foreman waiting
+          doorway(t, 0xfff0c0, 0x8a8c90, 'humanMaleA', (d) => { d.box(0, 0.15, 0.9, 1.6, 0.3, 0.8, 0x5a5c60).box(0, 3.1, 0.25, 0.3, 0.2, 0.3, 0xfff0c0); });
+          itemAt = null;
+          break;
+        case 'flare-igniter': // the igniter's box on a post by the flare stack's foot, its battery tray open
+          b.box(x, gy + 0.6, z, 0.16, 1.2, 0.16, 0x5a5c60).box(x, gy + 1.3, z, 0.8, 0.6, 0.4, 0x3a5a3a, 0x4a6a4a).box(x + 0.45, gy + 1.15, z + 0.1, 0.05, 0.3, 0.4, 0x3a5a3a);
+          lamps(id, x - 0.25, z + 0.21, gy + 1.45);
+          itemAt = null;
+          break;
+        case 'tank-battery': // a ladder up a tank's side, a valve manifold, a dead pumper slumped by it
+          b.box(x - 1.5, gy + 0.5, z - 1, 2.6, 0.3, 0.3, 0x7a7c80).box(x - 1.5, gy + 0.5, z - 0.4, 2.6, 0.3, 0.3, 0x7a7c80);
+          for (const o of [-2.5, -1.5, -0.5]) b.prism(x + o, gy + 0.9, z - 0.7, 0.2, 0.06, 8, 0xc82020);
+          person(id, 'humanMaleA', 'Death', { x: x + 1.2, y: z + 0.6 }, 0.4, { once: true });
+          itemAt = null;
+          break;
+        case 'pump-panel': // a control panel on a stand, its door torn off, wires hanging out
+          b.box(x, gy + 0.9, z, 1.4, 1.8, 0.5, 0x4a5a6a, 0x5a6a7a).box(x - 0.9, gy + 0.05, z + 0.6, 0.9, 0.05, 1.2, 0x4a5a6a);
+          for (const [k, c] of [[0, 0xe8443a], [1, 0x3f8fe8], [2, 0xf2c230], [3, 0x4cc46a]] as const) b.box(x - 0.36 + k * 0.24, gy + 0.8, z + 0.27, 0.05, 0.6, 0.05, c);
+          lamps(id, x + 0.5, z + 0.27, gy + 1.6);
+          itemAt = null;
+          break;
         default: break; // jerrycans, medkit: just the thing itself
       }
       if (def.item && itemAt) add(id, storyItem(def.item as StoryItem), itemAt.x, itemAt.z, itemAt.yaw ?? 0.4, false, itemAt.y !== undefined ? { y: itemAt.y } : {});
@@ -1590,7 +1626,7 @@ export class GameView {
   /** The ladders: two rails and the rungs between them, up the wall from the street to the roof's edge. */
   /** A walk-in building's walls (a unit tall: scaled to its height, or down to knee height while you are inside) and its roof. */
   private walkInMesh(s: GameState, it: Interior): { it: Interior; walls: Mesh; roof: Mesh; h: number } {
-    const base = s.map.theme === 'dusttown' ? new Color().setHSL(0.07 + it.tone * 0.03, 0.3, 0.24 + it.tone * 0.1) // weathered planks on Main Street
+    const base = s.map.theme === 'dusttown' || s.map.theme === 'wellfield' ? new Color().setHSL(0.07 + it.tone * 0.03, 0.3, 0.24 + it.tone * 0.1) // weathered planks on Main Street
       : new Color().setHSL(0.06 + it.tone * 0.5, 0.06, 0.2 + it.tone * 0.12);
     const side = base.getHex(), top = base.clone().offsetHSL(0, 0, 0.08).getHex();
     const wb = new MeshBuilder();

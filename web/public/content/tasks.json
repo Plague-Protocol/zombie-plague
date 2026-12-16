@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 8,
   "story": {
     "tier": [
       [],
@@ -135,6 +135,16 @@
         ],
         "done": [
           "Sam|The county map. The way out is marked: {way}. Let's go."
+        ]
+      },
+      "wellfield": {
+        "objective": "Find the lease map in the foreman's pickup",
+        "short": "the lease map",
+        "brief": [
+          "Emergency Radio|The foreman's pickup near here has a lease map of the field. It shows the hatch into the pipeline. Find it."
+        ],
+        "done": [
+          "Sam|The lease map. The way out is marked: {way}. Let's go."
         ]
       }
     }
@@ -1068,6 +1078,138 @@
           "Sam|They're burning. The driver will see them. So will everything else."
         ]
       }
+    ],
+    [
+      {
+        "id": "blowout",
+        "kind": "hold",
+        "verb": "SHUT IT",
+        "seconds": 5,
+        "scene": "wellhead-valve",
+        "themes": [
+          "wellfield"
+        ],
+        "objective": "Shut in the well that is blowing gas",
+        "short": "the leaking well",
+        "brief": [
+          "Emergency Radio|A well on the field is blowing gas. One spark and the whole field goes up, the pipeline with it. Close the master valve on the wellhead."
+        ],
+        "done": [
+          "Sam|It's shut. That hiss was getting into my head."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "driller",
+        "kind": "hold",
+        "verb": "TALK",
+        "effect": "escort-start",
+        "scene": "rig-floor",
+        "themes": [
+          "wellfield"
+        ],
+        "escort": {
+          "name": "Okafor",
+          "skin": "humanMaleA",
+          "behind": "Sam|Okafor, stay behind me. Keep up."
+        },
+        "objective": "Get the driller down off the rig",
+        "short": "the drilling rig",
+        "brief": [
+          "Emergency Radio|A driller called us from the floor of a drilling rig. His name is Okafor. He's been up there two days. Get him down."
+        ],
+        "done": [
+          "Okafor|I watched my whole crew turn from up there.",
+          "Sam|There are people holding out in the crew camp. Come on."
+        ]
+      },
+      {
+        "id": "crew-trailer",
+        "kind": "hold",
+        "verb": "BRING IN",
+        "effect": "escort-end",
+        "needsEscort": true,
+        "scene": "trailer-door",
+        "door": true,
+        "objective": "Take Okafor to the crew camp (he follows you)",
+        "short": "the crew camp",
+        "brief": [
+          "Sam|The crew camp. Keep Okafor close."
+        ],
+        "done": [
+          "Foreman Diaz|Okafor! Get in. Here, take this ammo. We were saving it for the walk out.",
+          "Sam|Lock the door."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "flare-stack",
+        "kind": "collect",
+        "verb": "LIGHT IT",
+        "scene": "flare-igniter",
+        "effect": "lure",
+        "themes": [
+          "wellfield"
+        ],
+        "parts": {
+          "count": 3,
+          "item": "battery",
+          "name": "batteries",
+          "objective": "Find batteries for the igniter ({got}/{of})",
+          "fit": "Relight the flare stack",
+          "ready": "Sam|Three batteries. Now the igniter at the gas plant."
+        },
+        "objective": "Relight the gas plant's flare stack before the gas builds up",
+        "short": "the flare stack",
+        "brief": [
+          "Emergency Radio|The flare stack at the gas plant has gone out. The gas has nowhere to go, and the plant could blow. Its igniter needs batteries: find three."
+        ],
+        "done": [
+          "Sam|It caught. Look at that flame. Every one of them for a mile is looking at it too."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "tank-battery",
+        "kind": "clear",
+        "clear": 5,
+        "verb": "FIGHT",
+        "scene": "tank-battery",
+        "themes": [
+          "wellfield"
+        ],
+        "objective": "Kill the infected at the tank battery",
+        "short": "the tank battery",
+        "brief": [
+          "Emergency Radio|The road to the pump station goes past the tank battery, and the infected are all over it. Clear it. And don't shoot the tanks."
+        ],
+        "done": [
+          "Sam|That's the last of them. Nobody shot a tank. Good."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "pump-panel",
+        "kind": "puzzle",
+        "puzzle": "wires",
+        "verb": "REWIRE",
+        "scene": "pump-panel",
+        "themes": [
+          "wellfield"
+        ],
+        "objective": "Rewire the pump station's control panel",
+        "short": "the pump station",
+        "brief": [
+          "Emergency Radio|The pipeline's hatch at the pump station only opens with the pumps running. Their control panel has been torn apart. Join the wires of the same colour."
+        ],
+        "done": [
+          "Sam|The pumps are running. Loud. But the hatch will open."
+        ]
+      }
     ]
   ],
   "optional": [
@@ -1091,6 +1233,9 @@
         },
         "dusttown": {
           "objective": "Extra: get fuel from the pickups (costs time)"
+        },
+        "wellfield": {
+          "objective": "Extra: get fuel from the crew trucks (costs time)"
         }
       }
     },
@@ -1128,6 +1273,9 @@
         },
         "dusttown": {
           "objective": "Extra: help the survivor in the motel (costs time)"
+        },
+        "wellfield": {
+          "objective": "Extra: help the survivor in the trailer (costs time)"
         }
       }
     }
@@ -1425,7 +1573,7 @@
         {
           "card": "CHAPTER TWO",
           "sub": "The oil field. Find the way into the pipeline.",
-          "theme": "oilfield",
+          "theme": "wellfield",
           "exit": "manhole",
           "way": "the open hatch into the pipeline",
           "steps": 2,
