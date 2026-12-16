@@ -359,6 +359,8 @@ export const MERCY_HEALTH = 0.35; // below this share of your health
 export const MERCY_DAMAGE = 0.6; // bites do this share (and cost the clock that much less)
 export const MERCY_INVULN = 1.6; // the moment after a bite lasts this much longer
 export const MERCY_SPEED = 0.9; // and they come on a touch slower
+/** In the woods the trees hide you: they see you from this share of the distance they would in the streets. */
+export const WOODS_SIGHT = 0.72;
 export const TURNED_HEALTH = 100;
 export const TURNED_SIGHT = 30; // a turned player sees the living this far
 export const DOWN_SECONDS = 3; // out of health: lying still this long before turning

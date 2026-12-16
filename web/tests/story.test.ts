@@ -14,6 +14,8 @@ describe('story', () => {
       for (let c = 0; c < CHAPTERS; c++) {
         for (const t of createGame(chapterSeed(night, c), undefined, { night, chapter: c }).tasks) seen.set(t.id, t);
       }
+      // the woods deal their own jobs (Redwater's first chapter)
+      for (const t of createGame(chapterSeed(night, 0), undefined, { night, chapter: 0, city: 'redwater' }).tasks) seen.set(t.id, t);
     }
     expect([...seen.keys()].sort()).toEqual([...all].sort());
     for (const t of seen.values()) {

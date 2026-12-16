@@ -15,7 +15,7 @@ const SOLID_COLORS: Record<string, string> = {
   tower: '#15161a', building: '#15161a', shop: '#2a2622', house: '#4a3a30', warehouse: '#24272c', container: '#5a3a2a',
   store: '#8c2422', hospital: '#c8c8c0', bus: '#6a6a60', truck: '#3f4628', sandbag: '#7a6a4a', ambulance: '#d8d8d2', tree: '#2e5a33', deadtree: '#4a4136', water: '#0f2a3d',
   wall: '#6a6258', counter: '#4a3e32',
-  ruin: '#1d1b19', tank: '#9a968c', jack: '#c8a020', cactus: '#4a6a34', rock: '#5a4e40',
+  ruin: '#1d1b19', trunk: '#4a3a28', lookout: '#6a5038', tank: '#9a968c', jack: '#c8a020', cactus: '#4a6a34', rock: '#5a4e40',
 };
 /** Districts in the desert and in the burnt cities: sand, salt and ash instead of grass. */
 const THEME_DISTRICTS: Record<string, Record<string, string>> = {
@@ -38,18 +38,33 @@ export function drawBase(map: MapData, fallen: number[] = []): HTMLCanvasElement
   c.width = c.height = Math.ceil(map.size * PX);
   const g = c.getContext('2d')!;
   g.scale(PX, PX);
-  g.fillStyle = '#5a5d63'; // roads
+  const woods = map.theme === 'woods'; // the forest floor everywhere, trails drawn on it
+  g.fillStyle = woods ? '#1d2a1a' : '#5a5d63'; // roads
   g.fillRect(0, 0, map.size, map.size);
-  for (const b of map.blocks) {
+  for (const b of woods ? [] : map.blocks) {
     g.fillStyle = (map.theme && THEME_DISTRICTS[map.theme]?.[b.district]) ?? DISTRICT_COLORS[b.district] ?? '#333';
     g.fillRect(b.x, b.y, b.size, b.size);
   }
-  for (const i of fallen) {
+  for (const i of woods ? [] : fallen) {
     const b = map.blocks[i]!;
     g.fillStyle = 'rgba(150,24,16,.28)';
     g.fillRect(b.x - 4.5, b.y - 4.5, b.size + 9, b.size + 9);
     g.fillStyle = 'rgba(170,28,18,.5)';
     g.fillRect(b.x, b.y, b.size, b.size);
+  }
+  for (const d of map.decor) if (d.kind === 'clearing') { g.fillStyle = '#2c3a24'; g.beginPath(); g.arc(d.x + d.w / 2, d.y + d.h / 2, d.w / 2, 0, Math.PI * 2); g.fill(); }
+  g.lineCap = g.lineJoin = 'round';
+  for (const p of map.paths ?? []) {
+    g.strokeStyle = p.track ? '#7a6648' : '#5e5038';
+    g.lineWidth = p.w;
+    g.beginPath();
+    p.pts.forEach((q, k) => (k ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)));
+    g.stroke();
+  }
+  for (const i of woods ? fallen : []) { // a fallen part of the woods: its square of the old grid, washed red
+    const b = map.blocks[i]!;
+    g.fillStyle = 'rgba(170,28,18,.35)';
+    g.fillRect(b.x - 4.5, b.y - 4.5, b.size + 9, b.size + 9);
   }
   for (const d of map.decor) {
     if (d.kind === 'pier') { g.fillStyle = '#5a4a35'; g.fillRect(d.x, d.y, d.w, d.h); }

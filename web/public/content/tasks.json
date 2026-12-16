@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "story": {
     "tier": [
       [],
@@ -115,6 +115,18 @@
       "done": [
         "Sam|Got it. The landing spot is marked. Let's go."
       ]
+    },
+    "themed": {
+      "woods": {
+        "objective": "Find the trail map in the ranger's truck",
+        "short": "the trail map",
+        "brief": [
+          "Emergency Radio|A ranger's truck near here has a trail map. It shows the way out of the woods. Find it."
+        ],
+        "done": [
+          "Sam|The trail map. The way out is marked: {way}. Let's go."
+        ]
+      }
     }
   },
   "groups": [
@@ -701,6 +713,186 @@
         ],
         "door": true
       }
+    ],
+    [
+      {
+        "id": "axe",
+        "kind": "hold",
+        "verb": "TAKE AXE",
+        "scene": "woodpile",
+        "item": "axe",
+        "themes": [
+          "woods"
+        ],
+        "objective": "Take the axe from the woodpile",
+        "short": "the axe",
+        "brief": [
+          "Emergency Radio|A tree has come down across the trail to the gate. There's an axe in a chopping block at a woodpile near here. Get it."
+        ],
+        "done": [
+          "Sam|Got the axe. Heavy. Good."
+        ]
+      },
+      {
+        "id": "chop",
+        "kind": "hold",
+        "verb": "CHOP",
+        "seconds": 4,
+        "scene": "fallen-tree",
+        "objective": "Chop through the tree across the trail",
+        "short": "the fallen tree",
+        "brief": [
+          "Sam|Now the tree. This is going to be loud."
+        ],
+        "done": [
+          "Sam|I'm through. That was loud. Keep moving."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "signal",
+        "kind": "collect",
+        "verb": "LIGHT IT",
+        "scene": "signal-fire",
+        "themes": [
+          "woods"
+        ],
+        "parts": {
+          "count": 3,
+          "item": "kindling",
+          "name": "dry wood",
+          "objective": "Find dry wood ({got}/{of})",
+          "fit": "Light the signal fire",
+          "ready": "Sam|That's enough dry wood. Now the fire pit."
+        },
+        "objective": "Build a signal fire for the search plane",
+        "short": "the signal fire",
+        "brief": [
+          "Emergency Radio|A search plane is flying over the woods tonight. Build a fire in the old fire pit so it can see you. You need dry wood: three bundles from the camps."
+        ],
+        "done": [
+          "Sam|It's burning. The plane will see that. So will everything down here."
+        ],
+        "effect": "lure"
+      }
+    ],
+    [
+      {
+        "id": "hiker",
+        "kind": "hold",
+        "verb": "TALK",
+        "effect": "escort-start",
+        "scene": "hunting-blind",
+        "themes": [
+          "woods"
+        ],
+        "escort": {
+          "name": "Mara",
+          "skin": "humanFemaleA",
+          "behind": "Sam|Mara! Stay behind me. Keep up."
+        },
+        "objective": "Find Mara, the hiker hiding in the hunting blind",
+        "short": "the hiker",
+        "brief": [
+          "Emergency Radio|A hiker called us from a hunting blind in the woods. Her name is Mara. She has hurt her ankle. Find her."
+        ],
+        "done": [
+          "Mara|You're real. I thought I was the last one out here.",
+          "Sam|You're not. There's a ranger's cabin close by. Come on."
+        ]
+      },
+      {
+        "id": "ranger",
+        "kind": "hold",
+        "verb": "BRING IN",
+        "effect": "escort-end",
+        "needsEscort": true,
+        "scene": "ranger-door",
+        "door": true,
+        "objective": "Take Mara to the ranger's cabin (she follows you)",
+        "short": "the ranger's cabin",
+        "brief": [
+          "Sam|The ranger's cabin. Keep Mara close."
+        ],
+        "done": [
+          "Ranger Hale|Get her inside. Take these shells, it's all I can spare.",
+          "Sam|Bar the door behind us."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "ranger-radio",
+        "kind": "hold",
+        "verb": "RADIO",
+        "scene": "ranger-radio",
+        "themes": [
+          "woods"
+        ],
+        "objective": "Use the ranger's radio to call the gate crew",
+        "short": "the ranger's radio",
+        "brief": [
+          "Emergency Radio|The logging gate is locked from the far side. A crew is still there. There's a ranger's radio on the trail: call them."
+        ],
+        "done": [
+          "Gate Crew|We hear you. We'll open the gate when you get here, but only for a few seconds."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "hunters",
+        "kind": "clear",
+        "clear": 5,
+        "verb": "FIGHT",
+        "scene": "hunters-camp",
+        "themes": [
+          "woods"
+        ],
+        "objective": "Kill the infected in the hunters' camp",
+        "short": "the hunters' camp",
+        "brief": [
+          "Emergency Radio|The trail to the gate goes through the hunters' camp, and the camp is overrun. Clear it."
+        ],
+        "done": [
+          "Sam|That's the last one. They were hunters. They had guns, and it didn't save them."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "logging-fuel",
+        "kind": "hold",
+        "verb": "TAKE",
+        "scene": "logging-truck",
+        "item": "fuel",
+        "themes": [
+          "woods"
+        ],
+        "objective": "Take the fuel can from the logging truck",
+        "short": "the fuel can",
+        "brief": [
+          "Emergency Radio|The logging gate runs on a generator, and it's dry. A logging truck near here carries fuel. Get some."
+        ],
+        "done": [
+          "Sam|A full can. Now the generator."
+        ]
+      },
+      {
+        "id": "gate-generator",
+        "kind": "hold",
+        "verb": "FILL",
+        "scene": "generator",
+        "objective": "Fuel the generator and start it",
+        "short": "the generator",
+        "brief": [
+          "Sam|Fill it, start it, and the gate has power."
+        ],
+        "done": [
+          "Sam|It's running. And it's loud. They'll be coming."
+        ]
+      }
     ]
   ],
   "optional": [
@@ -717,7 +909,12 @@
       "brief": [],
       "done": [
         "Sam|Fuel, and a snack from the glovebox. I can run faster now."
-      ]
+      ],
+      "themed": {
+        "woods": {
+          "objective": "Extra: get fuel from the trucks (costs time)"
+        }
+      }
     },
     {
       "id": "medkit",
@@ -746,7 +943,12 @@
       "brief": [],
       "done": [
         "Ana|Thank you for coming back for me. Take my money. Buy something that shoots."
-      ]
+      ],
+      "themed": {
+        "woods": {
+          "objective": "Extra: help the survivor at the campsite (costs time)"
+        }
+      }
     }
   ],
   "cities": [
@@ -847,7 +1049,7 @@
         {
           "card": "CHAPTER ONE",
           "sub": "The woods. Find the way to the logging gate.",
-          "theme": "forest",
+          "theme": "woods",
           "exit": "gate",
           "way": "the logging gate",
           "steps": 1,

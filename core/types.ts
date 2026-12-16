@@ -12,6 +12,8 @@ export type ObstacleKind =
   | 'cactus' | 'rock' | 'jack' | 'tank' | 'ruin'
   /** The newer cities: a stack of felled logs, an army or camping tent, a research lab building. */
   | 'logs' | 'tent' | 'lab'
+  /** The woods: a fallen trunk lying across the forest floor, a fire lookout tower on its four legs. */
+  | 'trunk' | 'lookout'
   /** A walk-in building's walls, and the counters and shelving inside it. */
   | 'wall' | 'counter';
 
@@ -26,7 +28,7 @@ export type District = 'downtown' | 'residential' | 'park' | 'industrial' | 'out
  * woods and a logging yard, a lakeside, a gated estate, a research campus (Redwater); an army-held city, freight
  * yards (Kessington); a desert town, an oil field, the salt flats (Dustwater); a flooded quarter, burnt wasteland,
  * the ruins at ground zero (Ashmoor). */
-export type Theme = 'downtown' | 'docks' | 'edge' | 'forest' | 'lake' | 'estate' | 'lab' | 'blockade' | 'rail'
+export type Theme = 'downtown' | 'docks' | 'edge' | 'forest' | 'woods' | 'lake' | 'estate' | 'lab' | 'blockade' | 'rail'
   | 'desert' | 'oilfield' | 'saltflat' | 'marsh' | 'wasteland' | 'ruins';
 
 export interface Block {
@@ -47,7 +49,9 @@ export interface Decor {
     /** A swimming pool (the estate), a hazard stripe painted round a lab's yard. */
     | 'pool' | 'hazard'
     /** Drifted sand, salt crust, ash, standing floodwater (you wade through it), a blast crater. */
-    | 'sand' | 'salt' | 'ash' | 'flood' | 'crater';
+    | 'sand' | 'salt' | 'ash' | 'flood' | 'crater'
+    /** The woods: a clearing's grass, ferns and brush under the trees, a stump, a ring of stones round a fire, a river's bank. */
+    | 'clearing' | 'brush' | 'stump' | 'campfire' | 'bank';
   x: number;
   y: number;
   w: number;
@@ -127,6 +131,8 @@ export interface MapData {
   grid: number[][];
   gridCell: number;
   gridN: number;
+  /** The woods: trails instead of streets, each a line of points (`w` wide; a logging track is wider, for trucks). */
+  paths?: Array<{ pts: Vec2[]; w: number; track: boolean }>;
 }
 
 import type { Archetype, Effect, PuzzleKind, Skin } from './content';

@@ -1,6 +1,6 @@
 import { fork, int, shuffle, type Rng } from './rng';
 import { cellOf, distanceField, UNREACHABLE } from './map';
-import { chapterSteps, content, type StepDef } from './content';
+import { chapterSteps, cityDef, content, type StepDef } from './content';
 import type { MapData, Task, Vec2 } from './types';
 import { dhypot } from './dmath';
 
@@ -12,7 +12,10 @@ export const GROUPS_PER_CHAPTER = 2;
 export function chapterGroups(night: number, chapter: number, room = false, city?: string): StepDef[][] {
   // a room has no one to escort: groups that hand you someone are left out of its pool
   const all = room ? content().groups.filter((g) => !g.some((d) => d.effect === 'escort-start' || d.needsEscort)) : content().groups;
-  const pool = shuffle(fork(night, 'groups'), all);
+  // a district with its own jobs deals only those; the rest deal the town's (content before v6 has no such groups)
+  const theme = room ? undefined : cityDef(city).chapters[chapter]?.theme;
+  const own = theme ? all.filter((g) => g[0]!.themes?.includes(theme)) : [];
+  const pool = shuffle(fork(night, 'groups'), own.length ? own : all.filter((g) => !g[0]!.themes));
   const { count, before } = room ? { count: GROUPS_PER_CHAPTER, before: chapter * GROUPS_PER_CHAPTER } : chapterSteps(chapter, city);
   const out: StepDef[][] = [];
   for (let k = 0; k < count; k++) out.push(pool[(before + k) % pool.length]!);
@@ -127,7 +130,7 @@ export function generateChain(rng: Rng, map: MapData, spawn: Vec2, safehouse: Ve
 /** The groups a room can deal from: single steps and pairs, never one you collect in pieces, anyone to escort, or a
  * clear (a fight at a spot is nobody's in particular when several players are in it). */
 export function roomGroups(): StepDef[][] {
-  return content().groups.filter((g) => !g.some((d) => d.parts || d.kind === 'clear' || d.effect === 'escort-start' || d.effect === 'escort-end' || d.needsEscort));
+  return content().groups.filter((g) => !g[0]!.themes && !g.some((d) => d.parts || d.kind === 'clear' || d.effect === 'escort-start' || d.effect === 'escort-end' || d.needsEscort));
 }
 
 /** A room step's id: the step's own, and which copy of it (`radio@2`). The content knows it by the part before the @. */

@@ -27,7 +27,8 @@ const YAW = Math.PI / 4; // fixed yaw (matches the control mapping)
 const POOL_LIGHTS = Math.max(0, Math.min(6, Number(params.get('lights') ?? 3))); // real lights at nearby lamps/fires
 /** Steps you stand up to work, the thing at chest height: a counter, a desk, a door, a panel, a wheel, a gate, a phone, a talk. The rest is low down, and you kneel to it. */
 const STAND_SCENES = ['pharmacy', 'butcher', 'radio-shop', 'office-desk', 'map-crate', 'security-door', 'mother', 'shelter-door', 'church',
-  'fuse-box', 'gas-valve', 'gate', 'chained-gate', 'barricade', 'phone-booth', 'survivor-talk', 'loading-dock'];
+  'fuse-box', 'gas-valve', 'gate', 'chained-gate', 'barricade', 'phone-booth', 'survivor-talk', 'loading-dock',
+  'fallen-tree', 'ranger-door', 'ranger-radio', 'logging-truck', 'signal-fire'];
 const FOG = 0x0a0e16; // a dark night blue, not black: the far streets fade into it
 // Real darkness: the sky and the moon give you shapes, not detail. What you see clearly is what your light touches.
 const SKY = 2.1, MOON = 1.25;
@@ -699,6 +700,66 @@ export class GameView {
           itemAt = null;
           break;
         case 'survivor-talk': person(id, 'humanFemaleA', 'Talk', { x, y: z }, -2.2, { leaves: true }); itemAt = null; break;
+        // ---- the woods
+        case 'woodpile': // split logs stacked against two posts, a chopping block; the axe lies by it until taken
+          for (let k = 0; k < 4; k++) b.box(x - 1.2, gy + 0.22 + k * 0.42, z - 0.9, 2.2, 0.4, 0.55, k % 2 ? 0x5a4230 : 0x4a3524, 0xa08060);
+          for (const o of [-2.4, 0]) b.box(x + o, gy + 0.9, z - 0.9, 0.16, 1.8, 0.16, 0x3a2a1c);
+          b.prism(x + 0.8, gy + 0.3, z + 0.2, 0.42, 0.6, 8, 0x4a3524, 0x9a7a52);
+          itemAt = { x: x + 0.9, z: z + 0.9, yaw: 0.6 };
+          break;
+        case 'fallen-tree': { // a pine come down across the trail; once you are through, the cut length lies rolled aside
+          const trunk = (len: number) => new Mesh(new MeshBuilder().box(0, 0.5, 0, len, 0.9, 0.9, 0x3a2c1e, 0x46362a).box(len / 2, 0.5, 0, 0.04, 0.82, 0.82, 0xb89a6a).build(), new MeshLambertMaterial({ vertexColors: true }));
+          const crown = new MeshBuilder();
+          for (let k = 0; k < 3; k++) crown.cone(-6.5 - k * 0.6, 0.2, (k - 1) * 0.9, 1.6 - k * 0.3, 1.4, 6, 0x1a301e, 0x203a24);
+          crown.box(-7.5, 1.2, 0, 1.4, 2.4, 0.4, 0x2a2016, 0x3a3020); // its root plate
+          add(id, new Mesh(crown.build(), new MeshLambertMaterial({ vertexColors: true })), x + 1, z, 0.5, false, { scenery: true, always: true });
+          add(id, trunk(8), x - 2, z - 1.1, 0.5, false, { scenery: true });
+          add(id, trunk(3.5), x - 1, z + 1.6, 1.2, true, { scenery: true });
+          b.box(x + 0.4, gy + 0.06, z + 0.5, 0.8, 0.1, 0.6, 0xc8a878); // chips of fresh wood
+          itemAt = null;
+          break;
+        }
+        case 'signal-fire': { // a ring of big stones round a pit, wood stacked for a beacon; lit when it is done
+          for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2; b.box(x + Math.cos(a) * 1.4, gy + 0.2, z + Math.sin(a) * 1.4, 0.55, 0.4, 0.5, 0x4a4844, 0x5a5854); }
+          const stack = new MeshBuilder();
+          for (let k = 0; k < 6; k++) { const m = stack.mark(); stack.box(0.6, 0.6, 0, 1.4, 0.14, 0.14, 0x5a4230); stack.tiltZ(m, 1.0, 0, 0.1); for (let q = 0; q < k % 4; q++) stack.turnY(m, 0, 0); }
+          add(id, new Mesh(stack.build(), new MeshLambertMaterial({ vertexColors: true })), x, z, 0.3, false, { scenery: true, always: true });
+          add(id, burningFlare(), x, z, 0.4, true, { burning: true });
+          const flames = new MeshBuilder().cone(0, 0.3, 0, 0.9, 2.2, 6, 0xff6a1a, 0xffb347).cone(0.2, 0.4, -0.1, 0.5, 2.8, 5, 0xffc04d, 0xffe08a);
+          add(id, basic(flames), x, z, 0, true, { scenery: true });
+          itemAt = null;
+          break;
+        }
+        case 'hunting-blind': // a camouflaged hide on stilts' worth of poles, netting over it; the hiker crouched inside
+          for (const [ox, oz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) b.box(x + ox, gy + 0.9, z + oz, 0.12, 1.8, 0.12, 0x3a2a1c);
+          b.box(x, gy + 1.85, z, 2.4, 0.1, 2.4, 0x3a4a2a, 0x46562e).box(x, gy + 0.9, z - 1.05, 2.2, 1.5, 0.06, 0x4a5a32);
+          b.box(x - 1.05, gy + 0.9, z, 0.06, 1.5, 2.2, 0x3e4e2c).box(x + 1.05, gy + 0.9, z, 0.06, 1.5, 2.2, 0x46562e);
+          if (t.escort) person(id, t.escort.skin, 'Kneel', { x, y: z }, 2.5, { leaves: true, scale: t.escort.scale });
+          itemAt = null;
+          break;
+        case 'ranger-door': // the ranger's cabin door, a lantern lit beside it, the ranger waiting with his rifle
+          doorway(t, 0xffc070, 0x5a4632, 'humanMaleA', (d) => { d.box(1.5, 1.9, 0.3, 0.25, 0.35, 0.25, 0xffc070); d.box(0, 3.2, 0.45, 3.0, 0.12, 1.0, 0x3a2a1c); });
+          itemAt = null;
+          break;
+        case 'ranger-radio': // a radio set on a trestle table, its whip aerial up, a lamp on it
+          b.box(x, gy + 0.75, z, 1.6, 0.08, 0.8, 0x6a4e32).box(x - 0.7, gy + 0.37, z, 0.08, 0.74, 0.7, 0x5a4028).box(x + 0.7, gy + 0.37, z, 0.08, 0.74, 0.7, 0x5a4028);
+          b.box(x - 0.2, gy + 0.95, z, 0.7, 0.32, 0.4, 0x3a4030, 0x444a38).box(x - 0.45, gy + 1.7, z - 0.1, 0.03, 1.5, 0.03, 0x9a9da3);
+          lamps(id, x + 0.1, z + 0.21, gy + 1.0);
+          itemAt = null;
+          break;
+        case 'hunters-camp': // a rack with a deer hung on it, tents slashed open, a cold fire
+          for (const o of [-1.2, 1.2]) b.box(x + o, gy + 1.2, z - 1.5, 0.14, 2.4, 0.14, 0x3a2a1c);
+          b.box(x, gy + 2.35, z - 1.5, 2.6, 0.14, 0.14, 0x3a2a1c).box(x, gy + 1.5, z - 1.5, 0.5, 1.4, 0.5, 0x5a3a2a, 0x6a4a34);
+          b.gable(x + 2.6, z + 1.2, 2.6, 2.2, gy, 1.6, true, 0x4a5a3a, 0x3a4a2e);
+          b.disc(x - 1.5, z + 1.4, 0.8, gy + 0.03, 0x0d0a08, 8, 0.3, 7);
+          itemAt = null;
+          break;
+        case 'logging-truck': // a log truck, its load chained down; the fuel cans by the step of the cab
+          b.box(x, gy + 1.4, z, 2.6, 2.2, 2.6, 0x8a2a1e, 0x9a3428).box(x, gy + 0.7, z - 4.2, 2.6, 0.5, 6.0, 0x2a2b2e);
+          for (let k = 0; k < 5; k++) b.box(x - 0.9 + (k % 3) * 0.9, gy + 1.3 + Math.floor(k / 3) * 0.8, z - 4.2, 0.8, 0.8, 6.4, 0x4a3524, 0x5a4230);
+          for (const sx of [-1.3, 1.3]) for (const sz of [0, -3, -6]) b.box(x + sx, gy + 0.45, z + sz, 0.4, 0.9, 0.9, 0x0b0b0c);
+          itemAt = { x: x + 1.9, z: z + 0.6, yaw: 0.2 };
+          break;
         default: break; // jerrycans, medkit: just the thing itself
       }
       if (def.item && itemAt) add(id, storyItem(def.item as StoryItem), itemAt.x, itemAt.z, itemAt.yaw ?? 0.4, false, itemAt.y !== undefined ? { y: itemAt.y } : {});
@@ -939,6 +1000,7 @@ export class GameView {
       this.shakeAmt *= Math.exp(-6 * dt);
     }
     this.camera.lookAt(this.focus.x, 1 + this.lift, this.focus.z);
+    if (this.city?.canopy) { this.city.canopy.player.set(s.player.pos.x, 1.2 + this.lift, s.player.pos.y); this.city.canopy.camera.copy(this.camera.position); }
 
     // --- player (hidden inside a car; astride a bike)
     // rooms: down, and then up as one of them, in their skin, on their legs

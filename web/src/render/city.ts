@@ -20,6 +20,8 @@ export interface CityMeshes {
   pools: InstancedMesh; // additive light pools on the ground
   lights: LightSource[];
   triangles: number;
+  /** The woods: where the player and the camera are, for the treetops to open between them (set every frame). */
+  canopy?: { player: Vector3; camera: Vector3 };
 }
 
 const BLOCK = PITCH - STREET;
@@ -52,11 +54,14 @@ const PALETTE: Partial<Record<Theme, Palette>> = {
   saltflat: { ...DUST, asphalt: 0x3e3b36, beyond: 0x8a8578, top: { ...DUST.top, outskirts: 0x9a958a, industrial: 0x8a8578 } },
   marsh: { asphalt: 0x1a1f1c, beyond: 0x111712, top: { park: 0x18221a, outskirts: 0x252219, residential: 0x1e271c, industrial: 0x262826, downtown: 0x2a2d2b }, wall: (t) => new Color().setHSL(0.2 + t * 0.1, 0.1, 0.26 + t * 0.08) },
   wasteland: { asphalt: 0x1d1c1b, beyond: 0x141312, top: { park: 0x262422, outskirts: 0x2a2725, residential: 0x2a2826, industrial: 0x2a2a2a, downtown: 0x2e2c2a }, burnt: 0.55 },
+  // the woods: no tarmac anywhere, the forest floor (needles and dead leaves) under everything, the trails on it
+  woods: { asphalt: 0x1a1d13, beyond: 0x0f120c, top: {} },
   ruins: { asphalt: 0x222222, beyond: 0x151413, top: { park: 0x2a2826, outskirts: 0x2a2725, residential: 0x2c2a28, industrial: 0x2a2a2a, downtown: 0x34332f }, burnt: 0.6 },
 };
 
 export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): CityMeshes {
   const pal = map.theme ? PALETTE[map.theme] : undefined;
+  const woods = map.theme === 'woods'; // trails and trees, not streets and blocks
   const rng = createRng(seed ^ 0x51ed);
   const n = Math.ceil(map.size / CHUNK);
   const solids = Array.from({ length: n * n }, () => new MeshBuilder());
@@ -68,7 +73,9 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
     const i = Math.max(0, Math.min(n - 1, Math.floor(x / CHUNK))), j = Math.max(0, Math.min(n - 1, Math.floor(z / CHUNK)));
     return j * n + i;
   };
+  const crowns = Array.from({ length: n * n }, () => new MeshBuilder()); // the woods' leaves, drawn apart so they can open over you
   const S = (x: number, z: number) => solids[chunkOf(x, z)]!;
+  const C = (x: number, z: number) => crowns[chunkOf(x, z)]!;
   const G = (x: number, z: number) => glows[chunkOf(x, z)]!;
   const F = (x: number, z: number) => grounds[chunkOf(x, z)]!;
   const lights: LightSource[] = [];
@@ -80,7 +87,7 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
     F(x0 + 1, z0 + 1).floor(x0, z0, Math.min(map.size, x0 + CHUNK), Math.min(map.size, z0 + CHUNK), 0, pal?.asphalt ?? 0x1b1e23);
   }
   for (const b of map.blocks) {
-    if (b.district === 'water') continue;
+    if (b.district === 'water' || woods) continue;
     const top = pal?.top[b.district] ?? (b.district === 'park' ? 0x1d2a1b : b.district === 'outskirts' ? 0x2b2620 : b.district === 'industrial' ? 0x2a2b2d : 0x34363b);
     F(b.x + 1, b.y + 1).box(b.x + BLOCK / 2, 0.075, b.y + BLOCK / 2, BLOCK, 0.15, BLOCK, 0x2b2d31, top);
   }
@@ -188,6 +195,38 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         for (const y of [d.y + 0.55, d.y + d.h - 0.65]) sb.box(d.x + d.w / 2, 0.22, y, d.w, 0.1, 0.1, 0x6a6c70, 0x8a8c90);
         break;
       }
+      case 'clearing': fb.disc(d.x + d.w / 2, d.y + d.h / 2, d.w / 2, 0.012, 0x1f2a17, 16, 0.25, int(rng, 1, 1e6)); break; // grass, where the trees stop
+      case 'brush': { // ferns and brush under the trees, a darker patch of leaf litter beneath
+        const cx = d.x + d.w / 2, cz = d.y + d.h / 2;
+        fb.disc(cx, cz, d.w * 0.6, 0.01, 0x14170f, 7, 0.4, int(rng, 1, 1e6));
+        for (let k = int(rng, 2, 4); k > 0; k--) {
+          const r = range(rng, 0.35, 0.8);
+          sb.cone(cx + range(rng, -d.w / 2, d.w / 2), 0, cz + range(rng, -d.h / 2, d.h / 2), r, range(rng, 0.5, 1.2), 5, pick(rng, [0x1f3a1c, 0x264422, 0x2e4c26, 0x3e3a22]), 0x18301a);
+        }
+        break;
+      }
+      case 'stump': { // a sawn stump, pale on top
+        const cx = d.x + d.w / 2, cz = d.y + d.h / 2;
+        sb.prism(cx, 0.3, cz, 0.45, 0.6, 7, 0x3a2a1c, 0x9a7a52);
+        break;
+      }
+      case 'campfire': { // stones round the embers, still glowing
+        const cx = d.x + d.w / 2, cz = d.y + d.h / 2;
+        for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; sb.box(cx + Math.cos(a) * 0.75, 0.12, cz + Math.sin(a) * 0.75, 0.35, 0.24, 0.3, 0x4a4844, 0x5a5854); }
+        fb.disc(cx, cz, 0.6, 0.03, 0x0d0a08, 8, 0.2, int(rng, 1, 1e6));
+        G(cx, cz).cone(cx, 0.05, cz, 0.35, 0.6, 5, 0xff6a1a, 0xffb347);
+        lights.push({ pos: new Vector3(cx, 1.4, cz), color: 0xff8a3a, kind: 'fire', broken: true });
+        break;
+      }
+      case 'bank': { // the river's bank: mud, stones, reeds at the water's edge
+        fb.floor(d.x, d.y, d.x + d.w, d.y + d.h + 0.6, 0.015, 0x231e16);
+        for (let x = d.x + 0.5; x < d.x + d.w; x += range(rng, 1.2, 2.6)) {
+          const z = d.y + d.h - range(rng, 0, 1.2);
+          if (chance(rng, 0.2)) sb.box(x, 0.15, z, range(rng, 0.4, 0.9), 0.3, range(rng, 0.4, 0.8), 0x4a4640, 0x5a5650);
+          else for (let k = int(rng, 2, 5); k > 0; k--) sb.box(x + range(rng, -0.4, 0.4), 0.5, z + range(rng, -0.3, 0.3), 0.06, range(rng, 0.7, 1.5), 0.06, pick(rng, [0x3a4a24, 0x4a5228, 0x5a5a30]));
+        }
+        break;
+      }
       case 'checkpoint': { // a floodlight mast, half the lamps dead
         const x = d.x, z = d.y;
         sb.box(x, 3.2, z, 0.2, 6.4, 0.2, 0x2a2b2e);
@@ -199,7 +238,7 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
       }
     }
   }
-  for (let k = 0; k <= BLOCKS; k++) {
+  for (let k = 0; k <= BLOCKS && !woods; k++) {
     const c = STREET / 2 + k * PITCH;
     for (let i = 0; i < BLOCKS; i++) {
       const a0 = STREET + i * PITCH;
@@ -208,6 +247,20 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         F(c, d).floor(c - 0.1, d, c + 0.1, d + 1.8, 0.01, 0x6b6247);
       }
       if (chance(rng, 0.45)) for (let s = 0; s < 8; s++) F(a0, c).floor(a0 + 0.3, c - 3.9 + s * 1.05, a0 + 2.1, c - 3.4 + s * 1.05, 0.012, 0x55575c);
+    }
+  }
+  // the trails: a logging track is bare dirt with two ruts worn by the trucks; a footpath is narrower and darker, its
+  // edges lost in the needles
+  for (const p of map.paths ?? []) {
+    const mid = p.pts[Math.floor(p.pts.length / 2)]!, fb = F(mid.x, mid.y);
+    if (p.track) {
+      fb.ribbon(p.pts, p.w + 1.2, 0.02, 0x241f16).ribbon(p.pts, p.w, 0.03, 0x3a3123);
+      for (const o of [-1.5, 1.5]) {
+        const rut = p.pts.map((q, k) => { const a = p.pts[Math.max(0, k - 1)]!, b = p.pts[Math.min(p.pts.length - 1, k + 1)]!, l = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: q.x - ((b.y - a.y) / l) * o, y: q.y + ((b.x - a.x) / l) * o }; });
+        fb.ribbon(rut, 0.7, 0.035, 0x2a2318);
+      }
+    } else {
+      fb.ribbon(p.pts, p.w + 1, 0.02, 0x221d15).ribbon(p.pts, p.w - 0.6, 0.03, 0x342c20);
     }
   }
   const stains = int(rng, 40, 60);
@@ -234,9 +287,8 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
     const s = S(cx, cz), g = G(cx, cz);
     switch (b.kind) {
       case 'water': {
-        s.floor(b.x, b.y, b.x + b.w, b.y + b.h, -0.6, 0x0a1a24);
-        // the quay edge
-        s.box(cx, -0.2, b.y - 0.15, b.w, 0.7, 0.3, 0x3a3c40);
+        s.floor(b.x, b.y, b.x + b.w, b.y + b.h, -0.6, woods ? 0x0a1618 : 0x0a1a24);
+        if (!woods) s.box(cx, -0.2, b.y - 0.15, b.w, 0.7, 0.3, 0x3a3c40); // the quay edge (a river has a bank)
         break;
       }
       case 'tower': case 'building': tower(b, 0.2, 0.12); break;
@@ -299,13 +351,13 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         }
         break;
       }
-      case 'tree': {
+      case 'tree': if (woods) { forestTree(b); break; } {
         s.prism(cx, 1.4, cz, 0.22, 2.8, 6, 0x3a2a1c);
         s.prism(cx, 3.6, cz, 1.9, 2.4, 8, 0x1c3320, 0x22402a);
         s.prism(cx, 5.3, cz, 1.25, 1.6, 8, 0x1f3a24, 0x274a2e);
         break;
       }
-      case 'deadtree': {
+      case 'deadtree': if (woods) { deadTree(b); break; } {
         s.prism(cx, 2.4, cz, 0.2, 4.8, 5, 0x2a241e);
         s.box(cx + 0.6, 3.4, cz, 1.2, 0.12, 0.12, 0x2a241e);
         s.box(cx - 0.4, 4.1, cz + 0.2, 0.9, 0.12, 0.12, 0x2a241e);
@@ -344,6 +396,29 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         break;
       }
       case 'ruin': ruin(b); break;
+      case 'trunk': { // a fallen tree: the trunk along the ground, its root plate torn up at one end, a broken branch or two
+        const alongX = b.w > b.h, L = alongX ? b.w : b.h, end = chance(rng, 0.5) ? 1 : -1;
+        s.box(cx, 0.45, cz, alongX ? L : 0.85, 0.85, alongX ? 0.85 : L, 0x3a2c1e, 0x46362a);
+        const ex = alongX ? cx + (end * L) / 2 : cx, ez = alongX ? cz : cz + (end * L) / 2;
+        s.box(ex, 0.9, ez, alongX ? 0.4 : 2.2, 1.8, alongX ? 2.2 : 0.4, 0x2a2016, 0x3a3020); // the root plate, earth still on it
+        for (let k = int(rng, 1, 3); k > 0; k--) {
+          const t = range(rng, -0.3, 0.35) * L, side = chance(rng, 0.5) ? 1 : -1;
+          s.box(alongX ? cx + t : cx + side * 0.9, 0.7, alongX ? cz + side * 0.9 : cz + t, alongX ? 0.14 : 1.6, 0.14, alongX ? 1.6 : 0.14, 0x3a2c1e);
+        }
+        break;
+      }
+      case 'lookout': { // a fire lookout: four legs braced, a ladder, a cabin on top with a window still lit
+        const H = b.height, top = H - 2.6, ix = b.w / 2 - 0.3, iz = b.h / 2 - 0.3;
+        for (const [ox, oz] of [[-ix, -iz], [ix, -iz], [-ix, iz], [ix, iz]] as const) s.box(cx + ox, top / 2, cz + oz, 0.25, top, 0.25, 0x4a3a2a);
+        for (let y = 2.5; y < top; y += 2.8) { s.box(cx, y, cz - iz, b.w - 0.6, 0.14, 0.14, 0x4a3a2a).box(cx, y, cz + iz, b.w - 0.6, 0.14, 0.14, 0x4a3a2a).box(cx - ix, y, cz, 0.14, 0.14, b.h - 0.6, 0x4a3a2a).box(cx + ix, y, cz, 0.14, 0.14, b.h - 0.6, 0x4a3a2a); }
+        for (let y = 0.4; y < top; y += 0.5) s.box(cx, y, cz + iz + 0.2, 0.7, 0.06, 0.06, 0x6a5a48); // the ladder's rungs
+        s.box(cx, top + 0.1, cz, b.w + 0.8, 0.2, b.h + 0.8, 0x4a3a2a, 0x5a4a38); // the deck
+        s.box(cx, top + 1.2, cz, b.w, 2.0, b.h, 0x5a4632, 0x5a4632);
+        s.gable(cx, cz, b.w + 0.8, b.h + 0.8, top + 2.2, 1.2, true, 0x2a2d33, 0x5a4632);
+        if (chance(rng, 0.6)) { g.facade('z+', cz + b.h / 2 + 0.02, cx - 1, cx + 1, top + 0.9, top + 1.7, 0xffc070); lights.push({ pos: new Vector3(cx, top + 1, cz + b.h / 2 + 1), color: 0xffb060, kind: 'lamp', broken: true }); }
+        else s.facade('z+', cz + b.h / 2 + 0.02, cx - 1, cx + 1, top + 0.9, top + 1.7, 0x14171c);
+        break;
+      }
       case 'pump': {
         s.box(cx, 0.15, cz, b.w + 0.6, 0.3, b.h + 0.6, 0x55575c);
         s.box(cx, 1.1, cz, b.w * 0.7, 1.7, b.h * 0.5, 0xd8d3c8, 0xc4302b);
@@ -471,6 +546,49 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         lights.push({ pos: new Vector3(cx, 7, b.y + b.h + 1.5), color: 0xff4040, kind: 'lamp', broken: true });
         break;
       }
+    }
+  }
+
+  /** A tree in the woods: a pine, tall in narrowing tiers, or (a third of them) an oak, its branches out and up under
+   * a broad, lumpy crown. `height` and `tone` come from the map; the rest is the city's own random stream. */
+  function forestTree(b: Building): void {
+    const cx = b.x + b.w / 2, cz = b.y + b.h / 2, H = b.height, s = S(cx, cz), leaves = C(cx, cz);
+    const bark = pick(rng, [0x3a2a1c, 0x34261a, 0x40301f]);
+    if (b.tone < 0.66) {
+      s.prism(cx, H * 0.2, cz, 0.26, H * 0.4, 5, bark, bark, false);
+      const tiers = H > 11 ? 4 : 3, spread = range(rng, 0.85, 1.15);
+      for (let k = 0; k < tiers; k++) {
+        const y0 = H * 0.22 + k * ((H * 0.62) / tiers), r = (2.5 - k * (1.9 / tiers)) * spread;
+        const c = pick(rng, [0x16291a, 0x1a301e, 0x1d3522, 0x203a24]);
+        leaves.cone(cx + range(rng, -0.15, 0.15), y0, cz + range(rng, -0.15, 0.15), r, H * 0.34, 6, c, new Color(c).offsetHSL(0, 0, 0.03).getHex());
+      }
+      return;
+    }
+    s.prism(cx, H * 0.27, cz, 0.36, H * 0.54, 5, bark, bark, false);
+    for (let k = 2; k > 0; k--) { // limbs, out and up from the trunk
+      const y = H * range(rng, 0.35, 0.55), len = range(rng, 1.4, 2.4), m = s.mark();
+      s.box(cx + len / 2, y, cz, len, 0.18, 0.18, bark);
+      s.tiltZ(m, range(rng, 0.35, 0.8), cx, y);
+      for (let q = int(rng, 0, 4); q > 0; q--) s.turnY(m, cx, cz);
+    }
+    const c0 = pick(rng, [0x1f3318, 0x243a1a, 0x283e1c, 0x2c3a18]);
+    for (let k = 3; k > 0; k--) { // the crown: overlapping clumps of leaves, each a low dome
+      const x = cx + range(rng, -1.3, 1.3), z = cz + range(rng, -1.3, 1.3), y = H * range(rng, 0.6, 0.78), r = range(rng, 1.3, 2.0);
+      const c = new Color(c0).offsetHSL(range(rng, -0.02, 0.02), 0, range(rng, -0.03, 0.03)).getHex();
+      leaves.cone(x, y, z, r, H * 0.1, 7, c, new Color(c).offsetHSL(0, 0, 0.02).getHex()); // a broad, low dome of leaves
+      leaves.cone(x, y + H * 0.05, z, r * 0.68, H * 0.12, 6, new Color(c).offsetHSL(0, 0, 0.03).getHex(), c);
+    }
+  }
+
+  /** A dead tree in the woods: a bare, grey trunk, snapped off or with its branches still reaching. */
+  function deadTree(b: Building): void {
+    const cx = b.x + b.w / 2, cz = b.y + b.h / 2, H = b.height, s = S(cx, cz), col = pick(rng, [0x3a342c, 0x46403a, 0x2e2822]);
+    s.prism(cx, H / 2, cz, 0.24, H, 5, col);
+    for (let k = int(rng, 2, 4); k > 0; k--) {
+      const y = H * range(rng, 0.4, 0.92), len = range(rng, 0.9, 2.0), m = s.mark();
+      s.box(cx + len / 2, y, cz, len, 0.12, 0.12, col);
+      s.tiltZ(m, range(rng, 0.2, 0.9), cx, y);
+      for (let q = int(rng, 0, 4); q > 0; q--) s.turnY(m, cx, cz);
     }
   }
 
@@ -682,6 +800,11 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
   const glowMat = new MeshBasicMaterial({ vertexColors: true });
   const group = new Group();
   let triangles = 0;
+  const canopy = woods ? { player: new Vector3(0, -100, 0), camera: new Vector3() } : undefined;
+  const crownMat = canopy ? openCanopy(new MeshLambertMaterial({
+    vertexColors: true, stencilWrite: true, stencilRef: 1, stencilFunc: AlwaysStencilFunc, stencilZPass: ReplaceStencilOp,
+  }), canopy) : solidMat;
+  for (const cb of crowns) if (cb.triangles > 0) { group.add(new Mesh(cb.build(), crownMat)); triangles += cb.triangles; }
   for (let k = 0; k < n * n; k++) {
     if (grounds[k]!.triangles > 0) { group.add(new Mesh(grounds[k]!.build(), groundMat)); triangles += grounds[k]!.triangles; }
     if (solids[k]!.triangles > 0) { group.add(new Mesh(solids[k]!.build(), solidMat)); triangles += solids[k]!.triangles; }
@@ -708,5 +831,34 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
   pools.frustumCulled = false;
   pools.renderOrder = 1;
 
-  return { group, pools, lights, triangles };
+  return { group, pools, lights, triangles, ...(canopy ? { canopy } : {}) };
+}
+
+/**
+ * Leaves that open over you: anything more than head height within a few metres of the line from the player up to the
+ * camera is dithered away (more of it the nearer the line), so in the woods you see the trail you are on, not the tops
+ * of the trees over it. The player and the camera come in from the view each frame.
+ */
+function openCanopy(m: MeshLambertMaterial, at: { player: Vector3; camera: Vector3 }): MeshLambertMaterial {
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uPlayer = { value: at.player };
+    shader.uniforms.uCam = { value: at.camera };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLeafP;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n  vLeafP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLeafP;\nuniform vec3 uPlayer;\nuniform vec3 uCam;')
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+  if (uPlayer.y > -50.0) { // (no one there yet: the district viewer, the first frame)
+    vec3 pc = uCam - uPlayer;
+    float L = max(length(pc), 0.001);
+    vec3 d = pc / L, rel = vLeafP - uPlayer;
+    float off = length(rel - d * clamp(dot(rel, d), 0.0, L));
+    float keep = smoothstep(3.2, 6.5, off) + step(vLeafP.y, 1.9);
+    vec2 q = mod(floor(gl_FragCoord.xy), 4.0);
+    float bayer = (mod(q.x + q.y * 2.0, 4.0) + mod(q.y, 2.0) * 0.5) / 4.5;
+    if (keep < 1.0 && bayer > keep * 0.95) discard;
+  }`);
+  };
+  return m;
 }

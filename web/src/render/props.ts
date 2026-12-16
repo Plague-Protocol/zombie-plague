@@ -304,7 +304,9 @@ export function pulseGlint(s: Object3D, time: number, phase: number): void {
 /** The library of things a step can have you take (named by the task content). */
 export type StoryItem =
   | 'key' | 'keycard' | 'map' | 'medkit' | 'fuel' | 'insulin' | 'fuse' | 'flare'
-  | 'battery' | 'map-piece' | 'note' | 'antibiotics' | 'cutters' | 'water' | 'bait';
+  | 'battery' | 'map-piece' | 'note' | 'antibiotics' | 'cutters' | 'water' | 'bait'
+  /** The woods: a felling axe; a bundle of dry sticks tied with twine. */
+  | 'axe' | 'kindling';
 
 export function storyItem(kind: StoryItem): Group {
   const g = new Group();
@@ -375,6 +377,16 @@ export function storyItem(kind: StoryItem): Group {
     case 'water': // a five-litre water jug
       b.box(0, 0.22, 0, 0.32, 0.44, 0.22, 0x9cc8e8, 0xb0d8f4).box(0, 0.47, 0, 0.1, 0.06, 0.1, 0x2f6ea8);
       glintH = 0.75;
+      break;
+    case 'axe': // a felling axe lying on the ground: a long hickory handle, a grey head with a bright edge
+      b.box(0, 0.05, 0, 1.0, 0.07, 0.07, 0x8a6a42, 0x9a7a4e);
+      b.box(0.5, 0.06, 0.06, 0.1, 0.08, 0.3, 0x5a5e64, 0x6a6e74).box(0.5, 0.06, 0.22, 0.11, 0.07, 0.05, 0xc8ccd0);
+      glintH = 0.4;
+      break;
+    case 'kindling': // dry sticks in a bundle, tied twice round
+      for (let k = 0; k < 6; k++) b.box((k % 3 - 1) * 0.07, 0.06 + Math.floor(k / 3) * 0.08, 0, 0.06, 0.06, 0.8 - (k % 2) * 0.12, k % 2 ? 0x7a5e3a : 0x8a6a42);
+      for (const z of [-0.2, 0.2]) b.box(0, 0.1, z, 0.26, 0.2, 0.03, 0xb8a070);
+      glintH = 0.45;
       break;
     case 'bait': // a cool box, lid ajar, blood on the side
       b.box(0, 0.18, 0, 0.6, 0.36, 0.38, 0xe8e8e2, 0xf0f0ea).box(0.1, 0.38, 0, 0.62, 0.04, 0.4, 0x3a6ad8).box(-0.31, 0.12, 0.05, 0.005, 0.14, 0.12, 0x6a0a0a);

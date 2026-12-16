@@ -25,7 +25,7 @@ import {
   CRAWL_DAMAGE, CRAWLER_SIGHT, CRAWLER_SPEED, CRAWLERS, GRAB_SECONDS, GRAB_SLOW, HALVE_CHANCE, LASH_DAMAGE, LASH_PULL, LASH_RANGE,
   LASH_REACH, LASHERS,
   DOWN_SECONDS, EXIT_SEATS_SHARE, INTERIOR_DEAD, INTERIORS, LUNGE_ARC, LUNGE_COOLDOWN, PVP_KILL_REWARD, HORDE_PREY, HORDE_RADIUS, ROOM_PLAYERS_MAX, ROOM_SECONDS, SAFE_RADIUS,
-  TARGET_HOLD, TARGET_SWITCH, TURNED_HEALTH, MERCY_DAMAGE, MERCY_HEALTH, MERCY_INVULN, MERCY_SPEED,
+  TARGET_HOLD, TARGET_SWITCH, TURNED_HEALTH, MERCY_DAMAGE, MERCY_HEALTH, MERCY_INVULN, MERCY_SPEED, WOODS_SIGHT,
 } from './config';
 import { nearbyObstacles } from './collision';
 import { lineClear, resolve } from './collision';
@@ -3014,7 +3014,7 @@ function updateZombies(s: GameState, dt: number): void {
     const sight = z.alertT > 0 ? Infinity
       : hidden ? (d < HIDE_FOUND || (z.kind === 'stalker' && d < STALKER_FINDS) ? Infinity : 0)
       : z.kind === 'stalker' ? STALKER_SENSE
-        : (z.kind === 'runner' ? RUNNER_SIGHT : z.kind === 'screamer' ? SCREAMER_SIGHT : z.kind === 'crawler' ? CRAWLER_SIGHT : WALKER_SIGHT_BY_TIER[s.tier]!) * seen;
+        : (z.kind === 'runner' ? RUNNER_SIGHT : z.kind === 'screamer' ? SCREAMER_SIGHT : z.kind === 'crawler' ? CRAWLER_SIGHT : WALKER_SIGHT_BY_TIER[s.tier]!) * seen * (s.map.theme === 'woods' ? WOODS_SIGHT : 1);
     const own = z.kind === 'runner' ? RUNNER_SPEED : z.kind === 'stalker' ? STALKER_SPEED : z.kind === 'crawler' ? CRAWLER_SPEED : walk;
     const chaseSpeed = (ride && z.alertT > 0 && z.kind !== 'crawler' ? (z.kind === 'runner' ? SWARM_SPEED : Math.max(own, walk * 1.5)) : own) * s.zombieMul * (closeCall(s) ? MERCY_SPEED : 1);
 

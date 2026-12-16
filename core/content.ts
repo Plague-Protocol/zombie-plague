@@ -43,6 +43,11 @@ export interface StepDef extends StepText {
   final?: Partial<StepText>;
   /** It happens at someone's door: placed against a real building, the door in its wall. */
   door?: boolean;
+  /** On a group's first step (content v6 on): the only districts it is dealt in. A district some groups name deals from
+   * those alone; any other deals from the groups that name none (the town jobs never come up in the woods). */
+  themes?: Theme[];
+  /** Other words in a district unlike a town's (the map is in the ranger's truck in the woods, not a police car). */
+  themed?: Partial<Record<Theme, Partial<StepText>>>;
   /** Optional detours only. */
   timeCost?: number;
   reward?: 'speed' | 'calm' | 'funds';
@@ -214,7 +219,9 @@ export function stepDef(id: string): StepDef {
 /** A step's words for this chapter, with its values filled in ({code}). */
 export function stepText(id: string, final: boolean, vars: Record<string, string> = {}): StepText {
   const d = stepDef(id);
-  const t = final && d.final ? { ...d, ...d.final } : d;
+  const here = chapterInfo().theme;
+  const t0 = final && d.final ? { ...d, ...d.final } : d;
+  const t = here && d.themed?.[here] ? { ...t0, ...d.themed[here] } : t0;
   const fill = (s: string) => s.replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? (k === 'way' ? chapterInfo().way : undefined) ?? m);
   return { objective: fill(t.objective), short: fill(t.short), brief: t.brief.map(fill), done: t.done.map(fill) };
 }
@@ -247,6 +254,7 @@ export function validate(c: Content): string[] {
     if (d.kind === 'clear' && !(d.clear && d.clear > 0 && d.clear <= 8)) out.push(`${d.id}: a clear step needs 1-8 to clear`);
     if (d.effect === 'escort-start' && !d.escort) out.push(`${d.id}: escort-start needs an escort`);
     if (d.escort) line(d.escort.behind, d.id);
+    for (const w of Object.values(d.themed ?? {})) [...(w?.brief ?? []), ...(w?.done ?? [])].forEach((s) => line(s, d.id));
   };
   if (!Array.isArray(c.groups) || c.groups.length < 3) out.push('needs at least 3 groups');
   const st = c.story;
@@ -274,6 +282,7 @@ export function validate(c: Content): string[] {
   c.groups?.forEach((g, i) => {
     if (!Array.isArray(g) || g.length === 0) out.push(`group ${i} is empty`);
     g.forEach((d) => check(d, `group ${i}`));
+    if (g.slice(1).some((d) => d.themes)) out.push(`group ${i}: only its first step says where it is dealt`);
     const starts = g.filter((d) => d.effect === 'escort-start').length, ends = g.filter((d) => d.needsEscort).length;
     if (starts !== ends) out.push(`group ${i}: an escort has to start and end in the same group`);
   });

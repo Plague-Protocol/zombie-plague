@@ -16,6 +16,7 @@ function gpu(): string {
 
 export function report(e: unknown, where: string): void {
   const err = e instanceof Error ? e : new Error(String(e));
+  console.error(`[${where}]`, err); // in the browser's console too, for whoever is looking at it
   const key = `${where}|${err.message}`;
   if (sent.has(key) || count >= 8) return;
   sent.add(key); count++;

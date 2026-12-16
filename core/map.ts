@@ -2,6 +2,7 @@ import { createRng, chance, fork, int, next, pick, range, shuffle, type Rng } fr
 import type { Block, Building, Decor, District, HideSpot, Interior, Ladder, MapData, ObstacleKind, ParkingSpot, Storefront, Theme, Vec2 } from './types';
 import { INTERIORS, LADDERS, PILEUPS, STORE_COUNT } from './config';
 import { dhypot } from './dmath';
+import { generateWoods } from './woods';
 
 // World scale: a character is 2.8 units tall (about 1.75 m), so 1 unit is about 0.63 m.
 export const BLOCKS = 8;
@@ -17,7 +18,7 @@ export const WATER_ROW = BLOCKS - 1; // the harbour runs along the far edge
 export const CITY_NAME = 'Port Halden';
 
 /** Footprint (along x, along y) and height of props, in world units. */
-const PROP: Partial<Record<ObstacleKind, [number, number, number]>> = {
+export const PROP: Partial<Record<ObstacleKind, [number, number, number]>> = {
   car: [2.9, 6.4, 2.3],
   wreck: [2.9, 6.4, 1.9],
   dumpster: [2.0, 3.4, 2.2],
@@ -40,7 +41,7 @@ const PROP: Partial<Record<ObstacleKind, [number, number, number]>> = {
   tank: [7.5, 7.5, 6.5],
 };
 
-function prop(kind: ObstacleKind, x: number, y: number, rotate: boolean, rng: Rng): Building {
+export function prop(kind: ObstacleKind, x: number, y: number, rotate: boolean, rng: Rng): Building {
   const [a, b, height] = PROP[kind]!;
   const [w, h] = rotate ? [b, a] : [a, b];
   return { kind, x, y, w, h, height, tone: range(rng, 0, 1) };
@@ -715,6 +716,7 @@ function newerBlock(theme: Theme, district: District, i: number, j: number, k: B
  * street grid stays open and connected.
  */
 export function generateMap(seed: number, theme: Theme = 'downtown'): MapData {
+  if (theme === 'woods') return generateWoods(seed);
   const rng = createRng(seed);
   const xr = createRng(seed ^ 0xb111d5); // the buildings added later have their own stream, so the rest of the city does not move
   const districts = assignDistricts(rng, theme);
@@ -951,6 +953,19 @@ export function generateMap(seed: number, theme: Theme = 'downtown'): MapData {
     else parking.push({ x: kerb, y: along, heading: chance(rng, 0.5) ? Math.PI / 2 : -Math.PI / 2 });
   }
 
+  return finishMap(seed, theme, { obstacles, decor, blocks, labels, interiors, storefronts: [...storeBlocks.values()], pts, parking });
+}
+
+/** What a district's own generator hands over: its obstacles, ground, blocks and street points, before the nav grid. */
+export interface MapParts {
+  obstacles: Building[]; decor: Decor[]; blocks: Block[]; labels: Array<{ name: string; x: number; y: number }>;
+  interiors: Interior[]; storefronts: Storefront[]; pts: Vec2[]; parking: ParkingSpot[]; paths?: MapData['paths'];
+}
+
+/** The nav grid, the walkable points joined to one network, the collision hash, ladders and hiding places: the same
+ * for every district, whatever made its ground. */
+export function finishMap(seed: number, theme: Theme, parts: MapParts): MapData {
+  const { obstacles, decor, blocks, labels, interiors, storefronts, pts, parking } = parts;
   // nav grid: mark cells near each obstacle (cheaper than testing every cell against everything)
   const cols = MAP_SIZE;
   const blocked = new Uint8Array(cols * cols);
@@ -970,7 +985,6 @@ export function generateMap(seed: number, theme: Theme = 'downtown'): MapData {
   const points = open.filter((p) => field[Math.floor(p.y) * cols + Math.floor(p.x)]! !== UNREACHABLE);
   const reach = new Uint8Array(cols * cols);
   for (let i = 0; i < reach.length; i++) reach[i] = field[i]! !== UNREACHABLE ? 1 : 0;
-  const storefronts = [...storeBlocks.values()];
   // keep store doors clear of parked cars
   const parkingFree = parking.filter((p) => blocked[Math.floor(p.y) * cols + Math.floor(p.x)] === 0 && field[Math.floor(p.y) * cols + Math.floor(p.x)]! !== UNREACHABLE && storefronts.every((f) => dhypot(p.x - f.door.x, p.y - f.door.y) > 7));
 
@@ -994,7 +1008,7 @@ export function generateMap(seed: number, theme: Theme = 'downtown'): MapData {
     }
     it.spots = cells.sort((a, b) => dhypot(b.x - it.door.x, b.y - it.door.y) - dhypot(a.x - it.door.x, a.y - it.door.y));
   }
-  return { size: MAP_SIZE, theme, cols, buildings: obstacles, blocked, reach, ladders, hides, interiors, points, blocks, decor, parking: parkingFree, storefronts, labels, grid, gridCell: GRID_CELL, gridN };
+  return { size: MAP_SIZE, theme, cols, buildings: obstacles, blocked, reach, ladders, hides, interiors, points, blocks, decor, parking: parkingFree, storefronts, labels, grid, gridCell: GRID_CELL, gridN, ...(parts.paths ? { paths: parts.paths } : {}) };
 }
 
 export function districtAt(map: MapData, p: Vec2): Block | null {

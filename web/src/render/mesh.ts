@@ -25,13 +25,41 @@ export class MeshBuilder {
   }
 
   /** Upright n-sided prism (barrels, poles, water tanks). */
-  prism(cx: number, cy: number, cz: number, r: number, h: number, sides: number, side: number, top: number = side): this {
+  prism(cx: number, cy: number, cz: number, r: number, h: number, sides: number, side: number, top: number = side, cap = true): this {
     const y0 = cy - h / 2, y1 = cy + h / 2;
     for (let i = 0; i < sides; i++) {
       const a0 = (i / sides) * Math.PI * 2, a1 = ((i + 1) / sides) * Math.PI * 2, am = (a0 + a1) / 2;
       const x0 = cx + Math.cos(a0) * r, z0 = cz + Math.sin(a0) * r, x1 = cx + Math.cos(a1) * r, z1 = cz + Math.sin(a1) * r;
       this.quad([x1, y0, z1, x0, y0, z0, x0, y1, z0, x1, y1, z1], [Math.cos(am), 0, Math.sin(am)], side);
-      this.tri([cx, y1, cz, x1, y1, z1, x0, y1, z0], [0, 1, 0], top);
+      if (cap) this.tri([cx, y1, cz, x1, y1, z1, x0, y1, z0], [0, 1, 0], top); // (no lid where something sits on it)
+    }
+    return this;
+  }
+
+  /** An upright cone (a pine's tiers, a fern's fronds): `sides` faces from a ring at y0 up to a point h above. */
+  cone(cx: number, y0: number, cz: number, r: number, h: number, sides: number, color: number, tip = color): this {
+    const l = Math.hypot(r, h) || 1;
+    for (let i = 0; i < sides; i++) {
+      const a0 = (i / sides) * Math.PI * 2, a1 = ((i + 1) / sides) * Math.PI * 2, am = (a0 + a1) / 2;
+      const n = [(Math.cos(am) * h) / l, r / l, (Math.sin(am) * h) / l];
+      this.tri([cx + Math.cos(a1) * r, y0, cz + Math.sin(a1) * r, cx + Math.cos(a0) * r, y0, cz + Math.sin(a0) * r, cx, y0 + h, cz], n, i % 2 ? color : tip);
+    }
+    return this;
+  }
+
+  /** A flat ribbon along a line of points on the ground (a trail), `w` wide at height y. */
+  ribbon(pts: ReadonlyArray<{ x: number; y: number }>, w: number, y: number, color: number): this {
+    const side = (k: number) => {
+      const a = pts[Math.max(0, k - 1)]!, b = pts[Math.min(pts.length - 1, k + 1)]!;
+      const dx = b.x - a.x, dz = b.y - a.y, l = Math.hypot(dx, dz) || 1;
+      return [(-dz / l) * (w / 2), (dx / l) * (w / 2)] as const;
+    };
+    for (let k = 0; k < pts.length - 1; k++) {
+      const p = pts[k]!, q = pts[k + 1]!, [sx, sz] = side(k), [tx, tz] = side(k + 1);
+      const v = [p.x - sx, y, p.y - sz, q.x - tx, y, q.y - tz, q.x + tx, y, q.y + tz, p.x + sx, y, p.y + sz];
+      // wound to face up whichever way the line runs
+      const up = (v[3]! - v[0]!) * (v[8]! - v[2]!) - (v[5]! - v[2]!) * (v[6]! - v[0]!) < 0;
+      this.quad(up ? v : [v[9]!, y, v[11]!, v[6]!, y, v[8]!, v[3]!, y, v[5]!, v[0]!, y, v[2]!], [0, 1, 0], color);
     }
     return this;
   }
