@@ -19,6 +19,8 @@ export type ObstacleKind =
   | 'front' | 'watertower' | 'windpump' | 'mesa' | 'pole' | 'chapel'
   /** The oil field: a drilling rig's derrick, the gas plant's flare stack, a pipeline on its supports, a brine pit. */
   | 'derrick' | 'flarestack' | 'pipe' | 'pit'
+  /** The salt flats: a heap of salt, an evaporation pond, bleachers, a light plane, a conveyor, a windsock, the motel's sign. */
+  | 'saltheap' | 'pond' | 'bleachers' | 'plane' | 'conveyor' | 'windsock' | 'sign'
   /** A walk-in building's walls, and the counters and shelving inside it. */
   | 'wall' | 'counter';
 
@@ -33,7 +35,7 @@ export type District = 'downtown' | 'residential' | 'park' | 'industrial' | 'out
  * woods and a logging yard, a lakeside, a gated estate, a research campus (Redwater); an army-held city, freight
  * yards (Kessington); a desert town, an oil field, the salt flats (Dustwater); a flooded quarter, burnt wasteland,
  * the ruins at ground zero (Ashmoor). */
-export type Theme = 'downtown' | 'docks' | 'edge' | 'woods' | 'dusttown' | 'wellfield' | 'lake' | 'estate' | 'lab' | 'blockade' | 'rail'
+export type Theme = 'downtown' | 'docks' | 'edge' | 'woods' | 'dusttown' | 'wellfield' | 'saltpan' | 'lake' | 'estate' | 'lab' | 'blockade' | 'rail'
   | 'desert' | 'oilfield' | 'saltflat' | 'marsh' | 'wasteland' | 'ruins';
 
 export interface Block {
@@ -62,7 +64,9 @@ export interface Decor {
     /** The oil field: a gravel well pad or yard, the earth berm round a tank battery. */
     | 'pad' | 'berm'
     /** A length of pipeline raised high on tall frames, to walk under. */
-    | 'pipespan';
+    | 'pipespan'
+    /** The salt flats: crust cracked into plates, tyre tracks across it, a speed course painted on it, an airstrip. */
+    | 'crust' | 'tracks' | 'course' | 'strip';
   x: number;
   y: number;
   w: number;

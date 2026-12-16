@@ -26,7 +26,7 @@ const ELEVATION = (52 * Math.PI) / 180; // camera pitch: steeper than isometric 
 const YAW = Math.PI / 4; // fixed yaw (matches the control mapping)
 const POOL_LIGHTS = Math.max(0, Math.min(6, Number(params.get('lights') ?? 3))); // real lights at nearby lamps/fires
 /** Steps you stand up to work, the thing at chest height: a counter, a desk, a door, a panel, a wheel, a gate, a phone, a talk. The rest is low down, and you kneel to it. */
-const STAND_SCENES = ['wellhead-valve', 'trailer-door', 'flare-igniter', 'pump-panel', 'jail-cell', 'windpump-brake', 'rail-signal', 'powder-shed', 'pharmacy', 'butcher', 'radio-shop', 'office-desk', 'map-crate', 'security-door', 'mother', 'shelter-door', 'church',
+const STAND_SCENES = ['motel-office', 'landing-mark', 'fuel-bowser', 'diner-door', 'strip-radio', 'wellhead-valve', 'trailer-door', 'flare-igniter', 'pump-panel', 'jail-cell', 'windpump-brake', 'rail-signal', 'powder-shed', 'pharmacy', 'butcher', 'radio-shop', 'office-desk', 'map-crate', 'security-door', 'mother', 'shelter-door', 'church',
   'fuse-box', 'gas-valve', 'gate', 'chained-gate', 'barricade', 'phone-booth', 'survivor-talk', 'loading-dock',
   'fallen-tree', 'ranger-door', 'ranger-radio', 'logging-truck', 'signal-fire'];
 const FOG = 0x0a0e16; // a dark night blue, not black: the far streets fade into it
@@ -875,6 +875,51 @@ export class GameView {
           b.box(x, gy + 0.9, z, 1.4, 1.8, 0.5, 0x4a5a6a, 0x5a6a7a).box(x - 0.9, gy + 0.05, z + 0.6, 0.9, 0.05, 1.2, 0x4a5a6a);
           for (const [k, c] of [[0, 0xe8443a], [1, 0x3f8fe8], [2, 0xf2c230], [3, 0x4cc46a]] as const) b.box(x - 0.36 + k * 0.24, gy + 0.8, z + 0.27, 0.05, 0.6, 0.05, c);
           lamps(id, x + 0.5, z + 0.27, gy + 1.6);
+          itemAt = null;
+          break;
+        // ---- the salt flats
+        case 'motel-office': // the motel office's door, OFFICE lit over it, the flare gun dropped on the step
+          doorway(t, 0xffe0a0, 0x8a8478, null, (d) => { d.box(0, 3.5, 0.2, 2.2, 0.5, 0.1, 0x1a2a3a); });
+          if (t.door) add(id, basic(new MeshBuilder().box(0, 0, 0, 1.6, 0.3, 0.05, 0xff4a8a)), t.door.x, t.door.y + (t.pos.y > t.door.y ? 0.25 : -0.25), 0, false, { scenery: true, always: true, y: gy + 3.5 });
+          itemAt = { x: t.pos.x + 0.4, z: t.pos.y + 0.3, yaw: 0.6 };
+          break;
+        case 'landing-mark': { // a big H painted in a circle on the salt, cones round it; once fired, a flare burning on it
+          const mark = new MeshBuilder().disc(0, 0, 2.3, 0.02, 0xe8e4d8, 20).disc(0, 0, 2.0, 0.025, 0x8a877e, 20);
+          mark.floor(-1.0, -1.2, -0.6, 1.2, 0.03, 0xe8e4d8).floor(0.6, -1.2, 1.0, 1.2, 0.03, 0xe8e4d8).floor(-0.6, -0.2, 0.6, 0.2, 0.03, 0xe8e4d8);
+          for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; mark.cone(Math.cos(a) * 2.7, 0, Math.sin(a) * 2.7, 0.25, 0.6, 6, 0xff6a1a, 0xffffff); }
+          add(id, new Mesh(mark.build(), new MeshLambertMaterial({ vertexColors: true })), x, z, 0, false, { scenery: true, always: true });
+          add(id, burningFlare(), x, z, 0, true, { burning: true });
+          itemAt = null;
+          break;
+        }
+        case 'fuel-bowser': // a fuel bowser on its wheels, a hose coiled on it, its gauge lamp
+          b.box(x - 1.4, gy + 1.25, z - 1, 1.5, 1.2, 3.2, 0xd8c020, 0xe8d030).box(x - 1.4, gy + 0.5, z - 1, 1.6, 0.3, 3.4, 0x2a2b2e);
+          for (const [ox, oz] of [[-0.8, -2], [0.8, -2], [-0.8, 0], [0.8, 0]] as const) b.box(x - 1.4 + ox, gy + 0.35, z - 1 + oz + 1, 0.3, 0.7, 0.7, 0x0b0b0c);
+          b.prism(x - 0.3, gy + 0.9, z + 0.5, 0.35, 0.3, 8, 0x1a1a1a);
+          lamps(id, x - 1.4, z + 0.75, gy + 1.6);
+          itemAt = null;
+          break;
+        case 'timing-tower': // the legs and ladder of a small tower, and the mechanic crouched under it
+          for (const [ox, oz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) b.box(x - 1.2 + ox, gy + 2, z - 1.2 + oz, 0.16, 4, 0.16, 0x8a8c90);
+          b.box(x - 1.2, gy + 4.1, z - 1.2, 2.6, 0.2, 2.6, 0x5a5c60).box(x - 0.1, gy + 2, z - 0.15, 0.5, 4, 0.06, 0x3a3c40);
+          if (t.escort) person(id, t.escort.skin, 'Kneel', { x: x - 1.2, y: z - 1.2 }, 2.4, { leaves: true, scale: t.escort.scale });
+          itemAt = null;
+          break;
+        case 'diner-door': // the diner's door, its windows warm, the cook waiting with a shotgun
+          doorway(t, 0xffd080, 0xc8c0b0, 'humanMaleA', (d) => { d.box(0, 3.4, 0.3, 3.4, 0.4, 0.6, 0xc82a20); });
+          itemAt = null;
+          break;
+        case 'salt-works': // a hopper on legs, salt spilled under it, a barrow on its side
+          for (const [ox, oz] of [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]] as const) b.box(x - 1.5 + ox, gy + 1.2, z - 1.5 + oz, 0.14, 2.4, 0.14, 0x5a5c60);
+          b.box(x - 1.5, gy + 2.8, z - 1.5, 2.2, 1.2, 2.2, 0x6a6c70).cone(x - 1.5, gy, z - 1.5, 1.4, 0.6, 8, 0xd8d4ca, 0xf0eee8);
+          b.box(x + 1.2, gy + 0.3, z + 0.6, 1.4, 0.5, 0.7, 0x4a6a8a);
+          itemAt = null;
+          break;
+        case 'strip-radio': // a radio set on a table outside the strip's hut, its long aerial up, the windsock behind
+          b.box(x, gy + 0.75, z, 1.6, 0.08, 0.8, 0x8a8c90).box(x - 0.7, gy + 0.37, z, 0.08, 0.74, 0.7, 0x5a5c60).box(x + 0.7, gy + 0.37, z, 0.08, 0.74, 0.7, 0x5a5c60);
+          b.box(x - 0.2, gy + 0.95, z, 0.7, 0.32, 0.4, 0x2a3a4a, 0x3a4a5a).box(x - 0.45, gy + 2.2, z - 0.1, 0.03, 2.5, 0.03, 0x9a9da3);
+          b.box(x - 2.4, gy + 2, z - 1.5, 0.1, 4, 0.1, 0xd0d0d0).box(x - 1.8, gy + 3.6, z - 1.5, 1.2, 0.35, 0.35, 0xff7a1a);
+          lamps(id, x + 0.1, z + 0.21, gy + 1.0);
           itemAt = null;
           break;
         default: break; // jerrycans, medkit: just the thing itself

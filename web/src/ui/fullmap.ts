@@ -130,14 +130,14 @@ export class FullMap {
       const m = toMap({ x: e.x / e.n, y: e.y / e.n });
       g.fillText(name, m.x, m.y);
     }
-    const down = s.map.theme === 'woods' || s.map.theme === 'dusttown' || s.map.theme === 'wellfield' ? [] : s.map.blocks.filter((b) => b.district === 'downtown');
+    const down = s.map.theme === 'woods' || s.map.theme === 'dusttown' || s.map.theme === 'wellfield' || s.map.theme === 'saltpan' ? [] : s.map.blocks.filter((b) => b.district === 'downtown');
     if (down.length) {
       const m = toMap({ x: down.reduce((a, b) => a + b.x + b.size / 2, 0) / down.length, y: down.reduce((a, b) => a + b.y + b.size / 2, 0) / down.length });
       g.fillText('Downtown', m.x, m.y);
     }
     for (const l of s.map.labels) { const m = toMap(l); g.fillText(l.name, m.x, m.y); }
     const water = s.map.buildings.find((o) => o.kind === 'water');
-    if (water) { const m = toMap({ x: s.map.size / 2, y: water.y + 12 }); g.fillText(s.map.theme === 'woods' ? 'River' : s.map.theme === 'dusttown' || s.map.theme === 'wellfield' ? 'Canyon' : 'Harbour', m.x, m.y); }
+    if (water) { const m = toMap({ x: s.map.size / 2, y: water.y + 12 }); g.fillText(s.map.theme === 'woods' ? 'River' : s.map.theme === 'saltpan' ? 'Brine lake' : s.map.theme === 'dusttown' || s.map.theme === 'wellfield' ? 'Canyon' : 'Harbour', m.x, m.y); }
     for (const mk of markers(s)) { const m = toMap(mk.pos); drawMarker(g, mk, m.x, m.y, dpr * 0.9, true); }
     const pm = toMap(s.player.pos);
     drawPlayer(g, pm.x, pm.y, s.player.heading, 9 * dpr);

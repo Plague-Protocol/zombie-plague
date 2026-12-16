@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "story": {
     "tier": [
       [],
@@ -145,6 +145,16 @@
         ],
         "done": [
           "Sam|The lease map. The way out is marked: {way}. Let's go."
+        ]
+      },
+      "saltpan": {
+        "objective": "Find the evacuation map in the trucker's cab",
+        "short": "the evacuation map",
+        "brief": [
+          "Emergency Radio|A truck stranded on the salt has the evacuation map in its cab. It shows where the helicopter will land. Find it."
+        ],
+        "done": [
+          "Sam|Got it. The landing spot is marked. Let's go."
         ]
       }
     }
@@ -1210,6 +1220,154 @@
           "Sam|The pumps are running. Loud. But the hatch will open."
         ]
       }
+    ],
+    [
+      {
+        "id": "flare-gun",
+        "kind": "hold",
+        "verb": "TAKE IT",
+        "scene": "motel-office",
+        "item": "flare",
+        "themes": [
+          "saltpan"
+        ],
+        "objective": "Take the flare gun from the motel office",
+        "short": "the flare gun",
+        "brief": [
+          "Emergency Radio|The pilot needs to see where to land. There's a flare gun in the motel office, behind the desk. Get it."
+        ],
+        "done": [
+          "Sam|A flare gun and four shells. That'll be seen from the moon."
+        ],
+        "door": true
+      },
+      {
+        "id": "mark-lz",
+        "kind": "hold",
+        "verb": "FIRE IT",
+        "seconds": 2,
+        "effect": "lure",
+        "scene": "landing-mark",
+        "objective": "Fire a flare over the landing zone",
+        "short": "the landing zone",
+        "brief": [
+          "Sam|The landing zone. A flare, right overhead."
+        ],
+        "done": [
+          "Sam|Red light over the whole salt. The pilot will see it. So will everything out there."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "avgas",
+        "kind": "collect",
+        "verb": "FILL IT",
+        "scene": "fuel-bowser",
+        "themes": [
+          "saltpan"
+        ],
+        "parts": {
+          "count": 3,
+          "item": "fuel",
+          "name": "cans of aviation fuel",
+          "objective": "Find cans of aviation fuel ({got}/{of})",
+          "fit": "Fill the fuel bowser",
+          "ready": "Sam|Three cans. Now the bowser at the airstrip."
+        },
+        "objective": "Fill the fuel bowser for the helicopter",
+        "short": "the fuel bowser",
+        "brief": [
+          "Emergency Radio|The helicopter is flying on fumes. It needs fuel to get back to the ship. Fill the bowser at the airstrip: find three cans of aviation fuel."
+        ],
+        "done": [
+          "Sam|The bowser's full. Nobody is getting stranded out here."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "mechanic",
+        "kind": "hold",
+        "verb": "TALK",
+        "effect": "escort-start",
+        "scene": "timing-tower",
+        "themes": [
+          "saltpan"
+        ],
+        "escort": {
+          "name": "Juno",
+          "skin": "humanFemaleA",
+          "behind": "Sam|Juno, stay behind me. Keep up."
+        },
+        "objective": "Find the mechanic hiding under the timing tower",
+        "short": "the timing tower",
+        "brief": [
+          "Emergency Radio|A mechanic from the speed trials is hiding under the timing tower. Her name is Juno. Bring her in."
+        ],
+        "done": [
+          "Juno|They came out of the racers' camp at sunset. I've been under here since.",
+          "Sam|There are people holding the diner. Let's go."
+        ]
+      },
+      {
+        "id": "diner",
+        "kind": "hold",
+        "verb": "BRING IN",
+        "effect": "escort-end",
+        "needsEscort": true,
+        "scene": "diner-door",
+        "door": true,
+        "objective": "Take Juno to the diner (she follows you)",
+        "short": "the diner",
+        "brief": [
+          "Sam|The diner. Keep Juno close."
+        ],
+        "done": [
+          "Cook|In, in! There's coffee, and there's shells. Take the shells.",
+          "Sam|Get the shutters down."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "salt-works",
+        "kind": "clear",
+        "clear": 5,
+        "verb": "FIGHT",
+        "scene": "salt-works",
+        "themes": [
+          "saltpan"
+        ],
+        "objective": "Kill the infected at the salt works",
+        "short": "the salt works",
+        "brief": [
+          "Emergency Radio|The infected are gathering at the salt works, and the helicopter's path comes right over it. Clear them before it gets here."
+        ],
+        "done": [
+          "Sam|That's the last one. White salt, and them all over it."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "strip-radio",
+        "kind": "hold",
+        "verb": "CALL IN",
+        "seconds": 4,
+        "scene": "strip-radio",
+        "themes": [
+          "saltpan"
+        ],
+        "objective": "Call the pilot on the airstrip's radio",
+        "short": "the airstrip radio",
+        "brief": [
+          "Emergency Radio|The pilot can't hear you on this set. The airstrip's hut has a proper radio. Use it to talk her in."
+        ],
+        "done": [
+          "Pilot|I hear you, Dustwater. Ten minutes. Be there."
+        ]
+      }
     ]
   ],
   "optional": [
@@ -1236,6 +1394,9 @@
         },
         "wellfield": {
           "objective": "Extra: get fuel from the crew trucks (costs time)"
+        },
+        "saltpan": {
+          "objective": "Extra: get fuel from the stranded cars (costs time)"
         }
       }
     },
@@ -1276,6 +1437,9 @@
         },
         "wellfield": {
           "objective": "Extra: help the survivor in the trailer (costs time)"
+        },
+        "saltpan": {
+          "objective": "Extra: help the survivor in the motel (costs time)"
         }
       }
     }
@@ -1594,7 +1758,7 @@
         {
           "card": "CHAPTER THREE",
           "sub": "The salt flats. Get to the helicopter.",
-          "theme": "saltflat",
+          "theme": "saltpan",
           "exit": "heli",
           "way": "the helicopter",
           "steps": 2,

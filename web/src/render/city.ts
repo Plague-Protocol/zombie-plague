@@ -58,7 +58,8 @@ const PALETTE: Partial<Record<Theme, Palette>> = {
   woods: { asphalt: 0x1a1d13, beyond: 0x0f120c, top: {} },
   // the dust town: sand and baked earth everywhere, the highway's tarmac and the dirt streets laid on it
   dusttown: { ...DUST, asphalt: 0x5a4831, beyond: 0x4a3b28, top: {} },
-  wellfield: { ...DUST, asphalt: 0x56442e, beyond: 0x463725, top: {} }, // the oil field: the same sand, darker where the oil got into it
+  wellfield: { ...DUST, asphalt: 0x56442e, beyond: 0x463725, top: {} },
+  saltpan: { ...DUST, asphalt: 0x8a877e, beyond: 0x6e6b64, top: {} }, // the salt flats: white crust everywhere, grey under the night // the oil field: the same sand, darker where the oil got into it
   ruins: { asphalt: 0x222222, beyond: 0x151413, top: { park: 0x2a2826, outskirts: 0x2a2725, residential: 0x2c2a28, industrial: 0x2a2a2a, downtown: 0x34332f }, burnt: 0.6 },
 };
 
@@ -66,7 +67,8 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
   const pal = map.theme ? PALETTE[map.theme] : undefined;
   const woods = map.theme === 'woods'; // trails and trees, not streets and blocks
   const field = map.theme === 'wellfield'; // caliche roads, well pads and pipelines across the sand
-  const dust = map.theme === 'dusttown' || field; // a highway, dirt streets and tracks across open desert
+  const salt = map.theme === 'saltpan'; // white crust, the highway across it, tracks out to what was built on nothing
+  const dust = map.theme === 'dusttown' || field || salt; // a highway, dirt streets and tracks across open desert
   const noGrid = woods || dust;
   const rng = createRng(seed ^ 0x51ed);
   const n = Math.ceil(map.size / CHUNK);
@@ -239,6 +241,30 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         for (let k = int(rng, 1, 3); k > 0; k--) fb.disc(d.x + range(rng, 2, d.w - 2), d.y + range(rng, 2, d.h - 2), range(rng, 0.8, 2), 0.03, 0x1e1a16, 8, 0.5, int(rng, 1, 1e6));
         break;
       }
+      case 'crust': { // the salt's crust: a patch of plates paler or darker than the rest, one pushed up
+        const x = d.x + d.w / 2, z = d.y + d.h / 2, r = d.w / 2;
+        fb.disc(x, z, r, 0.01, chance(rng, 0.5) ? 0x9a968c : 0x86827a, 6, 0.35, int(rng, 1, 1e6));
+        fb.disc(x + range(rng, -r * 0.3, r * 0.3), z + range(rng, -r * 0.3, r * 0.3), r * 0.45, 0.012, 0xb4b0a6, 5, 0.4, int(rng, 1, 1e6)); // a plate pushed up, catching the light
+        break;
+      }
+      case 'tracks': { // tyre tracks across the salt, two dark lines that wander off
+        const x = d.x, z = d.y + d.h / 2;
+        for (const o of [-0.8, 0.8]) fb.floor(x, z + o - 0.12, x + d.w * 1.6, z + o + 0.12, 0.012, 0x6a675f);
+        break;
+      }
+      case 'course': // the speed course: a long black line painted down the salt, a marker every so often
+        fb.floor(d.x, d.y, d.x + d.w, d.y + 0.4, 0.014, 0x18181a);
+        for (let x = d.x + 4; x < d.x + d.w; x += 20) sb.box(x, 0.6, d.y + 1.5, 0.15, 1.2, 0.15, 0xd0d0d0).box(x, 1.1, d.y + 1.5, 0.6, 0.3, 0.05, 0xc82020);
+        break;
+      case 'strip': { // an airstrip scraped flat, white edge markers down both sides
+        fb.floor(d.x, d.y, d.x + d.w, d.y + d.h, 0.012, 0x7a776f);
+        const alongX = d.w > d.h;
+        for (let u = 2; u < (alongX ? d.w : d.h); u += 8) {
+          if (alongX) { fb.floor(d.x + u, d.y + 0.3, d.x + u + 3, d.y + 0.6, 0.016, 0xe8e4d8); fb.floor(d.x + u, d.y + d.h - 0.6, d.x + u + 3, d.y + d.h - 0.3, 0.016, 0xe8e4d8); }
+          else { fb.floor(d.x + 0.3, d.y + u, d.x + 0.6, d.y + u + 3, 0.016, 0xe8e4d8); fb.floor(d.x + d.w - 0.6, d.y + u, d.x + d.w - 0.3, d.y + u + 3, 0.016, 0xe8e4d8); }
+        }
+        break;
+      }
       case 'pipespan': { // the pipeline rises over a crossing on tall H-frames: you walk under it
         const horiz = d.w > d.h, L = horiz ? d.w : d.h, cx = d.x + d.w / 2, cz = d.y + d.h / 2;
         if (horiz) sb.box(cx, 3.0, cz, L, 0.5, 0.5, 0x7a7c80, 0x8a8c90); else sb.box(cx, 3.0, cz, 0.5, 0.5, L, 0x7a7c80, 0x8a8c90);
@@ -368,6 +394,11 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
     const s = S(cx, cz), g = G(cx, cz);
     switch (b.kind) {
       case 'water': {
+        if (salt) { // the brine lake: shallow, pale, a white rim of salt where it dries at the edge
+          s.floor(b.x, b.y, b.x + b.w, b.y + b.h, -0.25, 0x3a4a52);
+          s.box(cx, -0.05, b.y + 0.6, b.w, 0.2, 1.4, 0xb8b4aa, 0xd0ccc2);
+          break;
+        }
         if (dust) { // the canyon: the ground breaks off in a layered rock lip, a long drop to a dry riverbed
           s.floor(b.x, b.y, b.x + b.w, b.y + b.h, -6, 0x2a2016);
           for (let x = b.x; x < b.x + b.w; x += 3) {
@@ -526,6 +557,44 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
           const x = horiz ? b.x + u : cx, z = horiz ? cz : b.y + u;
           s.box(x, 0.3, z, horiz ? 0.15 : 1.0, 0.6, horiz ? 1.0 : 0.15, 0x4a3c30);
         }
+        break;
+      }
+      case 'saltheap': { // a heap of salt, white and stepped, a darker skirt where it has been rained on
+        const r = Math.min(b.w, b.h) / 2;
+        s.cone(cx, 0, cz, r, b.height, 8, 0xc8c4ba, 0xe8e6e0).cone(cx + r * 0.25, 0, cz - r * 0.2, r * 0.7, b.height * 0.75, 7, 0xd0ccc2, 0xeeece6);
+        break;
+      }
+      case 'pond': { // an evaporation pond: brine pink with algae, a crust of salt round its edge, a low dike
+        s.box(cx, 0.15, cz, b.w, 0.3, b.h, 0x8a7a68, 0x9a8a76);
+        s.floor(b.x + 0.5, b.y + 0.5, b.x + b.w - 0.5, b.y + b.h - 0.5, 0.32, b.tone > 0.5 ? 0x8a5a66 : 0x6a7a80);
+        s.floor(b.x + 0.5, b.y + 0.5, b.x + b.w - 0.5, b.y + 1.1, 0.33, 0xd8d4ca);
+        break;
+      }
+      case 'bleachers': { // stepped benches for the crowd at the speed trials, a rail behind
+        for (let k = 0; k < 4; k++) s.box(cx, 0.35 + k * 0.7, b.y + b.h - 0.5 - k * 1.0, b.w, 0.18, 0.9, 0x8a8c90, 0xa8aab0).box(cx, 0.17 + k * 0.35, b.y + b.h - 0.5 - k * 1.0, b.w, 0.34 + k * 0.7, 0.1, 0x4a4c50);
+        s.box(cx, 3.2, b.y + 0.1, b.w, 0.8, 0.08, 0x5a5c60);
+        break;
+      }
+      case 'plane': { // a light plane nosed over: fuselage tipped onto its propeller, one wing in the salt, the tail up
+        const m = s.mark();
+        s.box(cx, 1.2, cz, 1.1, 1.1, 6.5, 0xd8d4c8, 0xe8e4d8).box(cx, 1.6, cz + 0.4, 8.5, 0.12, 1.6, 0xc82a20, 0xd83a30); // body, wing
+        s.box(cx, 2.2, cz - 3.0, 0.12, 1.4, 1.0, 0xc82a20).box(cx, 1.6, cz - 3.0, 3.0, 0.1, 0.8, 0xd8d4c8); // tail
+        s.box(cx, 1.2, cz + 3.4, 0.08, 1.8, 0.2, 0x2a2a2a); // the bent propeller
+        s.tiltZ(m, 0.18, cx, 0.6);
+        break;
+      }
+      case 'conveyor': { // a belt on a lattice, climbing to the top of the heap
+        for (let k = 0; k < 4; k++) { const x = b.x + (k + 0.5) * (b.w / 4); s.box(x, (0.5 + k) * b.height / 8, cz, 0.2, (1 + k * 2) * b.height / 8, 0.9, 0x5a5c60); }
+        const m = s.mark(); s.box(cx, b.height / 2, cz, b.w * 1.05, 0.25, 1.1, 0x2a2a2c, 0x3a3a3c); s.tiltZ(m, Math.atan2(b.height * 0.8, b.w), cx, b.height / 2);
+        break;
+      }
+      case 'windsock': // a pole and an orange sock, hanging limp
+        s.box(cx, b.height / 2, cz, 0.12, b.height, 0.12, 0xd0d0d0).box(cx + 0.7, b.height - 0.5, cz, 1.4, 0.4, 0.4, 0xff7a1a);
+        break;
+      case 'sign': { // the motel's sign high on its pole, the neon half dead
+        s.box(cx, b.height / 2, cz, 0.3, b.height, 0.3, 0x3a3c40).box(cx, b.height - 1.2, cz, 4.2, 2.0, 0.3, 0x1a2a3a);
+        g.facade('z+', cz + 0.16, cx - 1.8, cx + 1.4, b.height - 1.8, b.height - 0.6, 0xff4a8a);
+        lights.push({ pos: new Vector3(cx, b.height - 1.2, cz + 1.5), color: 0xff5a9a, kind: 'lamp', broken: true });
         break;
       }
       case 'pit': { // a brine pit: black, oily water in a lined pit, a bank of spoil round it
