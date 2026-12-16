@@ -847,7 +847,7 @@
         {
           "card": "CHAPTER ONE",
           "sub": "The woods. Find the way to the logging gate.",
-          "theme": "forest",
+          "theme": "woods",
           "exit": "gate",
           "way": "the logging gate",
           "steps": 1,

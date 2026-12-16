@@ -28,7 +28,7 @@ export type District = 'downtown' | 'residential' | 'park' | 'industrial' | 'out
  * woods and a logging yard, a lakeside, a gated estate, a research campus (Redwater); an army-held city, freight
  * yards (Kessington); a desert town, an oil field, the salt flats (Dustwater); a flooded quarter, burnt wasteland,
  * the ruins at ground zero (Ashmoor). */
-export type Theme = 'downtown' | 'docks' | 'edge' | 'forest' | 'woods' | 'lake' | 'estate' | 'lab' | 'blockade' | 'rail'
+export type Theme = 'downtown' | 'docks' | 'edge' | 'woods' | 'lake' | 'estate' | 'lab' | 'blockade' | 'rail'
   | 'desert' | 'oilfield' | 'saltflat' | 'marsh' | 'wasteland' | 'ruins';
 
 export interface Block {

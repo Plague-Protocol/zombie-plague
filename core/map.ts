@@ -54,10 +54,10 @@ function overlaps(a: Building, b: Building, pad: number): boolean {
 /** The hospital's name in the newer cities' districts (Port Halden's is Mercy Hospital). */
 /** Park and warehouse names for the newer towns (Port Halden keeps its own). */
 const PARK_NAME: Partial<Record<Theme, string>> = { estate: 'Pinecrest Green', lab: 'Research gardens', blockade: 'Kessington Common', rail: 'Station gardens', desert: 'Dry wash', marsh: 'The bog', wasteland: 'Dead orchard' };
-const YARD_NAME: Partial<Record<Theme, string>> = { forest: 'Timber yard', lake: 'Boat yard', estate: 'Service yard', lab: 'Lab stores', blockade: 'Army depot', rail: 'Goods sheds', oilfield: 'Pipe yard', saltflat: 'Salt works' };
+const YARD_NAME: Partial<Record<Theme, string>> = { lake: 'Boat yard', estate: 'Service yard', lab: 'Lab stores', blockade: 'Army depot', rail: 'Goods sheds', oilfield: 'Pipe yard', saltflat: 'Salt works' };
 
 const HOSPITAL_NAME: Partial<Record<Theme, string>> = {
-  forest: 'Redwater Clinic', lake: 'Lakeside Clinic', estate: 'Pinecrest Medical', lab: 'Research Infirmary', blockade: 'Field Hospital', rail: 'Kessington General',
+  lake: 'Lakeside Clinic', estate: 'Pinecrest Medical', lab: 'Research Infirmary', blockade: 'Field Hospital', rail: 'Kessington General',
   desert: 'Dustwater Clinic', oilfield: 'Company Infirmary', saltflat: 'Roadside Clinic', marsh: "St Brennan's", wasteland: 'Ashmoor General', ruins: 'Last Field Hospital',
 };
 
@@ -72,7 +72,6 @@ function assignDistricts(rng: Rng, theme: Theme): District[][] {
     for (let j = 0; j < BLOCKS; j++) {
       let k: District = 'residential';
       if (j === WATER_ROW) k = 'water';
-      else if (theme === 'forest') k = j === 1 && (i === 2 || i === 5) ? 'industrial' : (i + j) % 4 === 1 && !rim(i, j) ? 'residential' : rim(i, j) && chance(rng, 0.3) ? 'outskirts' : 'park'; // woods, a few cabins, two logging yards
       else if (theme === 'lake') k = j === WATER_ROW - 1 ? 'outskirts' : (i + j) % 3 === 0 ? 'park' : 'residential'; // cottages in the trees, the shore with its boathouses
       else if (theme === 'estate') k = rim(i, j) ? (chance(rng, 0.5) ? 'park' : 'outskirts') : 'residential'; // villas behind fences, a ring of grounds
       else if (theme === 'lab') k = i >= 2 && i <= 5 && j >= 1 && j <= 4 ? 'downtown' : j === WATER_ROW - 1 ? 'industrial' : rim(i, j) ? 'outskirts' : 'park'; // labs in the middle, lawns, tanks by the water
@@ -94,7 +93,7 @@ function assignDistricts(rng: Rng, theme: Theme): District[][] {
   }
   // 2x2 parks (woods, at the edge of town) in what is left
   const host: District = theme === 'edge' ? 'outskirts' : 'residential';
-  const parks = theme === 'edge' ? 3 : theme === 'docks' || theme === 'rail' || theme === 'forest' || theme === 'lab' || theme === 'oilfield' || theme === 'saltflat' || theme === 'ruins' ? 0 : 1;
+  const parks = theme === 'edge' ? 3 : theme === 'docks' || theme === 'rail' || theme === 'lab' || theme === 'oilfield' || theme === 'saltflat' || theme === 'ruins' ? 0 : 1;
   for (let n = parks; n > 0; n--) {
     const spots: Array<[number, number]> = [];
     for (let i = 1; i < BLOCKS - 2; i++) for (let j = 1; j < WATER_ROW - 2; j++) {
@@ -406,7 +405,7 @@ function themedBlock(theme: Theme, district: District, i: number, j: number, k: 
   const { bx, by, block, decor, rng, tryAdd, scatter, lampCorners } = k;
   const at = (lo: number, hi: number) => range(rng, lo, hi);
   const house = (x: number, y: number, w: number, h: number, height: number) => tryAdd({ kind: 'house', x, y, w, h, height, tone: next(rng) });
-  if ((theme === 'forest' || theme === 'lake') && district === 'residential') {
+  if (theme === 'lake' && district === 'residential') {
     // cabins among the pines, a dirt track, a log pile by the door
     decor.push({ kind: 'grass', x: bx + 0.5, y: by + 0.5, w: BLOCK - 1, h: BLOCK - 1 });
     decor.push({ kind: 'dirt', x: bx + at(2, 10), y: by + at(2, 10), w: at(8, 14), h: at(6, 12) });
@@ -417,18 +416,7 @@ function themedBlock(theme: Theme, district: District, i: number, j: number, k: 
     if (theme === 'lake' && chance(rng, 0.3)) lampCorners();
     return true;
   }
-  if (theme === 'forest' && district === 'industrial') {
-    // the logging yard: a sawmill shed, stacks of felled trunks, a truck left loaded
-    decor.push({ kind: 'dirt', x: bx, y: by, w: BLOCK, h: BLOCK });
-    tryAdd({ kind: 'warehouse', x: bx + 1, y: by + 1, w: at(11, 14), h: at(8, 10), height: at(5.5, 7), tone: next(rng) });
-    for (let n = int(rng, 4, 7); n > 0; n--) tryAdd(prop('logs', bx + at(1, 25), by + at(1, 22), chance(rng, 0.5), rng), 1.5);
-    if (chance(rng, 0.7)) tryAdd(prop('truck', bx + at(2, 24), by + at(12, 20), chance(rng, 0.5), rng));
-    scatter(['barrel', 'barrel'], int(rng, 1, 3));
-    lampCorners();
-    block.landmark = 'Sawmill';
-    return true;
-  }
-  if ((theme === 'forest' || theme === 'lake') && district === 'outskirts') {
+  if (theme === 'lake' && district === 'outskirts') {
     // a clearing: the campsite people fled to, tents left standing, a fire long out
     decor.push({ kind: 'dirt', x: bx + 1, y: by + 1, w: BLOCK - 2, h: BLOCK - 2 });
     if (theme === 'lake' && j === WATER_ROW - 1) { // the shore: boathouses with their doors to the water
@@ -842,12 +830,12 @@ export function generateMap(seed: number, theme: Theme = 'downtown'): MapData {
         }
         case 'park': {
           decor.push({ kind: 'grass', x: bx, y: by, w: BLOCK, h: BLOCK });
-          const woods = theme === 'edge' || theme === 'forest' || theme === 'lake'; // no lamps out here: thick trees, half of them dead
+          const woods = theme === 'edge' || theme === 'lake'; // no lamps out here: thick trees, half of them dead
           if (!woods) lampCorners();
           const n = woods ? int(rng, 12, 18) : int(rng, 6, 10);
           for (let k = 0; k < n; k++) tryAdd(prop(woods && chance(rng, 0.45) ? 'deadtree' : 'tree', bx + range(rng, 1, BLOCK - 2), by + range(rng, 1, BLOCK - 2), false, rng), woods ? 1.6 : 2.2);
           if (!woods) scatter(['bench', 'bench', 'barricade'], int(rng, 1, 3));
-          if (theme !== 'forest' && theme !== 'lake') block.landmark = PARK_NAME[theme] ?? (woods ? 'Halden Woods' : 'Halden Park'); // (a town in the pines names none: they are everywhere)
+          if (theme !== 'lake') block.landmark = PARK_NAME[theme] ?? (woods ? 'Halden Woods' : 'Halden Park'); // (a town in the pines names none: they are everywhere)
           break;
         }
         case 'industrial': {
