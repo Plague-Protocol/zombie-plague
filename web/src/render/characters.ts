@@ -39,8 +39,8 @@ export interface CharacterAssets {
 export async function loadCharacterAssets(): Promise<CharacterAssets> {
   const base = `${import.meta.env.BASE_URL}assets/characters/`;
   const [gltf, meta] = await Promise.all([
-    new GLTFLoader().loadAsync(`${base}character.glb`),
-    fetch(`${base}character.json`).then((r) => r.json() as Promise<{ height: number; clips: Record<string, ClipMeta> }>),
+    new GLTFLoader().loadAsync(`${base}character.glb?v=${__ASSETS__}`),
+    fetch(`${base}character.json?v=${__ASSETS__}`).then((r) => r.json() as Promise<{ height: number; clips: Record<string, ClipMeta> }>),
   ]);
   const scale = HEIGHT / meta.height;
   const clips = new Map<ClipName, AnimationClip>();
@@ -68,7 +68,7 @@ export async function loadCharacterAssets(): Promise<CharacterAssets> {
 }
 
 async function skinMaterial(name: SkinName): Promise<Material> {
-  const map = await new TextureLoader().loadAsync(`${import.meta.env.BASE_URL}assets/characters/${name}.png`);
+  const map = await new TextureLoader().loadAsync(`${import.meta.env.BASE_URL}assets/characters/${name}.png?v=${__ASSETS__}`);
   map.colorSpace = SRGBColorSpace;
   map.flipY = true; // the converted UVs use three's convention (v=0 at bottom), not glTF's
   // crisp up close, but averaged when small on screen: one texel picked per pixel, with no mipmaps, makes a

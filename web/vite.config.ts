@@ -35,10 +35,22 @@ function offlineList(): Plugin {
   };
 }
 
+/** A hash of the models and characters (public/assets/models, public/assets/characters): their version. They are
+ * cached for a day under fixed names, so without it a phone kept an old models.glb with no flamethrower in it. */
+function assetsVersion(): string {
+  const h = createHash('sha1');
+  for (const d of ['models', 'characters']) {
+    const dir = fileURLToPath(new URL(`./public/assets/${d}`, import.meta.url));
+    for (const n of readdirSync(dir).sort()) h.update(n).update(readFileSync(join(dir, n)));
+  }
+  return h.digest('hex').slice(0, 10);
+}
+
 export default defineConfig({
   plugins: [offlineList()],
   // the rules this build plays by: stamped on every night's log, so the server can tell an update from a bad replay
-  define: { __RULES__: JSON.stringify(rulesId(fileURLToPath(new URL('../core', import.meta.url)))) },
+  // and the models' version: a hash of the 3D files, asked for in their address, so a browser never keeps an old copy
+  define: { __RULES__: JSON.stringify(rulesId(fileURLToPath(new URL('../core', import.meta.url)))), __ASSETS__: JSON.stringify(assetsVersion()) },
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 700,

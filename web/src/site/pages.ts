@@ -217,7 +217,9 @@ function mountOffline(root: HTMLElement): void {
   void show();
 }
 /** A city's threat as five skulls, as many lit as it is hard (Port Halden one, each city after one more). */
-const skulls = (n: number) => Array.from({ length: 5 }, (_, k) => `<i class="${k <= n ? 'on' : ''}">&#9760;</i>`).join('');
+/** Drawn, not the ☠ character: iPhones show that as a colour emoji, all five bright whatever the threat. */
+const SKULL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.9 2 3 5.7 3 10.4c0 2.7 1.3 4.9 3.3 6.3V20c0 .9.7 1.5 1.5 1.5h1.4v-2h1.6v2h2.4v-2h1.6v2h1.4c.8 0 1.5-.6 1.5-1.5v-3.3c2-1.4 3.3-3.6 3.3-6.3C21 5.7 17.1 2 12 2zM8.4 14.6a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4zm7.2 0a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4zM12 17.2l-1.4-2.4h2.8L12 17.2z"/></svg>';
+const skulls = (n: number) => Array.from({ length: 5 }, (_, k) => `<i class="${k <= n ? 'on' : ''}">${SKULL}</i>`).join('');
 /** The campaign: the cities in order, each harder than the one before; one opens once the one before it has been got
  * out of. Tap one to choose where campaign and gentle nights go. */
 function cityPicker(): string {

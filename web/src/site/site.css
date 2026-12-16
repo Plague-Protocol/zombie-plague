@@ -1905,3 +1905,8 @@ html.ready-open, html.ready-open body { overflow: hidden; }
 .rdrop { font: 12px system-ui, sans-serif; padding: 4px 6px; color: #c98a7a; background: transparent; border: 1px solid rgba(201,138,122,.35); cursor: pointer; }
 .rdrop:hover { color: #ff9a85; border-color: rgba(255,154,133,.6); }
 .ralways { font: 12px system-ui, sans-serif; padding: 4px 6px; text-align: center; color: #5f7258; }
+
+/* the threat skulls are drawn (pages.ts SKULL): a character turned into a colour emoji on iPhones */
+.threat i { display: inline-flex; }
+.threat svg { width: 1em; height: 1em; fill: currentColor; display: block; }
+.threat i.on svg { filter: drop-shadow(0 0 4px rgba(224,72,58,.6)); }

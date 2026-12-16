@@ -1,6 +1,7 @@
 // Vehicle and weapon models (built by tools/build-models.mjs into one GLB). Each is one vertex-coloured
 // mesh; parts in the marker colour (magenta: r = b, g = 0) take the owner's finish, a car's paint or a
 // gun's furniture. That is the hook for personal assets: same model, own finish.
+import { report } from '../net/report';
 import { type BufferGeometry, Color, Mesh, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
@@ -12,7 +13,7 @@ const defs = new Map<string, Def>();
 const painted = new Map<string, BufferGeometry>();
 const tint = new Color();
 
-export async function loadModels(url = `${import.meta.env.BASE_URL}assets/models/models.glb`): Promise<void> {
+export async function loadModels(url = `${import.meta.env.BASE_URL}assets/models/models.glb?v=${__ASSETS__}`): Promise<void> {
   const gltf = await new GLTFLoader().loadAsync(url);
   for (const o of gltf.scene.children) {
     if (!(o instanceof Mesh)) continue;
@@ -22,9 +23,14 @@ export async function loadModels(url = `${import.meta.env.BASE_URL}assets/models
   }
 }
 
+/** What stands in for a model the loaded file does not have (an old copy of it): the nearest one there is. */
+const STAND_IN: Partial<Record<ModelName, ModelName>> = { flamer: 'rifle', revolver: 'pistol', katana: 'machete', hunting: 'rifle', smg: 'rifle', crossbow: 'shotgun', chainsaw: 'axe', sledge: 'axe' };
+const missing = new Set<string>();
 function def(name: ModelName): Def {
-  const d = defs.get(name);
+  const d = defs.get(name) ?? defs.get(STAND_IN[name] ?? 'pistol') ?? defs.values().next().value;
   if (!d) throw new Error(`model ${name} not loaded`);
+  // drawn with a stand-in rather than stopping the game: said once, so it is fixed
+  if (!defs.has(name) && !missing.has(name)) { missing.add(name); report(new Error(`model ${name} missing: a stand-in is drawn`), 'models'); }
   return d;
 }
 
