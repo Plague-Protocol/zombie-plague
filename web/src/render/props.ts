@@ -306,7 +306,9 @@ export type StoryItem =
   | 'key' | 'keycard' | 'map' | 'medkit' | 'fuel' | 'insulin' | 'fuse' | 'flare'
   | 'battery' | 'map-piece' | 'note' | 'antibiotics' | 'cutters' | 'water' | 'bait'
   /** The woods: a felling axe; a bundle of dry sticks tied with twine. */
-  | 'axe' | 'kindling';
+  | 'axe' | 'kindling'
+  /** The dust town: sticks of dynamite taped in a bundle, a fuse coiled on them. */
+  | 'dynamite';
 
 export function storyItem(kind: StoryItem): Group {
   const g = new Group();
@@ -387,6 +389,12 @@ export function storyItem(kind: StoryItem): Group {
       for (let k = 0; k < 6; k++) b.box((k % 3 - 1) * 0.07, 0.06 + Math.floor(k / 3) * 0.08, 0, 0.06, 0.06, 0.8 - (k % 2) * 0.12, k % 2 ? 0x7a5e3a : 0x8a6a42);
       for (const z of [-0.2, 0.2]) b.box(0, 0.1, z, 0.26, 0.2, 0.03, 0xb8a070);
       glintH = 0.45;
+      break;
+    case 'dynamite': // red sticks taped three and three, a fuse curling off the end
+      for (let k = 0; k < 6; k++) b.box((k % 3 - 1) * 0.1, 0.06 + Math.floor(k / 3) * 0.1, 0, 0.09, 0.09, 0.5, 0xb02a20, 0xc83a2a);
+      for (const z of [-0.12, 0.12]) b.box(0, 0.11, z, 0.33, 0.22, 0.04, 0x8a8a80);
+      b.box(0.05, 0.2, 0.32, 0.03, 0.03, 0.2, 0xd8c8a0);
+      glintH = 0.5;
       break;
     case 'bait': // a cool box, lid ajar, blood on the side
       b.box(0, 0.18, 0, 0.6, 0.36, 0.38, 0xe8e8e2, 0xf0f0ea).box(0.1, 0.38, 0, 0.62, 0.04, 0.4, 0x3a6ad8).box(-0.31, 0.12, 0.05, 0.005, 0.14, 0.12, 0x6a0a0a);

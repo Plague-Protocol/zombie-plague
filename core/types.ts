@@ -14,6 +14,9 @@ export type ObstacleKind =
   | 'logs' | 'tent' | 'lab'
   /** The woods: a fallen trunk lying across the forest floor, a fire lookout tower on its four legs. */
   | 'trunk' | 'lookout'
+  /** The dust town: a wooden false-front on Main Street, the water tower, a wind pump, a mesa of layered rock, a power
+   * pole by the highway, a white-boarded chapel. */
+  | 'front' | 'watertower' | 'windpump' | 'mesa' | 'pole' | 'chapel'
   /** A walk-in building's walls, and the counters and shelving inside it. */
   | 'wall' | 'counter';
 
@@ -28,7 +31,7 @@ export type District = 'downtown' | 'residential' | 'park' | 'industrial' | 'out
  * woods and a logging yard, a lakeside, a gated estate, a research campus (Redwater); an army-held city, freight
  * yards (Kessington); a desert town, an oil field, the salt flats (Dustwater); a flooded quarter, burnt wasteland,
  * the ruins at ground zero (Ashmoor). */
-export type Theme = 'downtown' | 'docks' | 'edge' | 'woods' | 'lake' | 'estate' | 'lab' | 'blockade' | 'rail'
+export type Theme = 'downtown' | 'docks' | 'edge' | 'woods' | 'dusttown' | 'lake' | 'estate' | 'lab' | 'blockade' | 'rail'
   | 'desert' | 'oilfield' | 'saltflat' | 'marsh' | 'wasteland' | 'ruins';
 
 export interface Block {
@@ -51,7 +54,9 @@ export interface Decor {
     /** Drifted sand, salt crust, ash, standing floodwater (you wade through it), a blast crater. */
     | 'sand' | 'salt' | 'ash' | 'flood' | 'crater'
     /** The woods: a clearing's grass, ferns and brush under the trees, a stump, a ring of stones round a fire, a river's bank. */
-    | 'clearing' | 'brush' | 'stump' | 'campfire' | 'bank';
+    | 'clearing' | 'brush' | 'stump' | 'campfire' | 'bank'
+    /** The dust town: the boardwalk before the false fronts, scrub, a tumbleweed, bleached bones, a graveyard. */
+    | 'boardwalk' | 'scrub' | 'tumbleweed' | 'bones' | 'graves';
   x: number;
   y: number;
   w: number;
@@ -73,6 +78,8 @@ export interface Building {
   h: number;
   height: number; // visual only
   tone: number; // visual only, 0..1
+  /** A false front on Main Street's south side: its front faces north (the rest face south). Visual only. */
+  north?: boolean;
 }
 
 /**
@@ -132,7 +139,7 @@ export interface MapData {
   gridCell: number;
   gridN: number;
   /** The woods: trails instead of streets, each a line of points (`w` wide; a logging track is wider, for trucks). */
-  paths?: Array<{ pts: Vec2[]; w: number; track: boolean }>;
+  paths?: Array<{ pts: Vec2[]; w: number; track: boolean; /** The dust town: the highway, a dirt street or track, the dry wash. */ kind?: 'road' | 'dirt' | 'wash' }>;
 }
 
 import type { Archetype, Effect, PuzzleKind, Skin } from './content';

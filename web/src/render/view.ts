@@ -26,7 +26,7 @@ const ELEVATION = (52 * Math.PI) / 180; // camera pitch: steeper than isometric 
 const YAW = Math.PI / 4; // fixed yaw (matches the control mapping)
 const POOL_LIGHTS = Math.max(0, Math.min(6, Number(params.get('lights') ?? 3))); // real lights at nearby lamps/fires
 /** Steps you stand up to work, the thing at chest height: a counter, a desk, a door, a panel, a wheel, a gate, a phone, a talk. The rest is low down, and you kneel to it. */
-const STAND_SCENES = ['pharmacy', 'butcher', 'radio-shop', 'office-desk', 'map-crate', 'security-door', 'mother', 'shelter-door', 'church',
+const STAND_SCENES = ['jail-cell', 'windpump-brake', 'rail-signal', 'powder-shed', 'pharmacy', 'butcher', 'radio-shop', 'office-desk', 'map-crate', 'security-door', 'mother', 'shelter-door', 'church',
   'fuse-box', 'gas-valve', 'gate', 'chained-gate', 'barricade', 'phone-booth', 'survivor-talk', 'loading-dock',
   'fallen-tree', 'ranger-door', 'ranger-radio', 'logging-truck', 'signal-fire'];
 const FOG = 0x0a0e16; // a dark night blue, not black: the far streets fade into it
@@ -782,6 +782,65 @@ export class GameView {
           for (const sx of [-1.3, 1.3]) for (const sz of [0, -3, -6]) b.box(x + sx, gy + 0.45, z + sz, 0.4, 0.9, 0.9, 0x0b0b0c);
           itemAt = { x: x + 1.9, z: z + 0.6, yaw: 0.2 };
           break;
+        // ---- the dust town
+        case 'fallen-sheriff': // the sheriff face down outside his office, his hat rolled off, his star in the dust
+          person(id, 'humanMaleA', 'Death', { x, y: z }, 1.9, { once: true });
+          b.box(x + 0.9, gy + 0.05, z - 0.6, 0.75, 0.1, 0.75, 0x4a3420).box(x + 0.9, gy + 0.2, z - 0.6, 0.42, 0.22, 0.42, 0x4a3420);
+          b.box(x - 0.6, gy + 0.02, z + 0.5, 0.14, 0.02, 0.14, 0xd8b030);
+          itemAt = { x: t.pos.x + 0.6, z: t.pos.y + 0.5, yaw: 0.8 };
+          break;
+        case 'jail-cell': // a barred door in the jailhouse wall, the deputy crouched behind it
+          if (!t.door) { gate(id, x, z, gy); itemAt = null; break; }
+          wallGate(t, false);
+          if (t.escort) {
+            const D = t.door, nx = (t.pos.x - D.x) / 1.8, nz = (t.pos.y - D.y) / 1.8;
+            person(id, t.escort.skin, 'Kneel', { x: D.x + nx * 0.9, y: D.y + nz * 0.9 }, Math.PI / 2 - Math.atan2(nz, nx), { leaves: true, scale: t.escort.scale });
+          }
+          itemAt = null;
+          break;
+        case 'windpump-brake': { // a wind pump over a stock tank, its brake lever red at the foot; water in the tank once it turns
+          for (const [ox, oz] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]] as const) b.box(x - 1.6 + ox, gy + 3, z - 1.6 + oz, 0.1, 6, 0.1, 0x5a5c60);
+          for (let y = 1; y < 6; y += 1.6) b.box(x - 1.6, gy + y, z - 1, 1.2, 0.07, 0.07, 0x5a5c60);
+          const fan = new MeshBuilder();
+          for (let k = 0; k < 10; k++) { const m = fan.mark(); fan.box(0.85, 0, 0, 1.3, 0.22, 0.04, 0x9a9ca0); fan.tiltZ(m, (k / 10) * Math.PI * 2, 0, 0); }
+          fan.box(0, 0, -0.3, 0.3, 0.3, 0.6, 0x3a3c40).box(0, 0, -1.3, 0.06, 0.8, 1.4, 0x8a8c90);
+          add(id, new Mesh(fan.build(), new MeshLambertMaterial({ vertexColors: true })), x - 1.6, z - 0.9, 0, false, { scenery: true, always: true, y: gy + 6.2 });
+          b.prism(x + 1.3, gy + 0.4, z + 0.7, 1.2, 0.8, 10, 0x6a6c70, 0x2a2c30);
+          add(id, basic(new MeshBuilder().disc(0, 0, 1.1, 0.72, 0x3a6a8a, 10)), x + 1.3, z + 0.7, 0, true, { scenery: true, y: gy });
+          b.box(x - 0.6, gy + 0.6, z - 0.4, 0.12, 1.2, 0.12, 0xa02020);
+          itemAt = null;
+          break;
+        }
+        case 'powder-shed': // a squat plank shed, a red danger board on its door, boxes of explosive stacked by it
+          b.box(x - 1.7, gy + 1.1, z - 1.7, 2.6, 2.2, 2.2, 0x5a4630, 0x4a3a28).box(x - 1.7, gy + 1.6, z - 0.58, 1.2, 0.6, 0.04, 0xb02020);
+          for (const [ox, oz, h] of [[0.5, -0.7, 0.5], [1.2, -0.5, 0.5], [0.8, -0.6, 1.0]] as const) b.box(x + ox, gy + h - 0.25, z + oz, 0.6, 0.5, 0.45, 0x8a6a40, 0x9a7a4a);
+          itemAt = { x: x + 0.3, z: z + 0.6, yaw: 0.3 };
+          break;
+        case 'rockslide': { // boulders come down across the road; once blown, stones scattered round a black scorch
+          const pile = new MeshBuilder();
+          for (const [ox, oz, r, h] of [[-2.2, 0, 1.2, 1.6], [-0.7, 0.4, 1.4, 2.3], [0.9, -0.2, 1.1, 1.6], [2.2, 0.5, 0.9, 1.1], [0, -1, 0.8, 0.9], [-1.4, 1.2, 0.7, 0.8]] as const) pile.prism(ox, h / 2, oz, r, h, 6, 0x6a4a34, 0x7a5a40);
+          add(id, new Mesh(pile.build(), new MeshLambertMaterial({ vertexColors: true })), x - 1, z, 0.3, false, { scenery: true });
+          const bits = new MeshBuilder().disc(0, 0, 2.8, 0.02, 0x141210, 10, 0.4, 5);
+          for (const [ox, oz] of [[-3.5, 0.5], [-1.5, -2.2], [1.8, 1.9], [3.6, -0.6], [0.4, 2.8], [-2.6, 2.4]] as const) bits.prism(ox, 0.25, oz, 0.45, 0.5, 5, 0x6a4a34, 0x7a5a40);
+          add(id, new Mesh(bits.build(), new MeshLambertMaterial({ vertexColors: true })), x - 1, z, 0.3, true, { scenery: true });
+          itemAt = null;
+          break;
+        }
+        case 'corral': // a split-rail fence round a pen, open on one side, a trough and a hay bale inside
+          for (const [x0, z0, x1, z1] of [[-3.5, -3.5, 3.5, -3.5], [-3.5, -3.5, -3.5, 3.5], [3.5, -3.5, 3.5, 3.5], [-3.5, 3.5, 0, 3.5]] as const) {
+            const len = Math.hypot(x1 - x0, z1 - z0), n = Math.round(len / 1.75);
+            for (let k = 0; k <= n; k++) b.box(x + x0 + ((x1 - x0) * k) / n, gy + 0.7, z + z0 + ((z1 - z0) * k) / n, 0.16, 1.4, 0.16, 0x4a3a28);
+            for (const y of [0.6, 1.15]) b.box(x + (x0 + x1) / 2, gy + y, z + (z0 + z1) / 2, Math.max(0.1, Math.abs(x1 - x0)), 0.12, Math.max(0.1, Math.abs(z1 - z0)), 0x6a5238);
+          }
+          b.box(x + 1.5, gy + 0.3, z - 2.6, 2.2, 0.6, 0.7, 0x5a5c60).box(x - 2, gy + 0.45, z + 1, 1.2, 0.9, 0.9, 0xb89a50, 0xc8aa5a);
+          itemAt = null;
+          break;
+        case 'rail-signal': // a signal post by the line, its lamp red; once the flares are set they burn along the rails
+          b.box(x, gy + 2, z, 0.2, 4, 0.2, 0x2a2c30).box(x, gy + 4.1, z + 0.12, 0.5, 0.9, 0.25, 0x1a1a1a);
+          lamps(id, x, z + 0.28, gy + 4.3);
+          for (const o of [-2.5, 0, 2.5]) add(id, burningFlare(), x + o, z + 1.6, 0.3 * o, true, { burning: true });
+          itemAt = null;
+          break;
         default: break; // jerrycans, medkit: just the thing itself
       }
       if (def.item && itemAt) add(id, storyItem(def.item as StoryItem), itemAt.x, itemAt.z, itemAt.yaw ?? 0.4, false, itemAt.y !== undefined ? { y: itemAt.y } : {});
@@ -1531,7 +1590,9 @@ export class GameView {
   /** The ladders: two rails and the rungs between them, up the wall from the street to the roof's edge. */
   /** A walk-in building's walls (a unit tall: scaled to its height, or down to knee height while you are inside) and its roof. */
   private walkInMesh(s: GameState, it: Interior): { it: Interior; walls: Mesh; roof: Mesh; h: number } {
-    const base = new Color().setHSL(0.06 + it.tone * 0.5, 0.06, 0.2 + it.tone * 0.12), side = base.getHex(), top = base.clone().offsetHSL(0, 0, 0.08).getHex();
+    const base = s.map.theme === 'dusttown' ? new Color().setHSL(0.07 + it.tone * 0.03, 0.3, 0.24 + it.tone * 0.1) // weathered planks on Main Street
+      : new Color().setHSL(0.06 + it.tone * 0.5, 0.06, 0.2 + it.tone * 0.12);
+    const side = base.getHex(), top = base.clone().offsetHSL(0, 0, 0.08).getHex();
     const wb = new MeshBuilder();
     for (const b of s.map.buildings) {
       if (b.kind !== 'wall' || b.x < it.x - 0.01 || b.y < it.y - 0.01 || b.x + b.w > it.x + it.w + 0.01 || b.y + b.h > it.y + it.h + 0.01) continue;

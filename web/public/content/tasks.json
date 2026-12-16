@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "story": {
     "tier": [
       [],
@@ -125,6 +125,16 @@
         ],
         "done": [
           "Sam|The trail map. The way out is marked: {way}. Let's go."
+        ]
+      },
+      "dusttown": {
+        "objective": "Find the county map in the sheriff's truck",
+        "short": "the county map",
+        "brief": [
+          "Emergency Radio|The sheriff's truck near here has a county map. It shows the way out to the oil field. Find it."
+        ],
+        "done": [
+          "Sam|The county map. The way out is marked: {way}. Let's go."
         ]
       }
     }
@@ -893,6 +903,171 @@
           "Sam|It's running. And it's loud. They'll be coming."
         ]
       }
+    ],
+    [
+      {
+        "id": "sheriff-keys",
+        "kind": "hold",
+        "verb": "TAKE KEYS",
+        "scene": "fallen-sheriff",
+        "item": "key",
+        "themes": [
+          "dusttown"
+        ],
+        "objective": "Take the cell keys from the sheriff",
+        "short": "the sheriff's keys",
+        "brief": [
+          "Emergency Radio|Someone is locked in a cell at the sheriff's office. The sheriff had the keys. He's lying outside his office. Get them."
+        ],
+        "done": [
+          "Sam|Sorry, Sheriff. I need these more than you do now."
+        ]
+      },
+      {
+        "id": "jail",
+        "kind": "hold",
+        "verb": "OPEN CELL",
+        "seconds": 3,
+        "effect": "escort-start",
+        "scene": "jail-cell",
+        "door": true,
+        "escort": {
+          "name": "Deputy Ruiz",
+          "skin": "humanFemaleA",
+          "behind": "Sam|Ruiz, stay behind me. Keep up."
+        },
+        "objective": "Open the cell and get the deputy out",
+        "short": "the jail",
+        "brief": [
+          "Sam|The jail. Whoever is in there has been waiting a long time."
+        ],
+        "done": [
+          "Deputy Ruiz|I locked myself in when they came. Three days. The preacher at the chapel said he'd keep a light on.",
+          "Sam|Then that's where we're going."
+        ]
+      },
+      {
+        "id": "chapel",
+        "kind": "hold",
+        "verb": "BRING IN",
+        "effect": "escort-end",
+        "needsEscort": true,
+        "scene": "church",
+        "door": true,
+        "objective": "Take Deputy Ruiz to the chapel (she follows you)",
+        "short": "the chapel",
+        "brief": [
+          "Sam|The chapel. Keep Ruiz close."
+        ],
+        "done": [
+          "Preacher|Inside, quickly. Take these shells. The Lord provides, and so did the sheriff.",
+          "Sam|Bar the door."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "windpump",
+        "kind": "hold",
+        "verb": "FREE IT",
+        "seconds": 5,
+        "scene": "windpump-brake",
+        "themes": [
+          "dusttown"
+        ],
+        "objective": "Free the jammed wind pump so the water tank fills",
+        "short": "the wind pump",
+        "brief": [
+          "Emergency Radio|There are people hiding at the rail depot with no water. The wind pump that fills the town's tank is jammed. Free its brake."
+        ],
+        "done": [
+          "Sam|It's turning. Water's coming. That creak carries a long way out here."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "dynamite",
+        "kind": "hold",
+        "verb": "TAKE IT",
+        "scene": "powder-shed",
+        "item": "dynamite",
+        "themes": [
+          "dusttown"
+        ],
+        "objective": "Take the dynamite from the supply yard's powder shed",
+        "short": "the dynamite",
+        "brief": [
+          "Emergency Radio|Rocks came down across the road out to the oil field. The supply yard keeps dynamite for the wells. Get some."
+        ],
+        "done": [
+          "Sam|Dynamite. Old, and sweating. Carefully."
+        ]
+      },
+      {
+        "id": "rockslide",
+        "kind": "hold",
+        "verb": "LIGHT FUSE",
+        "seconds": 3,
+        "effect": "horde",
+        "scene": "rockslide",
+        "objective": "Blow the rocks blocking the road",
+        "short": "the rockslide",
+        "brief": [
+          "Sam|The rockslide. Set it, light it, and run."
+        ],
+        "done": [
+          "Sam|The road's open. Every one of them heard that."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "corral",
+        "kind": "clear",
+        "clear": 5,
+        "verb": "FIGHT",
+        "scene": "corral",
+        "themes": [
+          "dusttown"
+        ],
+        "objective": "Kill the infected in the ranch's corral",
+        "short": "the corral",
+        "brief": [
+          "Emergency Radio|The rancher's family is shut in the barn, and the infected are in the corral outside it. Clear the corral so they can run."
+        ],
+        "done": [
+          "Sam|That's the last of them. Go, now, while it's quiet."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "rail-flares",
+        "kind": "collect",
+        "verb": "SET FLARES",
+        "scene": "rail-signal",
+        "effect": "lure",
+        "themes": [
+          "dusttown"
+        ],
+        "parts": {
+          "count": 3,
+          "item": "flare",
+          "name": "road flares",
+          "objective": "Find road flares ({got}/{of})",
+          "fit": "Set the flares on the line",
+          "ready": "Sam|Three flares. Now the line at the depot."
+        },
+        "objective": "Set flares on the railway so the freight train stops",
+        "short": "the rail signal",
+        "brief": [
+          "Emergency Radio|A freight train comes through Dustwater tonight. Set flares on the line at the depot so the driver knows there are people here. Find three road flares."
+        ],
+        "done": [
+          "Sam|They're burning. The driver will see them. So will everything else."
+        ]
+      }
     ]
   ],
   "optional": [
@@ -913,6 +1088,9 @@
       "themed": {
         "woods": {
           "objective": "Extra: get fuel from the trucks (costs time)"
+        },
+        "dusttown": {
+          "objective": "Extra: get fuel from the pickups (costs time)"
         }
       }
     },
@@ -947,6 +1125,9 @@
       "themed": {
         "woods": {
           "objective": "Extra: help the survivor at the campsite (costs time)"
+        },
+        "dusttown": {
+          "objective": "Extra: help the survivor in the motel (costs time)"
         }
       }
     }
@@ -1226,8 +1407,8 @@
       "chapters": [
         {
           "card": "CHAPTER ONE",
-          "sub": "The dust town. Find the gate out to the oil field.",
-          "theme": "desert",
+          "sub": "The dust town. Find the way out to the oil field.",
+          "theme": "dusttown",
           "exit": "gate",
           "way": "the gate on the highway",
           "steps": 2,

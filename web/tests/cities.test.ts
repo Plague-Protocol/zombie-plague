@@ -58,9 +58,10 @@ describe('cities', () => {
     expect(kinds('redwater', 3).has('lab')).toBe(true);
     expect(kinds('kessington', 0).has('tent')).toBe(true); // the army's posts
     expect(chapterOf('redwater', 2, 7).map.decor.some((d) => d.kind === 'pool')).toBe(true); // the estate
-    // Dustwater: cactus and adobe in the sand, pump jacks and tanks on the oil field, salt and boulders on the flats
-    expect(kinds('dustwater', 0).has('cactus')).toBe(true);
-    expect(chapterOf('dustwater', 0, 7).map.decor.some((d) => d.kind === 'sand')).toBe(true);
+    // Dustwater: a highway town of false fronts in the desert (cactus, mesas), pump jacks and tanks on the oil field,
+    // salt and boulders on the flats
+    expect(kinds('dustwater', 0).has('front') && kinds('dustwater', 0).has('cactus') && kinds('dustwater', 0).has('mesa')).toBe(true);
+    expect(chapterOf('dustwater', 0, 7).map.paths?.some((p) => p.kind === 'road')).toBe(true);
     expect(kinds('dustwater', 1).has('jack') && kinds('dustwater', 1).has('tank')).toBe(true);
     expect(kinds('dustwater', 2).has('rock')).toBe(true);
     expect(chapterOf('dustwater', 2, 7).map.decor.some((d) => d.kind === 'salt')).toBe(true);

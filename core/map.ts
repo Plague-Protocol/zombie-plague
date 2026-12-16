@@ -3,6 +3,7 @@ import type { Block, Building, Decor, District, HideSpot, Interior, Ladder, MapD
 import { INTERIORS, LADDERS, PILEUPS, STORE_COUNT } from './config';
 import { dhypot } from './dmath';
 import { generateWoods } from './woods';
+import { generateDustTown } from './dusttown';
 
 // World scale: a character is 2.8 units tall (about 1.75 m), so 1 unit is about 0.63 m.
 export const BLOCKS = 8;
@@ -183,13 +184,13 @@ const DOORWAY = 2.6; // wide enough that a nav cell always fits through (its mid
  * becomes four walls with a doorway on its street side, and the roomier ones get a counter and a row of shelving. The
  * building's own entry in `obstacles` becomes its first wall (indices others keep stay right); the rest go on the end.
  */
-function carveInteriors(seed: number, obstacles: Building[], keepAway: Vec2[]): Interior[] {
+export function carveInteriors(seed: number, obstacles: Building[], keepAway: Vec2[], opts: { kinds?: ObstacleKind[]; out?: (b: Building) => Vec2 } = {}): Interior[] {
   const rng = fork(seed, 'interiors');
   const out: Interior[] = [];
   const free = (x: number, y: number, w: number, h: number, self: Building) =>
     obstacles.every((o) => o === self || o.x >= x + w || o.x + o.w <= x || o.y >= y + h || o.y + o.h <= y);
   const roomy = (b: Building) => Math.min(b.w, b.h);
-  const cands = shuffle(rng, obstacles.filter((b) => (b.kind === 'building' || b.kind === 'shop') && roomy(b) >= 6.6))
+  const cands = shuffle(rng, obstacles.filter((b) => (opts.kinds ? opts.kinds.includes(b.kind) : b.kind === 'building' || b.kind === 'shop') && roomy(b) >= 6.6))
     .sort((a, b) => (roomy(b) >= 9 ? 1 : 0) - (roomy(a) >= 9 ? 1 : 0)); // a low block first: room for a counter and shelving
   for (const b of cands) {
     if (out.length >= INTERIORS) break;
@@ -197,7 +198,7 @@ function carveInteriors(seed: number, obstacles: Building[], keepAway: Vec2[]): 
     // the door goes on the side nearest the street, if the pavement in front of it is clear
     const bi = Math.floor((b.x - STREET) / PITCH), bj = Math.floor((b.y - STREET) / PITCH);
     const bx = STREET + bi * PITCH, by = STREET + bj * PITCH;
-    const sides = ([
+    const sides = opts.out ? [{ n: opts.out(b), gap: 0 }] : ([
       { n: { x: -1, y: 0 }, gap: b.x - bx }, { n: { x: 1, y: 0 }, gap: bx + BLOCK - (b.x + b.w) },
       { n: { x: 0, y: -1 }, gap: b.y - by }, { n: { x: 0, y: 1 }, gap: by + BLOCK - (b.y + b.h) },
     ]).sort((p, q) => p.gap - q.gap);
@@ -705,6 +706,7 @@ function newerBlock(theme: Theme, district: District, i: number, j: number, k: B
  */
 export function generateMap(seed: number, theme: Theme = 'downtown'): MapData {
   if (theme === 'woods') return generateWoods(seed);
+  if (theme === 'dusttown') return generateDustTown(seed);
   const rng = createRng(seed);
   const xr = createRng(seed ^ 0xb111d5); // the buildings added later have their own stream, so the rest of the city does not move
   const districts = assignDistricts(rng, theme);
