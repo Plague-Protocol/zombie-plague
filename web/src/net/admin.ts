@@ -3,6 +3,7 @@
 // decided by the server (a signed-in wallet in ADMIN_ADDRESSES, or one holding a contract's admin role). Pausing a
 // contract and taking the fees out are sent from the admin's own wallet straight to the contracts.
 import { account, apiBase, signIn } from './account';
+import { displayName } from '../../../core/names';
 
 interface Overview {
   you: string;
@@ -340,7 +341,7 @@ export function openAdmin(parent?: HTMLElement): void {
       const t = el('table'); t.innerHTML = '<tr><th>Account</th><th>Failed</th><th>Replayed</th><th></th></tr>';
       for (const x of o.suspicious) {
         const tr = el('tr'); const who = el('td');
-        if (x.name) who.append(el('b', x.name), document.createTextNode(' '));
+        who.append(el('b', displayName(x)), document.createTextNode(' '));
         who.append(el('code', x.address));
         if (x.reason) who.append(el('div', `Last: ${x.reason}`, 'cmd-note')); // why the last one failed
         const open = el('td'); const b = el('button', 'Open', 'ghost'); b.onclick = () => openPlayer(x.address); open.append(b);
@@ -416,7 +417,7 @@ export function openAdmin(parent?: HTMLElement): void {
       if (!picked && list.length === 1) picked = list[0]!.id;
       for (const p of list) {
         const b = el('button', '', `cmd-prow${picked === p.id ? ' on' : ''}`);
-        b.append(el('i', (p.name ?? p.address.slice(2, 3)).slice(0, 1).toUpperCase()), el('b', p.name ?? 'No name'), el('code', `${p.address.slice(0, 8)}…${p.address.slice(-4)}`), el('small', new Date(p.createdAt).toISOString().slice(0, 10)));
+        b.append(el('i', displayName(p).slice(0, 1).toUpperCase()), el('b', displayName(p)), el('code', `${p.address.slice(0, 8)}…${p.address.slice(-4)}`), el('small', new Date(p.createdAt).toISOString().slice(0, 10)));
         b.onclick = () => { picked = p.id; void draw(false); };
         ul.append(b);
       }
@@ -430,8 +431,8 @@ export function openAdmin(parent?: HTMLElement): void {
     const r = await call<PlayerRecord>('GET', `/admin/players/${encodeURIComponent(picked)}`).catch(() => 0);
     if (typeof r === 'number') { main.append(el('div', 'That record did not load.', 'cmd-none')); return; }
     const top = el('div', '', 'cmd-who');
-    const av = el('div', (r.name ?? r.address.slice(2, 3)).slice(0, 1).toUpperCase(), 'cmd-av');
-    const nm = el('div'); nm.append(el('h2', r.name ?? 'No name'), el('code', r.address), el('div', `Joined ${new Date(r.createdAt).toISOString().slice(0, 10)}`, 'cmd-sub'));
+    const av = el('div', displayName(r).slice(0, 1).toUpperCase(), 'cmd-av');
+    const nm = el('div'); nm.append(el('h2', displayName(r)), el('code', r.address), el('div', `Joined ${new Date(r.createdAt).toISOString().slice(0, 10)}`, 'cmd-sub'));
     const v = r.verification;
     top.append(av, nm, el('span', v ? `ID ${v.status}` : 'ID not checked', `cmd-badge ${v?.status === 'verified' ? 'good' : v?.status === 'rejected' ? 'bad' : v ? 'warn' : ''}`));
     main.append(top);
@@ -447,7 +448,7 @@ export function openAdmin(parent?: HTMLElement): void {
       const take = ((e as SubmitEvent).submitter as HTMLButtonElement | null)?.value === 'take';
       const val = (n: string) => (g.elements.namedItem(n) as HTMLInputElement).value.trim();
       const n = Number(val('amount')) * (take ? -1 : 1);
-      if (take && !confirm(`Take ${-n} ZP back from ${r.name ?? r.address}?`)) return;
+      if (take && !confirm(`Take ${-n} ZP back from ${displayName(r)}?`)) return;
       void act(`${take ? 'Take back' : 'Grant'} ${Math.abs(n)} ZP`, () => grant(r.address, n, val('note')));
     };
     main.append(el('div', 'Grant or take back ZP', 'cmd-sub'), g);
@@ -483,17 +484,17 @@ export function openAdmin(parent?: HTMLElement): void {
       const order = (s: string) => (s === 'pending' ? 0 : 1);
       for (const x of [...checks].sort((a, b) => order(a.status) - order(b.status))) {
         const tr = el('tr'); const who = el('td');
-        if (x.name) who.append(el('b', x.name), document.createTextNode(' '));
+        who.append(el('b', displayName(x)), document.createTextNode(' '));
         who.append(el('code', `${x.address.slice(0, 8)}…${x.address.slice(-4)}`));
         const st = el('td'); st.append(el('span', x.status, `cmd-badge ${x.status === 'verified' ? 'good' : x.status === 'rejected' ? 'bad' : x.status === 'pending' ? 'warn' : ''}`));
         const td = el('td');
         const decide = (status: 'verified' | 'rejected' | 'retry', label: string, cls: string, ask?: string) => {
           const b = el('button', label, cls);
-          b.onclick = () => { if (!ask || confirm(ask)) void act(`${label} ${x.name ?? x.address.slice(0, 8)}`, async () => { const r = await call('POST', `/admin/verifications/${encodeURIComponent(x.accountId)}`, { status }); if (typeof r === 'number') throw new Error(`refused (${r})`); }); };
+          b.onclick = () => { if (!ask || confirm(ask)) void act(`${label} ${displayName(x)}`, async () => { const r = await call('POST', `/admin/verifications/${encodeURIComponent(x.accountId)}`, { status }); if (typeof r === 'number') throw new Error(`refused (${r})`); }); };
           return b;
         };
-        if (x.status !== 'verified') td.append(decide('verified', 'Pass', '', `Pass ${x.name ?? x.address}'s identity check? They can then cash out.`));
-        if (x.status !== 'rejected') td.append(decide('rejected', 'Reject', 'danger', `Turn ${x.name ?? x.address} down for good? They cannot cash out.`));
+        if (x.status !== 'verified') td.append(decide('verified', 'Pass', '', `Pass ${displayName(x)}'s identity check? They can then cash out.`));
+        if (x.status !== 'rejected') td.append(decide('rejected', 'Reject', 'danger', `Turn ${displayName(x)} down for good? They cannot cash out.`));
         if (x.status !== 'retry') td.append(decide('retry', 'Let retry', 'ghost'));
         const open = el('button', 'Open', 'ghost'); open.onclick = () => openPlayer(x.address); td.append(open);
         tr.append(who, st, el('td', x.labels.join(', '), 'cmd-ref'), el('td', x.updatedAt.slice(0, 16).replace('T', ' ')), td);
@@ -616,7 +617,7 @@ export function openAdmin(parent?: HTMLElement): void {
     else {
       const t = el('table'); t.innerHTML = '<tr><th>Player</th><th>Prize</th><th>From</th><th>How</th><th>When</th></tr>';
       for (const w of d.wins) {
-        const tr = el('tr'); const who = el('td'); who.append(el('b', w.name ?? 'No name'), document.createTextNode(' '), el('code', `${w.address.slice(0, 6)}\u2026${w.address.slice(-4)}`));
+        const tr = el('tr'); const who = el('td'); who.append(el('b', displayName(w)), document.createTextNode(' '), el('code', `${w.address.slice(0, 6)}\u2026${w.address.slice(-4)}`));
         tr.append(who, el('td', money(w.cents, w.symbol), 'gold'), el('td', w.sponsor), el('td', w.kind === 'box' ? 'Box found' : 'Ladder place'), el('td', new Date(w.at).toLocaleString()));
         t.append(tr);
       }
@@ -849,7 +850,7 @@ export function openAdmin(parent?: HTMLElement): void {
       if (tp.recent.length) {
         const tb = el('table'); tb.innerHTML = '<tr><th>When</th><th>Account</th><th>ZP</th><th>Transaction</th></tr>';
         for (const x of tp.recent) {
-          const tr = el('tr'); const who = el('td'); if (x.name) who.append(el('b', x.name), document.createTextNode(' ')); who.append(el('code', x.address));
+          const tr = el('tr'); const who = el('td'); who.append(el('b', displayName(x)), document.createTextNode(' ')); who.append(el('code', x.address));
           const txd = el('td'); txd.append(txLink(x.tx));
           tr.append(el('td', new Date(x.at).toISOString().slice(0, 16).replace('T', ' ')), who, el('td', x.cash.toLocaleString()), txd); tb.append(tr);
         }

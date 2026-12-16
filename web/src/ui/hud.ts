@@ -1,6 +1,7 @@
 import { atWork, clearLeft, currentTask, escortGroup, finalChapter, infection, interactionFor, isGun, latchedOn, playerVehicle, requiredDone, roomProgress, taskTarget, throwCount, throwKind, type GameState } from '../../../core/state';
 import { ending, exitLabel, objectiveFor, shortName, verbFor } from '../../../core/story';
 import { chapterCount, cityDef, FIRST_CITY } from '../../../core/content';
+import { REFERRAL } from '../../../core/referral';
 import { ANTIVIRAL_KEEP, ANTIVIRAL_SECONDS, GEAR, PLAYER_HEALTH, VEHICLES, WEAPON_NAMES } from '../../../core/config';
 import type { Interaction } from '../../../core/types';
 import type { GameView } from '../render/view';
@@ -473,7 +474,8 @@ export class Hud {
   }
 
   /** The end screen's Challenge a friend button: shown once the server has checked the night (it has a link to race). */
-  challenge(on: boolean): void { $('challenge').hidden = !on; }
+  /** The end screen's Challenge a friend: the ghost race link, which is also a referral (server/src/referrals.ts). */
+  challenge(on: boolean): void { const b = $('challenge'); b.hidden = !on; b.textContent = `Challenge a friend \u00b7 +${REFERRAL.reward} ZP`; }
 
   showEnd(s: GameState): void {
     this.endScreen.classList.toggle('turned', s.phase === 'lost');

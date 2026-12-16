@@ -3,6 +3,7 @@
 import pg from 'pg';
 import type { RunStats } from '../../core/replay.ts';
 import type { Loadout, Owned } from '../../core/armoury.ts';
+import { nameFor } from '../../core/names.ts';
 
 export interface Account {
   id: string;
@@ -153,7 +154,12 @@ export interface Verification {
 }
 
 /** A checked run's route, and whose it was: what a ghost race needs. */
-export interface Ghost { runId: string; name: string | null; address: string; night: number; score: number; outcome: 'won' | 'lost'; chapter: number; track: string }
+export interface Ghost { runId: string; accountId: string; name: string | null; address: string; night: number; score: number; outcome: 'won' | 'lost'; chapter: number; track: string }
+
+/** One new player brought in by another (one referrer per new account). `paidAt`: the reward was settled (after their
+ * third checked game); `rewarded`: the referrer was paid then (not past their monthly limit); `beatAt`: the friend beat
+ * the referrer's ghost and both got the bonus. */
+export interface Referral { refereeId: string; referrerId: string; createdAt: Date; paidAt: Date | null; rewarded: boolean; beatAt: Date | null }
 
 export interface Store {
   /** Sponsor pools, newest first (all, or those live at `liveAt`). */
@@ -218,6 +224,13 @@ export interface Store {
   setName(id: string, name: string): Promise<boolean>;
   /** The cities this account has got out of (each opens the next), in the order they were done. */
   citiesDone(accountId: string): Promise<string[]>;
+  /** Record who brought a new player in. False: they already have a referrer. */
+  addReferral(refereeId: string, referrerId: string): Promise<boolean>;
+  referralOf(refereeId: string): Promise<Referral | null>;
+  /** Settle a referral once ('paid', with whether the referrer was rewarded) or its ghost bonus once ('beat'). False: done already. */
+  markReferral(refereeId: string, what: 'paid' | 'beat', rewarded?: boolean): Promise<boolean>;
+  /** The players this account brought in, newest first, with their checked games. */
+  referralsBy(referrerId: string): Promise<Array<Referral & { name: string | null; address: string; games: number }>>;
   /** Got out of a city. False if it was already done. */
   addCityDone(accountId: string, city: string): Promise<boolean>;
   addRun(r: Omit<RunRecord, 'id' | 'createdAt'>): Promise<RunRecord>;
@@ -353,6 +366,25 @@ export class MemoryStore implements Store {
     const a = this.accounts.get(id); if (a) a.name = name;
     return true;
   }
+  private referrals = new Map<string, Referral>();
+  async addReferral(refereeId: string, referrerId: string) {
+    if (this.referrals.has(refereeId)) return false;
+    this.referrals.set(refereeId, { refereeId, referrerId, createdAt: this.now(), paidAt: null, rewarded: false, beatAt: null });
+    return true;
+  }
+  async referralOf(refereeId: string) { const r = this.referrals.get(refereeId); return r ? { ...r } : null; }
+  async markReferral(refereeId: string, what: 'paid' | 'beat', rewarded = false) {
+    const r = this.referrals.get(refereeId);
+    if (!r || (what === 'paid' ? r.paidAt : r.beatAt)) return false;
+    if (what === 'paid') { r.paidAt = this.now(); r.rewarded = rewarded; } else r.beatAt = this.now();
+    return true;
+  }
+  async referralsBy(referrerId: string) {
+    return [...this.referrals.values()].filter((r) => r.referrerId === referrerId).reverse().map((r) => {
+      const a = this.accounts.get(r.refereeId)!;
+      return { ...r, name: a.name, address: a.address, games: this.runs.filter((x) => x.accountId === r.refereeId && x.replayOk).length };
+    });
+  }
   async citiesDone(accountId: string) { return [...(this.cities.get(accountId) ?? [])]; }
   async addCityDone(accountId: string, city: string) {
     const done = this.cities.get(accountId) ?? [];
@@ -436,7 +468,7 @@ export class MemoryStore implements Store {
   }
   async findAccounts(q: string, limit: number) {
     const h = q.trim().toLowerCase();
-    return [...this.accounts.values()].filter((a) => !h || a.address.startsWith(h) || (a.name ?? '').toLowerCase().includes(h))
+    return [...this.accounts.values()].filter((a) => !h || a.address.startsWith(h) || (a.name ?? nameFor(a.address)).toLowerCase().includes(h))
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, limit).map((a) => ({ ...a }));
   }
   async ledgerOf(accountId: string, limit: number) {
@@ -537,7 +569,7 @@ export class MemoryStore implements Store {
     const r = this.runs.find((x) => x.id === runId);
     if (!r || !r.replayOk || !r.track) return null;
     const a = this.accounts.get(r.accountId)!;
-    return { runId: r.id, name: a.name, address: a.address, night: r.night, score: r.score, outcome: r.outcome, chapter: r.chapter, track: r.track };
+    return { runId: r.id, accountId: r.accountId, name: a.name, address: a.address, night: r.night, score: r.score, outcome: r.outcome, chapter: r.chapter, track: r.track };
   }
   private checks = new Map<string, Verification>();
   async verification(accountId: string) { const v = this.checks.get(accountId); return v ? { ...v, labels: [...v.labels] } : null; }
@@ -572,6 +604,15 @@ CREATE TABLE IF NOT EXISTS account (
   name       text,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS referral (
+  referee_id  text PRIMARY KEY REFERENCES account(id),
+  referrer_id text NOT NULL REFERENCES account(id),
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  paid_at     timestamptz,
+  rewarded    boolean NOT NULL DEFAULT false,
+  beat_at     timestamptz
+);
+CREATE INDEX IF NOT EXISTS referral_by ON referral (referrer_id);
 CREATE TABLE IF NOT EXISTS city_done (
   account_id text NOT NULL,
   city       text NOT NULL,
@@ -779,6 +820,27 @@ export class PgStore implements Store {
     const r = await this.pool.query('UPDATE account SET name = $2 WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM account WHERE lower(name) = lower($2) AND id <> $1)', [id, name]);
     return (r.rowCount ?? 0) > 0;
   }
+  private refRow(x: { referee_id: string; referrer_id: string; created_at: Date; paid_at: Date | null; rewarded: boolean; beat_at: Date | null }): Referral {
+    return { refereeId: x.referee_id, referrerId: x.referrer_id, createdAt: x.created_at, paidAt: x.paid_at, rewarded: x.rewarded, beatAt: x.beat_at };
+  }
+  async addReferral(refereeId: string, referrerId: string) {
+    return ((await this.pool.query('INSERT INTO referral (referee_id, referrer_id) VALUES ($1, $2) ON CONFLICT (referee_id) DO NOTHING', [refereeId, referrerId])).rowCount ?? 0) > 0;
+  }
+  async referralOf(refereeId: string) {
+    const x = (await this.pool.query('SELECT * FROM referral WHERE referee_id = $1', [refereeId])).rows[0];
+    return x ? this.refRow(x) : null;
+  }
+  async markReferral(refereeId: string, what: 'paid' | 'beat', rewarded = false) {
+    const q = what === 'paid'
+      ? this.pool.query('UPDATE referral SET paid_at = now(), rewarded = $2 WHERE referee_id = $1 AND paid_at IS NULL', [refereeId, rewarded])
+      : this.pool.query('UPDATE referral SET beat_at = now() WHERE referee_id = $1 AND beat_at IS NULL', [refereeId]);
+    return ((await q).rowCount ?? 0) > 0;
+  }
+  async referralsBy(referrerId: string) {
+    const r = await this.pool.query(`SELECT f.*, a.name, a.address, (SELECT count(*)::int FROM run WHERE account_id = f.referee_id AND replay_ok) AS games
+      FROM referral f JOIN account a ON a.id = f.referee_id WHERE f.referrer_id = $1 ORDER BY f.created_at DESC LIMIT 200`, [referrerId]);
+    return r.rows.map((x) => ({ ...this.refRow(x), name: x.name as string | null, address: x.address as string, games: x.games as number }));
+  }
   async citiesDone(accountId: string) {
     const r = await this.pool.query('SELECT city FROM city_done WHERE account_id = $1 ORDER BY done_at, city', [accountId]);
     return r.rows.map((x) => x.city as string);
@@ -882,10 +944,16 @@ export class PgStore implements Store {
   }
   async findAccounts(q: string, limit: number) {
     const h = q.trim().toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`);
-    const r = h
-      ? await this.pool.query("SELECT id, address, name, created_at FROM account WHERE address LIKE $1 || '%' OR lower(name) LIKE '%' || $1 || '%' ORDER BY created_at DESC LIMIT $2", [h, limit])
-      : await this.pool.query('SELECT id, address, name, created_at FROM account ORDER BY created_at DESC LIMIT $1', [limit]);
-    return r.rows.map((x) => this.acc(x));
+    if (!h) return (await this.pool.query('SELECT id, address, name, created_at FROM account ORDER BY created_at DESC LIMIT $1', [limit])).rows.map((x) => this.acc(x));
+    const r = await this.pool.query("SELECT id, address, name, created_at FROM account WHERE address LIKE $1 || '%' OR lower(name) LIKE '%' || $1 || '%' ORDER BY created_at DESC LIMIT $2", [h, limit]);
+    const out = r.rows.map((x) => this.acc(x));
+    // most players never set a name: they go by the one made from their address (core/names), which is matched here
+    if (out.length < limit && !h.startsWith('0x')) {
+      const plain = q.trim().toLowerCase();
+      const un = await this.pool.query('SELECT id, address, name, created_at FROM account WHERE name IS NULL ORDER BY created_at DESC');
+      for (const x of un.rows) if (out.length < limit && !out.some((o) => o.id === x.id) && nameFor(x.address).toLowerCase().includes(plain)) out.push(this.acc(x));
+    }
+    return out;
   }
   async ledgerOf(accountId: string, limit: number) {
     const r = await this.pool.query('SELECT delta, reason, ref, created_at FROM ledger WHERE account_id = $1 ORDER BY id DESC LIMIT $2', [accountId, limit]);
@@ -1092,9 +1160,9 @@ export class PgStore implements Store {
   async reopenListing(id: string) { await this.pool.query("UPDATE listing SET status = 'open', loan_id = NULL WHERE id = $1 AND status = 'lent'", [id]); }
   async withdrawListing(id: string) { return ((await this.pool.query("UPDATE listing SET status = 'withdrawn' WHERE id = $1 AND status = 'open'", [id])).rowCount ?? 0) > 0; }
   async ghost(runId: string) {
-    const r = await this.pool.query('SELECT r.id, a.name, a.address, r.night, r.score, r.outcome, r.chapter, r.track FROM run r JOIN account a ON a.id = r.account_id WHERE r.id = $1 AND r.replay_ok AND r.track IS NOT NULL', [runId]);
+    const r = await this.pool.query('SELECT r.id, r.account_id, a.name, a.address, r.night, r.score, r.outcome, r.chapter, r.track FROM run r JOIN account a ON a.id = r.account_id WHERE r.id = $1 AND r.replay_ok AND r.track IS NOT NULL', [runId]);
     const x = r.rows[0];
-    return x ? { runId: x.id, name: x.name, address: x.address, night: Number(x.night), score: x.score, outcome: x.outcome, chapter: x.chapter, track: x.track } : null;
+    return x ? { runId: x.id, accountId: x.account_id, name: x.name, address: x.address, night: Number(x.night), score: x.score, outcome: x.outcome, chapter: x.chapter, track: x.track } : null;
   }
   private check(x: { account_id: string; session_id: string | null; status: VerifyStatus; labels: string; event_at: Date; updated_at: Date }): Verification {
     return { accountId: x.account_id, sessionId: x.session_id, status: x.status, labels: JSON.parse(x.labels), eventAt: x.event_at, updatedAt: x.updated_at };

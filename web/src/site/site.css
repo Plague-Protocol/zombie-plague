@@ -1886,3 +1886,19 @@ html.ready-open, html.ready-open body { overflow: hidden; }
   .rpanel h2 { font-size: 28px; }
   .rstart { flex: 1; }
 }
+.mine.invited { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.mine.invited .btn { margin-left: auto; }
+
+/* The profile's Bring a friend card: the reward, the numbers, who came, and the invite button. */
+.refcard { margin: 8px 0 18px; padding: 14px; background: radial-gradient(ellipse 60% 90% at 0% 0%, rgba(242,182,48,.1), transparent 70%), rgba(0,0,0,.4); border: 1px solid rgba(242,182,48,.3);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%); }
+.refhead { display: flex; gap: 14px; align-items: flex-start; } .refhead p { margin: 0; font-size: 14px; color: #c9bfa6; }
+.refz { flex: none; text-align: center; padding: 6px 10px; border: 1px solid rgba(242,182,48,.5); background: rgba(242,182,48,.08); }
+.refz b { display: block; font: 28px/1 'VT323', monospace; color: #f2b630; } .refz small { font: 12px 'VT323', monospace; letter-spacing: .15em; text-transform: uppercase; color: #c9a85a; }
+.refstats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0; }
+.refstats span { text-align: center; padding: 6px 4px; background: rgba(0,0,0,.35); } .refstats b { display: block; font: 22px/1 'VT323', monospace; color: #f4f1e8; }
+.refstats small { font-size: 11px; color: #8fa785; }
+.reflist { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; }
+.reflist li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; background: rgba(0,0,0,.3); font-size: 14px; } .reflist li b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reflist small { color: #8fa785; font-size: 12px; } .refpips { display: flex; gap: 3px; } .refpips i { width: 10px; height: 6px; background: rgba(255,255,255,.12); transform: skewX(-14deg); } .refpips i.on { background: #f2b630; }
+.refcard .btn { width: 100%; }

@@ -1,3 +1,4 @@
+import { afterGame, registerReferrals } from './referrals.ts';
 import { displayName } from '../../core/names.ts';
 import { cities, SLOT_MAX } from '../../core/content.ts';
 import { liveSponsor } from './sponsors.ts';
@@ -196,9 +197,14 @@ export async function buildApp(d: Deps): Promise<FastifyInstance> {
     const id = await who(req);
     if (!id) return reply.code(401).send({ error: 'sign in' });
     if (!runLimit.take(id)) return reply.code(429).send({ error: 'slow down' });
-    const body = z.object({ result: claim }).safeParse(req.body);
+    const body = z.object({ result: claim, race: z.string().regex(/^[0-9a-f-]{36}$/).optional() }).safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: 'bad run' });
     const res = await serial(() => submit(d.store, d.content, id, body.data.result as Claim));
+    // a friend brought in by a link: their reward once they have played enough, and the bonus for beating the ghost
+    if (res.replayOk && res.score !== undefined) {
+      const referral = await afterGame(d.store, id, res.score, body.data.race, now());
+      if (referral.welcome || referral.beat) return { ...res, referral };
+    }
     return res;
   });
 
@@ -239,6 +245,7 @@ export async function buildApp(d: Deps): Promise<FastifyInstance> {
   });
 
   registerArmoury(app, { store: d.store, auth: d.auth, topup: d.topup, now });
+  registerReferrals(app, { store: d.store, auth: d.auth, now, limit: (req) => ghostLimit.take(ip(req)) });
   registerKyc(app, { store: d.store, auth: d.auth, didit: d.kyc?.didit ?? null, config: d.kyc?.config ?? null, now });
   return app;
 }

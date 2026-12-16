@@ -1,5 +1,6 @@
 // The site's pages. Each is markup (filled from the server where it needs to be) plus what happens once it is on screen.
 // Buttons that start the game carry data-play (app.ts wires them, and keeps them disabled until the city has loaded).
+import { referrals, shareLink } from '../net/account';
 import { forgetOffline, isSaved, offlineSupported, saveOffline, toDownload } from '../net/offline';
 import { CITY_CARDS, cityOpen, citiesDone, pickCity, pickedCity, syncCities } from '../seams/cities';
 import { SURVIVORS, type SurvivorId } from '../../../core/survivors';
@@ -459,6 +460,8 @@ export const profile: Page = {
       <div>
         <div class="pbank pbank2" data-k="bank"><i class="coin">Z</i><span class="pbv"><span class="k">Bank</span><b data-k="zp">&hellip;</b></span><span class="pbc" data-k="bankc"></span><a class="btn sm" href="/armoury">Armoury &rsaquo;</a></div>
         <div class="pprize" data-k="prizes" hidden><span class="sico">&#10070;</span><span class="k">Prizes</span><span class="v" data-k="prizev"></span><small>Won from sponsors and owed to you. Paid out to your wallet with withdrawals (coming soon), after a one-time identity check.</small></div>
+        <div class="kicker">Bring a friend <span class="kmore" data-k="refsum"></span></div>
+        <div class="refcard" data-k="ref"><p class="muted">Loading&hellip;</p></div>
         <div class="kicker">Standing <a class="kmore" href="/ranks">All boards &rsaquo;</a></div>
         <div class="boxes2" data-k="boxes">${(Object.keys(BOARD_NAMES) as Kind[]).map((k) => `<a class="box2" href="/ranks" data-box="${k}"><span class="k"><span class="bi">${BOARD_ICON[k]}</span>${BOARD_NAMES[k]}</span><span class="hex"><b>&mdash;</b></span><span class="bt">&nbsp;</span><small>&nbsp;</small></a>`).join('')}</div>
         <div class="kicker">Recent games <span class="kmore" data-k="rsum"></span></div>
@@ -470,6 +473,20 @@ export const profile: Page = {
   mount(root, ctx) {
     const me = account();
     if (!me) return;
+    // friends brought in by your links: the invite to send, who came, and what it paid
+    void referrals().then((r) => {
+      const box = root.querySelector<HTMLElement>('[data-k=ref]');
+      if (!box) return;
+      if (!r) { box.innerHTML = '<p class="muted">Could not load your invites right now.</p>'; return; }
+      const sum = root.querySelector('[data-k=refsum]');
+      if (sum && r.joined) sum.textContent = `${r.qualified} of ${r.joined} played ${r.games}`;
+      box.innerHTML = `<div class="refhead"><span class="refz"><b>+${fmt(r.reward)}</b><small>ZP a friend</small></span>
+          <p>Send your link. A friend who signs in and plays <b>${r.games} games</b> gets <b>${fmt(r.welcome)} ZP</b>, and you get <b>${fmt(r.reward)}</b>. Beat-the-ghost bonus: if they beat your score, <b>+${r.beat}</b> each.</p></div>
+        <div class="refstats"><span><b>${r.joined}</b><small>Joined</small></span><span><b>${r.qualified}</b><small>Played ${r.games}</small></span><span><b>${fmt(r.earned)}</b><small>ZP earned</small></span><span><b>${r.monthLeft}</b><small>Left this month</small></span></div>
+        ${r.friends.length ? `<ul class="reflist">${r.friends.map((f) => `<li><b>${esc(f.name)}</b><span class="refpips">${Array.from({ length: r.games }, (_, k) => `<i class="${k < f.games ? 'on' : ''}"></i>`).join('')}</span><small>${f.paid ? (f.rewarded ? `+${fmt(r.reward)} ZP` : 'Played (monthly limit reached)') : `${f.games}/${r.games} games`}${f.beat ? ` &middot; beat your ghost +${r.beat}` : ''}</small></li>`).join('')}</ul>` : ''}
+        <button class="btn" type="button" data-k="invite">Invite friends</button>`;
+      box.querySelector('[data-k=invite]')?.addEventListener('click', () => void shareLink(`Play Zombie Plague with me: survive the city before you turn. Sign in free and play ${r.games} games for ${r.welcome} ZP:`, `${location.origin}/play?ref=${r.code}`));
+    });
     root.querySelector('[data-k=out]')?.addEventListener('click', () => {
       if (!confirm(`Sign out ${shown(me)} on this device?`)) return;
       void import('../net/account').then((m) => { m.signOut(); ctx.refresh(); });

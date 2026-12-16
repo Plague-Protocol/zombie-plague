@@ -163,12 +163,13 @@ export const apiBase = (): string => {
 export interface Banked { earned: number; diamonds?: number; ration: number; fees: number; cash: number; capped: boolean }
 /** A sponsor's prize a checked night won (a box it found). */
 export interface Prize { sponsor: string; symbol: string; cents: number }
-export async function uploadRun(r: RunResult): Promise<{ replayOk: boolean; reason?: string; id?: string; score?: number; parts?: Record<string, number>; bank?: Banked; prizes?: Prize[] } | null> {
+export async function uploadRun(r: RunResult, race?: string): Promise<{ replayOk: boolean; reason?: string; id?: string; score?: number; parts?: Record<string, number>; bank?: Banked; prizes?: Prize[]; referral?: { welcome?: number; beat?: number } } | null> {
   const acc = account();
   if (!acc) return null;
+  await claimReferral(); // signed in from inside the game: a link that brought them is claimed before the game counts
   try {
-    return await post<{ replayOk: boolean; reason?: string; id?: string; score?: number; parts?: Record<string, number>; bank?: Banked; prizes?: Prize[] }>(apiBase(), '/runs', {
-      result: { seed: r.seed, chapter: r.chapter, outcome: r.outcome, lossReason: r.lossReason, secondsLeft: r.secondsLeft, replay: r.replay },
+    return await post<{ replayOk: boolean; reason?: string; id?: string; score?: number; parts?: Record<string, number>; bank?: Banked; prizes?: Prize[]; referral?: { welcome?: number; beat?: number } }>(apiBase(), '/runs', {
+      result: { seed: r.seed, chapter: r.chapter, outcome: r.outcome, lossReason: r.lossReason, secondsLeft: r.secondsLeft, replay: r.replay }, ...(race ? { race } : {}),
     }, acc.token);
   } catch (e) { return e instanceof Error && e.message === EXPIRED ? { replayOk: false, reason: EXPIRED } : null; }
 }
@@ -207,4 +208,50 @@ export async function tonight(version: number): Promise<{ night: number | null; 
     const j = (await r.json()) as { night: number; content: number; sponsor?: LiveSponsor | null };
     return { night: j.content === version ? j.night >>> 0 : null, sponsor: j.sponsor ?? null };
   } catch { return null; }
+}
+
+// ---------------------------------------------------------------- referrals
+/** The link that brought a player here (a challenge, /play?race=<game>, or an invite, /play?ref=<account>), kept until
+ * they sign in and it is claimed: then whoever sent it is paid once they have played a few games (server/src/referrals.ts). */
+const REF_KEY = 'zp.ref';
+export interface PendingRef { ref: string; name?: string; welcome?: number; reward?: number; games?: number }
+export function pendingRef(): PendingRef | null {
+  try { return JSON.parse(localStorage.getItem(REF_KEY) ?? 'null') as PendingRef | null; } catch { return null; }
+}
+/** Keep the link in this page's address, if there is one (the first one wins); with who sent it, once the server says. */
+export function rememberRef(): void {
+  try {
+    const q = new URLSearchParams(location.search), ref = q.get('ref') ?? q.get('race');
+    if (!ref || !/^[0-9a-f-]{36}$/.test(ref) || pendingRef()) return;
+    localStorage.setItem(REF_KEY, JSON.stringify({ ref }));
+    void fetch(`${apiBase()}/referral/who?ref=${ref}`, { signal: AbortSignal.timeout(8000) }).then((r) => (r.ok ? r.json() as Promise<{ name: string; welcome: number; reward: number; games: number }> : null)).then((w) => {
+      if (w && pendingRef()?.ref === ref) { localStorage.setItem(REF_KEY, JSON.stringify({ ref, name: w.name, welcome: w.welcome, reward: w.reward, games: w.games })); window.dispatchEvent(new Event('zp:ref')); }
+    }, () => { /* the banner waits for the name */ });
+  } catch { /* no storage: no referral */ }
+}
+/** Signed in with a link waiting: claim it (once: kept only while the server cannot be reached). Who sent it, if it took. */
+export async function claimReferral(): Promise<{ by: string; welcome: number; reward: number; games: number } | null> {
+  const p = pendingRef(), acc = account();
+  if (!p || !acc) return null;
+  try {
+    const r = await fetch(`${apiBase()}/referral/claim`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${acc.token}` }, body: JSON.stringify({ ref: p.ref }), signal: AbortSignal.timeout(8000) });
+    if (r.status >= 500) return null;
+    localStorage.removeItem(REF_KEY);
+    return r.ok ? (await r.json()) as { by: string; welcome: number; reward: number; games: number } : null;
+  } catch { return null; }
+}
+/** The invite link for this account, and the profile card's numbers. */
+export interface Referrals { code: string; reward: number; welcome: number; beat: number; games: number; perMonth: number; joined: number; qualified: number; earned: number; monthLeft: number; friends: Array<{ name: string; games: number; paid: boolean; rewarded: boolean; beat: boolean }> }
+export async function referrals(): Promise<Referrals | null> {
+  const acc = account();
+  if (!acc) return null;
+  try {
+    const r = await fetch(`${apiBase()}/referrals`, { headers: { authorization: `Bearer ${acc.token}` }, signal: AbortSignal.timeout(8000) });
+    return r.ok ? (await r.json()) as Referrals : null;
+  } catch { return null; }
+}
+/** Send a link: the phone's share sheet, or WhatsApp where there is none. */
+export async function shareLink(text: string, url: string): Promise<void> {
+  try { if (navigator.share) { await navigator.share({ title: 'Zombie Plague', text, url }); return; } } catch (e) { if (e instanceof DOMException && e.name === 'AbortError') return; }
+  window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, '_blank', 'noopener');
 }

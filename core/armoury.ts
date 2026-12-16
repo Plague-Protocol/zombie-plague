@@ -167,6 +167,7 @@ export const earnedFor = (score: number, ranked: boolean): number => Math.floor(
  * one ZP for every DIAMONDS_PER_ZP; practice nights half, as with the score. What you started with never pays. */
 export const DIAMONDS_PER_ZP = 5;
 export const zpForDiamonds = (gained: number, ranked: boolean): number => Math.floor(Math.max(0, gained) / (DIAMONDS_PER_ZP * (ranked ? 1 : 2)));
+export { REFERRAL } from './referral';
 /** The first verified night of the day pays this on top. */
 export const DAILY_RATION = 100;
 /** At most this much is banked from nights and rounds in one day (so it cannot be farmed without end). */

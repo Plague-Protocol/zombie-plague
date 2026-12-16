@@ -25,6 +25,7 @@ import { Talk, type NextUp } from './ui/talk';
 import type { Sound } from './audio/sound';
 import { CityMap } from './ui/map';
 import { GEAR, WEAPON_NAMES } from '../../core/config';
+import { REFERRAL } from '../../core/referral';
 import type { StorePage } from './ui/store';
 import { anonymousSession } from './seams/session';
 import { isMuted, onMute, setMuted } from './seams/mute';
@@ -469,7 +470,7 @@ function startPlay(): void {
 /** Send a friend this night to race: the phone's share sheet, or WhatsApp where there is none. */
 async function shareChallenge(id: string, s: GameState): Promise<void> {
   const url = `${location.origin}/play?race=${id}`;
-  const text = s.phase === 'won' ? 'I got out of the city in Zombie Plague. Race my ghost and beat my score:' : `I made it to chapter ${s.chapter + 1} in Zombie Plague. Race my ghost and beat my score:`;
+  const text = `${s.phase === 'won' ? 'I got out of the city in Zombie Plague.' : `I made it to chapter ${s.chapter + 1} in Zombie Plague.`} Race my ghost and beat my score. New here? Sign in free and play ${REFERRAL.games} games for ${REFERRAL.welcome} ZP:`;
   try { if (navigator.share) { await navigator.share({ title: 'Zombie Plague', text, url }); return; } } catch (e) { if (e instanceof DOMException && e.name === 'AbortError') return; }
   window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, '_blank', 'noopener');
 }
@@ -507,7 +508,7 @@ function finish(): void {
   };
   void noopProgress.saveRun(anonymousSession, result);
   // (the guided night and story nights are not sent: one's clock was held, the other's rules are gentler)
-  if (!trainingNight && !state.story && localStorage.getItem('zp.account')) void import('./net/account').then(async (m) => { const up = await m.uploadRun(result); if (up?.id) { lastRunId = up.id; hud.challenge(true); } if (up?.score !== undefined) { hud.toast(`Score ${up.score.toLocaleString()}${up.bank ? ` · +${up.bank.earned + (up.bank.diamonds ?? 0) + up.bank.ration} ZP${up.bank.diamonds ? ` (${up.bank.diamonds} from diamonds)` : ''}${up.bank.fees ? `, ${up.bank.fees} ZP loan fee` : ''}` : ''}`, 4000, 'good'); if (up.prizes?.length) { const total = up.prizes.reduce((a, p) => a + p.cents, 0), p0 = up.prizes[0]!; setTimeout(() => hud.toast(`Prize${up.prizes!.length > 1 ? `s from ${up.prizes!.length} boxes` : ''}: ${(total / 100).toFixed(2)} ${p0.symbol} from ${p0.sponsor}! See it on your profile.`, 6000, 'good'), 4200); } if (race) { const r = race; setTimeout(() => hud.toast(up.score! > r.score ? `You beat ${r.name}'s ${r.score.toLocaleString()}!` : up.score === r.score ? `Level with ${r.name}: ${r.score.toLocaleString()} each.` : `${r.name} is still ahead: ${r.score.toLocaleString()}. Try again?`, 4500, up.score! > r.score ? 'good' : 'warn'), 4200); } } else if (up && !up.replayOk && up.reason) hud.toast(`Not counted: ${up.reason}`, 4500, 'warn'); for (let c = 0; c < 3; c++) serverSelves.set(c, await m.lastSelfFromServer(c)); });
+  if (!trainingNight && !state.story && localStorage.getItem('zp.account')) void import('./net/account').then(async (m) => { const up = await m.uploadRun(result, race?.run); if (up?.id) { lastRunId = up.id; hud.challenge(true); } if (up?.referral?.welcome) setTimeout(() => hud.toast(`Your invite paid off: +${up.referral!.welcome} ZP welcome bonus, and the friend who sent it got theirs.`, 6000, 'good'), 8800); if (up?.referral?.beat) setTimeout(() => hud.toast(`You beat the friend who invited you: +${up.referral!.beat} ZP each!`, 6000, 'good'), 13000); if (up?.score !== undefined) { hud.toast(`Score ${up.score.toLocaleString()}${up.bank ? ` · +${up.bank.earned + (up.bank.diamonds ?? 0) + up.bank.ration} ZP${up.bank.diamonds ? ` (${up.bank.diamonds} from diamonds)` : ''}${up.bank.fees ? `, ${up.bank.fees} ZP loan fee` : ''}` : ''}`, 4000, 'good'); if (up.prizes?.length) { const total = up.prizes.reduce((a, p) => a + p.cents, 0), p0 = up.prizes[0]!; setTimeout(() => hud.toast(`Prize${up.prizes!.length > 1 ? `s from ${up.prizes!.length} boxes` : ''}: ${(total / 100).toFixed(2)} ${p0.symbol} from ${p0.sponsor}! See it on your profile.`, 6000, 'good'), 4200); } if (race) { const r = race; setTimeout(() => hud.toast(up.score! > r.score ? `You beat ${r.name}'s ${r.score.toLocaleString()}!` : up.score === r.score ? `Level with ${r.name}: ${r.score.toLocaleString()} each.` : `${r.name} is still ahead: ${r.score.toLocaleString()}. Try again?`, 4500, up.score! > r.score ? 'good' : 'warn'), 4200); } } else if (up && !up.replayOk && up.reason) hud.toast(`Not counted: ${up.reason}`, 4500, 'warn'); for (let c = 0; c < 3; c++) serverSelves.set(c, await m.lastSelfFromServer(c)); });
   hud.challenge(false); // until the server has it
   // gone down on foot: the film of what gets up, then the ending over that face
   if (GameView.turns(state)) hud.playFilm(() => hud.showEnd(state), () => sound?.turned());

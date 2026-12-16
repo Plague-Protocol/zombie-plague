@@ -1,6 +1,7 @@
 // The site: what loads first. A header, the pages (home, play, ranks, profile, how to play, admin for admins), a footer
 // and, on a phone, a tab bar. The game (main.ts: three.js, the city, its assets) is imported in the background as soon as
 // this runs, so it is usually ready by the time someone picks a night; the buttons that start it wait for it.
+import { claimReferral, pendingRef, rememberRef } from './net/account';
 import './site/site.css';
 import { CITY_CARDS, pickedCity, syncCities } from './seams/cities';
 import { account, armoury, esc, heartbeat, ICON, isAdmin, shown, signInThen, board } from './site/kit';
@@ -111,7 +112,7 @@ function shell(): string {
 }
 
 const ctx: Ctx = {
-  refresh: () => { adminOk = false; render(); checkAdmin(); void armoury(); },
+  refresh: () => { adminOk = false; render(); checkAdmin(); void armoury(); void claimNow(); },
   admin: (into) => { void import('./net/admin').then((m) => m.openAdmin(into)); },
 };
 
@@ -138,6 +139,14 @@ function render(): void {
   drawPromos(app.querySelector<HTMLElement>('[data-k=promos]'));
   page.mount?.(main, ctx);
   armPlay();
+  // a guest who came by a friend's link: who sent it, and what signing in and playing a few games earns
+  const inv = pendingRef();
+  if (!account() && inv?.name && (page === home || page === play)) {
+    const n = document.createElement('div');
+    n.className = 'mine invited';
+    n.innerHTML = `<b>${esc(inv.name)}</b> invited you. Sign in free and play ${inv.games ?? 3} games: you get <b>${inv.welcome ?? 250} ZP</b> for weapons and upgrades. <button class="btn sm" type="button" data-signin>Sign in</button>`;
+    (main.querySelector('.wrap') ?? main).prepend(n);
+  }
   // your title tonight, beside your name
   if (account()) void board('night').then((b) => { const t = app.querySelector<HTMLElement>('[data-k=title]'); if (t && b?.me) { t.textContent = b.me.title; t.hidden = false; } });
 }
@@ -164,6 +173,18 @@ function armPlay(): void {
 
 function checkAdmin(): void {
   void isAdmin().then((ok) => { if (ok !== adminOk) { adminOk = ok; render(); } });
+}
+
+/** Signed in with a link waiting: claim it, and say who brought you in and what playing a few games earns you both. */
+async function claimNow(): Promise<void> {
+  const r = await claimReferral();
+  if (!r) return;
+  const by = r.by;
+  const n = document.createElement('div');
+  n.className = 'mine';
+  n.setAttribute('role', 'status');
+  n.innerHTML = `<b>${esc(by)}</b> invited you. Play ${r.games} games and you get <b>${r.welcome} ZP</b> to spend in the Armoury (and ${esc(by)} gets ${r.reward}).`;
+  document.getElementById('page')?.prepend(n);
 }
 
 /** Whether a run goes through the Ready screen (site/ready.ts): signed in, past the guided first run, a loadout on this device. */
@@ -246,4 +267,7 @@ if (miniPay && !account() && !returning) {
 startPromos(() => app.querySelector<HTMLElement>('[data-k=promos]')); // bounties, prizes, deals: under the header on every page
 checkAdmin();
 void armoury(); // the device's copy of your loadouts, for the game to start nights with
+rememberRef(); // a challenge or invite link: kept until sign-in, then claimed for whoever sent it
+void claimNow();
+window.addEventListener('zp:ref', render); // who sent the link is known now: the banner names them
 heartbeat(); // once a minute while the page is open: the home page's Online now, and the dots on the boards
