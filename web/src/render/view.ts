@@ -1,7 +1,7 @@
 import {
   AdditiveBlending, BoxGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight, Fog, Group, HemisphereLight, InstancedMesh,
   Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PerspectiveCamera, PlaneGeometry, PointLight, RingGeometry, Scene, SpotLight,
-  Vector3, WebGLRenderer, type Material,
+  Matrix4, Vector3, WebGLRenderer, type Material,
 } from 'three';
 import { Actor, loadSkin, type CharacterAssets, type ClipName, type SkinName } from './characters';
 import { Crowd, MUT, type CrowdClip } from './crowd';
@@ -125,7 +125,10 @@ export class GameView {
   private walkIns: Array<{ it: Interior; walls: Mesh; roof: Mesh; h: number }> = [];
   private vehicles = new Map<number, { group: Group; wrecked: boolean }>();
   private pickups = new Map<number, Group>();
-  private crates: InstancedMesh | null = null;
+  /** supply boxes: the open-topped box, its lid (strapped on, propped open or off and leaning on the side), what is still
+   * in a half-emptied one, and the lamp: amber on a closed one, a white glint over what was left in a half-open one */
+  private crates: { body: InstancedMesh; lid: InstancedMesh; goods: InstancedMesh; lamp: InstancedMesh } | null = null;
+  private crateM = { a: new Matrix4(), b: new Matrix4() };
   private evac = new Evac();
   private exitDoor = new SubwayExit();
   private gate = new ArmyGate();
@@ -384,11 +387,30 @@ export class GameView {
     const dress = plagueDressing(s, solid);
     this.level.add(dress.group);
     this.lightSources.push(...dress.lights);
-    // supply crates: olive boxes with a white stencil; opened ones sag open
-    const cb = new MeshBuilder().box(0, 0.45, 0, 1.1, 0.9, 0.8, 0x4a5233, 0x56603c).box(0, 0.91, 0, 0.5, 0.02, 0.12, 0xd8d3c8).box(0, 0.91, 0, 0.12, 0.02, 0.5, 0xd8d3c8);
-    this.crates = new InstancedMesh(cb.build(), this.city.group.children[0] ? ((this.city.group.children[0] as Mesh).material as Material) : new MeshBasicMaterial(), s.crates.length || 1);
-    this.crates.frustumCulled = false;
-    this.level.add(this.crates);
+    // supply boxes: closed ones strapped shut with a lamp lit on the lid; emptied ones lid off and hollow
+    {
+      const n = s.crates.length || 1, olive = 0x4a5233, oliveTop = 0x56603c, t = 0.07;
+      const body = new MeshBuilder()
+        .box(0, 0.06, 0, 1.1, 0.12, 0.8, 0x1c1f15) // the floor of it, dark inside
+        .box(-0.55 + t / 2, 0.45, 0, t, 0.9, 0.8, olive, oliveTop).box(0.55 - t / 2, 0.45, 0, t, 0.9, 0.8, olive, oliveTop)
+        .box(0, 0.45, -0.4 + t / 2, 1.1, 0.9, t, olive, oliveTop).box(0, 0.45, 0.4 - t / 2, 1.1, 0.9, t, olive, oliveTop)
+        .box(0, 0.62, 0.41, 0.5, 0.16, 0.01, 0xd8d3c8) // a white stencil band on the front
+        .box(-0.57, 0.5, 0, 0.04, 0.1, 0.3, 0x2a2d22).box(0.57, 0.5, 0, 0.04, 0.1, 0.3, 0x2a2d22); // handles
+      // the lid: hinged at the back edge (z = -0.4), lying flat it covers the box; two yellow straps over it
+      const lid = new MeshBuilder()
+        .box(0, 0.04, 0.4, 1.16, 0.08, 0.86, olive, oliveTop)
+        .box(-0.3, 0.085, 0.4, 0.09, 0.012, 0.88, 0xc9a227).box(0.3, 0.085, 0.4, 0.09, 0.012, 0.88, 0xc9a227)
+        .box(0, 0.085, 0.4, 0.5, 0.012, 0.12, 0xd8d3c8).box(0, 0.085, 0.4, 0.12, 0.012, 0.5, 0xd8d3c8); // the white cross
+      // what was left in it: a medkit, a vest folded on top
+      const goods = new MeshBuilder().box(-0.2, 0.62, 0, 0.42, 0.5, 0.32, 0xe8e4dc).box(-0.2, 0.88, 0, 0.14, 0.02, 0.06, 0xb3261e).box(-0.2, 0.88, 0, 0.06, 0.02, 0.14, 0xb3261e)
+        .box(0.22, 0.5, 0, 0.36, 0.5, 0.42, 0x3b4a5a); // poking up over the rim, to be seen from the street
+      const solid = this.city.group.children[0] ? ((this.city.group.children[0] as Mesh).material as Material) : new MeshBasicMaterial();
+      const mk = (b: MeshBuilder, m: Material) => { const x = new InstancedMesh(b.build(), m, n); x.frustumCulled = false; this.level.add(x); return x; };
+      this.crates = {
+        body: mk(body, solid), lid: mk(lid, solid), goods: mk(goods, solid),
+        lamp: mk(new MeshBuilder().box(0, 0, 0, 0.24, 0.12, 0.24, 0xffffff), new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false })),
+      };
+    }
     this.level.add(this.buildTaskProps(s));
     if (s.map.ladders.length) this.level.add(this.ladderMesh(s));
     this.walkIns = s.map.interiors.map((it) => this.walkInMesh(s, it));
@@ -778,6 +800,7 @@ export class GameView {
     const w = s.work;
     if (!w) return null;
     if (w.kind === 'search') return s.houses.find((h) => h.id === w.id)?.pos ?? null;
+    if (w.kind === 'open') return s.crates.find((c) => c.id === w.id)?.pos ?? null;
     if (w.kind === 'talk') return s.survivors.find((v) => v.id === w.id)?.pos ?? null;
     if (w.kind === 'refuel') return s.vehicles.find((v) => v.id === w.id)?.pos ?? null;
     return null;
@@ -1236,15 +1259,33 @@ export class GameView {
       if (gl && it.group.visible) pulseGlint(gl, this.time, it.group.position.x * 0.13);
     }
     if (this.crates) {
+      const { body, lid, goods, lamp } = this.crates, { a: base, b: local } = this.crateM, zero = local.clone().makeScale(0, 0, 0);
+      const amber = new Color(0xffb02e), white = new Color(0xf4f8ff), bright = new Color(1, 1, 1), dull = new Color(0.62, 0.6, 0.56);
       s.crates.forEach((cr, i) => {
-        this.tmp.position.set(cr.pos.x, 0.15, cr.pos.y);
-        this.tmp.rotation.set(0, cr.id, cr.opened ? 0.25 : 0);
-        this.tmp.scale.set(1, cr.opened ? 0.45 : 1, 1);
-        this.tmp.updateMatrix();
-        this.crates!.setMatrixAt(i, this.tmp.matrix);
+        const state = cr.opened ? 'empty' : cr.peeked ? 'half' : 'closed';
+        base.makeRotationY(cr.id * 1.7).setPosition(cr.pos.x, 0.15, cr.pos.y);
+        body.setMatrixAt(i, base);
+        body.setColorAt(i, state === 'empty' ? dull : bright); // a spent box is a weathered grey
+        // the lid: on and strapped; propped up on its hinge; or off, leaning against the box's side
+        if (state === 'closed') local.makeTranslation(0, 0.9, -0.4);
+        else if (state === 'half') local.makeTranslation(0, 0.9, -0.4).multiply(this.tmp.matrix.makeRotationX(-1.9));
+        else local.makeTranslation(0.78, 0, 0).multiply(this.tmp.matrix.makeRotationZ(1.82)).multiply(new Matrix4().makeRotationY(Math.PI / 2));
+        lid.setMatrixAt(i, local.premultiply(base));
+        lid.setColorAt(i, state === 'empty' ? dull : bright);
+        goods.setMatrixAt(i, state === 'half' ? base : zero);
+        // the lamp: a slow amber pulse on a closed one's lid; a white glint over what is left in a half-open one; none on an empty one
+        const ph = (this.time * (state === 'half' ? 0.8 : 0.5) + cr.id * 0.37) % 1, pulse = 0.75 + 0.35 * Math.sin(ph * Math.PI * 2);
+        if (state === 'closed') local.makeTranslation(0, 1.05, 0).multiply(this.tmp.matrix.makeScale(pulse, pulse, pulse));
+        else if (state === 'half') { const f = ph < 0.15 ? Math.sin((ph / 0.15) * Math.PI) : 0; local.makeTranslation(0, 1.15, 0).multiply(this.tmp.matrix.makeScale(0.6 + f * 1.4, 0.6 + f * 1.4, 0.6 + f * 1.4)); }
+        else local.makeScale(0, 0, 0);
+        lamp.setMatrixAt(i, local.premultiply(base));
+        lamp.setColorAt(i, state === 'closed' ? amber : white);
       });
-      this.crates.count = s.crates.length;
-      this.crates.instanceMatrix.needsUpdate = true;
+      for (const m of [body, lid, goods, lamp]) {
+        m.count = s.crates.length;
+        m.instanceMatrix.needsUpdate = true;
+        if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      }
     }
     const final = finalChapter(s);
     this.evac.group.visible = s.safehouseKnown && final;

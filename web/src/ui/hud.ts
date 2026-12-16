@@ -25,7 +25,7 @@ function useLabel(s: GameState, it: Interaction | null): string | null {
   switch (it.kind) {
     case 'exit': return 'GET OUT';
     case 'enter': return 'GET IN';
-    case 'crate': return 'SEARCH';
+    case 'crate': return 'OPEN';
     case 'store': return 'ENTER';
     case 'house': return 'ENTER'; // only if you choose to: walking past does nothing
     case 'talk': return 'TALK';

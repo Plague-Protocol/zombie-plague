@@ -8,7 +8,7 @@ import {
   SURVIVOR_COUNT, SURVIVOR_NAMES, TASK_HOLD_SECONDS, TIME_PAD, TIME_SLACK, VEHICLE_COUNT, VEHICLES_ROOM, VEHICLE_MIX, VEHICLES,
 } from './config';
 import type {
-  Crate, House, Loot, MapData, Pickup, PickupKind, Store, Survivor, SurvivorRequest, SurvivorReward, Task, Vec2, Vehicle,
+  Crate, CrateItem, House, Loot, MapData, Pickup, PickupKind, Store, Survivor, SurvivorRequest, SurvivorReward, Task, Vec2, Vehicle,
   VehicleKind,
 } from './types';
 import { dhypot } from './dmath';
@@ -128,13 +128,13 @@ export function generateLevel(seed: number, opts: { night?: number; chapter?: nu
     if (busy.some((q) => dist(p, q) < 8) || crates.some((c) => dist(p, c.pos) < 20)) continue;
     const pos = pavement(map, p, chance(rng, 0.5) ? 1 : -1);
     if (!pos) continue;
-    const r = next(rng);
-    const loot: Loot = r < 0.3 ? 'medkit' : r < 0.55 ? 'supplies' : r < 0.75 ? 'ammo' : r < 0.88 ? 'bottles' : 'empty';
-    crates.push({ id: crates.length + 1, pos, loot, opened: false });
+    const r = next(rng); // never empty: something of its own, and below, what used to lie in the street
+    const loot: Loot = r < 0.35 ? 'medkit' : r < 0.7 ? 'supplies' : 'ammo';
+    crates.push({ id: crates.length + 1, pos, items: [loot], opened: false });
   }
 
-  // Weapons and ammo lying in the street: bats and a machete, a shotgun or two, one rifle
-  // further out, ammo boxes.
+  // Weapons, ammo, bottles, fuel and armour: packed into the supply boxes (a weapon in one well away from the start, the
+  // rifle further out), a box holding three things at most; what no box can take lies in the street as it used to.
   const kinds: PickupKind[] = [
     'bat', 'bat', 'machete', 'shotgun', 'shotgun', 'rifle', ...Array<PickupKind>(AMMO_PICKUPS).fill('ammo'),
     ...Array<PickupKind>(BOTTLE_PICKUPS).fill('bottles'), ...Array<PickupKind>(JERRYCAN_PICKUPS).fill('jerrycan'),
@@ -142,8 +142,12 @@ export function generateLevel(seed: number, opts: { night?: number; chapter?: nu
   ];
   const taken = [...busy, ...crates.map((c) => c.pos)];
   const pickups: Pickup[] = [];
+  const street = crates.slice(); // (the boxes inside buildings come after)
   for (const kind of kinds) {
     const minFromStart = kind === 'rifle' ? 70 : kind === 'shotgun' || kind === 'machete' || kind === 'vest' || kind === 'helmet' ? 30 : 12;
+    const box = shuffle(rng, street.filter((c) => c.items.length < 3 && dist(c.pos, spawn) > minFromStart))
+      .sort((a, b) => a.items.length - b.items.length)[0];
+    if (box) { box.items.push(kind as CrateItem); continue; }
     const p = shuffle(rng, map.points).find((q) => dist(q, spawn) > minFromStart && taken.every((t) => dist(q, t) > 14));
     if (!p) continue;
     const pos = pavement(map, p, chance(rng, 0.5) ? 1 : -1) ?? { ...p };
@@ -161,8 +165,8 @@ export function generateLevel(seed: number, opts: { night?: number; chapter?: nu
     }
     for (const pos of at) {
       const r = next(irng);
-      const loot: Loot = r < 0.5 ? 'supplies' : r < 0.68 ? 'ammo' : r < 0.84 ? 'medkit' : r < 0.94 ? 'bottles' : 'empty';
-      crates.push({ id: crates.length + 1, pos: { ...pos }, loot, opened: false });
+      const loot: Loot = r < 0.56 ? 'supplies' : r < 0.74 ? 'ammo' : r < 0.9 ? 'medkit' : 'bottles';
+      crates.push({ id: crates.length + 1, pos: { ...pos }, items: [loot], opened: false });
     }
   }
 

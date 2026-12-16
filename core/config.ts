@@ -77,7 +77,8 @@ export const CHASE = [{ runner: 1, walker: 4 }, { runner: 3, walker: 5 }, { runn
 export const BITE_SECONDS = 1; // a hold on someone you are protecting turns into a bite after this
 export const CHASE_ALERT = 45; // seconds they hunt you wherever you are
 export const RUN_OVER_SPEED = 4; // above this a car knocks zombies down
-export const CRATE_COUNT = 22;
+export const CRATE_COUNT = 16; // supply boxes along the streets: never empty, and the ammo, bottles, fuel, armour and most weapons are in them
+export const CRATE_SECONDS = 0.8; // to get the lid off
 export const AMMO_PICKUPS = 10;
 
 export const TIER_THRESHOLDS = [0.66, 0.33] as const; // remaining/limit below which tier rises

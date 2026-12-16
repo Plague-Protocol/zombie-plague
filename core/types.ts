@@ -373,11 +373,19 @@ export interface Store {
   front: Storefront;
 }
 
+/** What a supply box can hold: what a house can, a weapon, a jerrycan. */
+export type CrateItem = Loot | WeaponKind | 'jerrycan';
+
+/** A supply box. Shut, it always has something in it; opening it takes all you can use, and what you cannot (a medkit
+ * at full health, armour you already wear) stays in it for later. */
 export interface Crate {
   id: number;
   pos: Vec2;
-  loot: Loot;
+  items: CrateItem[];
+  /** Nothing left in it. */
   opened: boolean;
+  /** It has been opened (it may still hold something). */
+  peeked?: boolean;
 }
 
 /** What the Use button would do right now (for the contextual button label). */
@@ -432,7 +440,7 @@ export type GameEvent =
   | { type: 'equip'; weapon: WeaponKind }
   | { type: 'healed'; amount: number }
   | { type: 'task-started'; id: TaskId }
-  | { type: 'crate-opened'; id: number; loot: Loot }
+  | { type: 'crate-opened'; id: number; took: CrateItem[]; left: CrateItem[] }
   | { type: 'vehicle-enter'; id: number }
   | { type: 'vehicle-exit'; id: number }
   | { type: 'vehicle-crash'; id: number; force: number }
@@ -561,7 +569,7 @@ export interface Arsenal {
 
 /** A short job you stand still for: searching a house, talking to a survivor, refuelling a car, looking someone over. */
 export interface Work {
-  kind: 'search' | 'talk' | 'refuel' | 'check' | 'climb';
+  kind: 'search' | 'talk' | 'refuel' | 'check' | 'climb' | 'open';
   id: number;
   progress: number; // 0..1
   seconds: number;

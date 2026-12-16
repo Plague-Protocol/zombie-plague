@@ -81,6 +81,8 @@ export interface PlayerView {
   /** Bags left by players who turned, not yet taken: where they lie (what is in them stays on the server). */
   drops: Array<{ id: number; pos: Vec2 }>;
   opened: boolean[];
+  /** supply boxes opened that still hold something (shown half open) */
+  peeked?: boolean[];
   searched: boolean[];
   tasks: Array<{ id: string; done: boolean; by?: number; got?: boolean[]; targets?: number[] }>;
   safehouseKnown: boolean;
@@ -231,6 +233,7 @@ export function viewFor(s: GameState, seat: number): PlayerView {
     taken: s.pickups.map((p) => p.taken),
     drops: s.drops.filter((d) => !d.taken).map((d) => ({ id: d.id, pos: d.pos })),
     opened: s.crates.map((c) => c.opened),
+    peeked: s.crates.map((c) => !!c.peeked),
     searched: s.houses.map((h) => h.searched),
     // your own steps (and anyone's), not the others': theirs are no business of yours, and would cost every snapshot
     // the steps that have changed from how they start (done, and by whom; pieces found; who came for you): the rest are as dealt

@@ -52,7 +52,8 @@ describe('walk-in buildings', () => {
     g.player.pos = { x: crate.pos.x + 0.8, y: crate.pos.y };
     expect(interactionFor(g)).toMatchObject({ kind: 'crate', crateId: crate.id });
     step(g, { dx: 0, dy: 0, action: true }, 1 / 30);
-    expect(crate.opened).toBe(true);
+    for (let i = 0; i < 40; i++) step(g, { dx: 0, dy: 0 }, 1 / 30); // the lid takes a moment
+    expect(crate.peeked).toBe(true);
   });
 
   it('the walls stop you anywhere but the door', () => {

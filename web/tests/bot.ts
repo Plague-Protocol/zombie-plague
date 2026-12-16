@@ -5,7 +5,7 @@ import { cellOf, distanceField } from '../../core/map';
 import type { Input, Vec2, WeaponKind } from '../../core/types';
 
 /** Walks the shortest street route to the current objective (no dodging). */
-export function botInput(g: GameState, field: { target: Vec2 | null; f: Int16Array | null; took?: WeaponKind }): Input {
+export function botInput(g: GameState, field: { target: Vec2 | null; f: Int16Array | null; took?: WeaponKind; owned?: number }): Input {
   const t = currentTask(g);
   for (const m of [...escortGroup(g)]) if (m.bitten) leaveBehind(g, m); // like a person who looks them over: the bitten are left
   const target = requiredDone(g) || !t ? g.safehouse : taskTarget(g, t);
@@ -13,6 +13,11 @@ export function botInput(g: GameState, field: { target: Vec2 | null; f: Int16Arr
   // a gun in the street: take it (TAKE), then hold it (SWAP), as a person who finds one would
   if (field.took && g.arsenal.owned.includes(field.took)) { equip(g, field.took); field.took = undefined; }
   if (it?.kind === 'weapon') { field.took = it.weapon; return { dx: 0, dy: 0, action: true }; }
+  // a supply box it passes: open it (a short hold), and hold a gun found in it
+  if (g.work?.kind === 'open') return { dx: 0, dy: 0 };
+  if (field.owned !== undefined && g.arsenal.owned.length > field.owned) equip(g, g.arsenal.owned[g.arsenal.owned.length - 1]!);
+  field.owned = g.arsenal.owned.length;
+  if (it?.kind === 'crate' && !g.crates.find((c) => c.id === it.crateId)?.peeked) return { dx: 0, dy: 0, action: true };
   if (it?.kind === 'task' && t && it.taskId === t.id) {
     if (t.kind === 'puzzle') { solvePuzzle(g, t.id, answerFor(t)); return { dx: 0, dy: 0 }; } // (the page is instant for a bot)
     return { dx: 0, dy: 0, action: true };

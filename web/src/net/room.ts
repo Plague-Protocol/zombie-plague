@@ -860,6 +860,7 @@ class Session implements Driver {
     v.taken.forEach((t, i) => { const k = s.pickups[i]; if (k) k.taken = t; });
     s.drops = v.drops.map((d) => ({ id: d.id, pos: d.pos, from: -1, taken: false }));
     v.opened.forEach((t, i) => { const k = s.crates[i]; if (k) k.opened = t; });
+    v.peeked?.forEach((t, i) => { const k = s.crates[i]; if (k) k.peeked = t; });
     v.searched.forEach((t, i) => { const k = s.houses[i]; if (k) k.searched = t; });
     for (const t of v.tasks) { const k = s.tasks.find((x) => x.id === t.id); if (k) { k.done = t.done; if (t.by !== undefined) k.doneBy = t.by; if (t.got) k.got = t.got; if (t.targets) k.targets = t.targets; } }
     s.safehouseKnown = v.safehouseKnown;

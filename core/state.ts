@@ -25,7 +25,7 @@ import {
   CRAWL_DAMAGE, CRAWLER_SIGHT, CRAWLER_SPEED, CRAWLERS, GRAB_SECONDS, GRAB_SLOW, HALVE_CHANCE, LASH_DAMAGE, LASH_PULL, LASH_RANGE,
   LASH_REACH, LASHERS,
   DOWN_SECONDS, EXIT_SEATS_SHARE, INTERIOR_DEAD, INTERIORS, LUNGE_ARC, LUNGE_COOLDOWN, PVP_KILL_REWARD, HORDE_PREY, HORDE_RADIUS, ROOM_PLAYERS_MAX, ROOM_SECONDS, SAFE_RADIUS,
-  TARGET_HOLD, TARGET_SWITCH, TURNED_HEALTH, MERCY_DAMAGE, MERCY_HEALTH, MERCY_INVULN, MERCY_SPEED, WOODS_SIGHT,
+  TARGET_HOLD, TARGET_SWITCH, TURNED_HEALTH, MERCY_DAMAGE, MERCY_HEALTH, MERCY_INVULN, MERCY_SPEED, WOODS_SIGHT, CRATE_SECONDS,
 } from './config';
 import { nearbyObstacles } from './collision';
 import { lineClear, resolve } from './collision';
@@ -35,7 +35,7 @@ import { createRng, fork, next, pick, range, shuffle, type Rng } from './rng';
 import type {
   Ladder,
   Abandoned, Alarm, Arsenal, Drop, Fire, Player, Work, House, Husk, Loot, PickupKind, Survivor, Thrown, ThrowKind,
-  Crate, Escort, GameEvent, Placement, GearKind, GunKind, Input, Interaction, LossReason, MapData, MeleeKind, Phase, Pickup, Store, StoreItem, Task,
+  Crate, CrateItem, Escort, GameEvent, Placement, GearKind, GunKind, Input, Interaction, LossReason, MapData, MeleeKind, Phase, Pickup, Store, StoreItem, Task,
   TaskId, Theme, Vec2, Vehicle, WeaponKind, Zombie, ZombieKind,
 } from './types';
 import { dsin, dcos, datan2, dhypot } from './dmath';
@@ -309,7 +309,7 @@ export function createGame(
     fires: [],
     zombies: [],
     vehicles: level.vehicles.map((v) => ({ ...v, pos: { ...v.pos } })),
-    crates: level.crates.map((c) => ({ ...c, pos: { ...c.pos } })),
+    crates: level.crates.map((c) => ({ ...c, pos: { ...c.pos }, items: c.items.slice() })),
     tasks: level.tasks.map((t) => ({
       ...t, pos: { ...t.pos }, requires: t.requires.slice(),
       ...(t.parts ? { parts: t.parts.map((q) => ({ ...q })), got: t.got!.slice() } : {}),
@@ -1576,13 +1576,7 @@ function interact(s: GameState): void {
       s.storeLatch = it.storeId;
       s.events.push({ type: 'store-open', id: it.storeId });
       break;
-    case 'crate': {
-      const c = s.crates.find((x) => x.id === it.crateId)!;
-      c.opened = true;
-      s.events.push({ type: 'crate-opened', id: c.id, loot: c.loot });
-      giveLoot(s, c.loot);
-      break;
-    }
+    case 'crate': startWork(s, 'open', it.crateId, CRATE_SECONDS); break;
     case 'house': startWork(s, 'search', it.houseId, SEARCH_SECONDS * (1 - (s.arsenal.perks?.search ?? 0))); break;
     case 'talk': startWork(s, 'talk', it.survivorId, TALK_SECONDS); break;
     case 'refuel': startWork(s, 'refuel', it.vehicleId, REFUEL_SECONDS); break;
@@ -1622,6 +1616,32 @@ function giveLoot(s: GameState, loot: Loot): void {
   }
 }
 
+/** Open a supply box: take all of it you can use. A medkit at full health, armour as good as what you wear, stay in it
+ * for later; a gun you already have is its rounds; a blade or club you have is left behind. */
+function openCrate(s: GameState, c: Crate): void {
+  const a = s.arsenal, took: CrateItem[] = [], left: CrateItem[] = [];
+  for (const it of c.items) {
+    let ok = true;
+    if (it === 'medkit') { if (s.player.health >= PLAYER_HEALTH - 1) ok = false; else giveLoot(s, it); }
+    else if (it === 'vest' || it === 'helmet') { if (a.gear[it] >= GEAR[it].durability * 0.9) ok = false; else { wearGear(s, it); s.events.push({ type: 'pickup', kind: it, amount: GEAR[it].durability }); } }
+    else if (it === 'ammo') { const w = ammoTarget(s); a.ammo[w] += GUNS[w].ammoPack; s.events.push({ type: 'pickup', kind: 'ammo', amount: GUNS[w].ammoPack }); }
+    else if (it === 'bottles') { a.bottles += 3; s.events.push({ type: 'pickup', kind: 'bottles', amount: 3 }); }
+    else if (it === 'jerrycan') { a.cans += 1; s.events.push({ type: 'pickup', kind: 'jerrycan', amount: 1 }); }
+    else if (it === 'supplies' || it === 'antiviral') giveLoot(s, it);
+    else if (it === 'empty') continue;
+    else if (isWeaponKind(it)) {
+      if (!a.owned.includes(it)) giveWeapon(s, it);
+      else if (isGun(it)) a.ammo[it] += GUNS[it].ammoPack; // the gun you have: its rounds
+      else continue; // a second one of a blade: no use, and nothing to come back for
+    }
+    (ok ? took : left).push(it);
+  }
+  c.items = left;
+  c.peeked = true;
+  c.opened = left.length === 0;
+  s.events.push({ type: 'crate-opened', id: c.id, took, left });
+}
+
 // ---------------------------------------------------------------- short jobs: search, talk, refuel
 
 function startWork(s: GameState, kind: Work['kind'], id: number, seconds: number): void {
@@ -1635,6 +1655,7 @@ function workTarget(s: GameState, w: Work): Vec2 | null {
   if (w.kind === 'climb') { const l = s.map.ladders[w.id]; return l ? (s.player.roof === null ? l.foot : l.top) : null; }
   if (w.kind === 'search') return s.houses.find((h) => h.id === w.id)?.pos ?? null;
   if (w.kind === 'talk') return s.survivors.find((v) => v.id === w.id)?.pos ?? null;
+  if (w.kind === 'open') return s.crates.find((c) => c.id === w.id)?.pos ?? null;
   if (w.kind === 'check') return s.mode === 'room' ? (s.players[w.id]?.status === 'alive' ? s.players[w.id]!.pos : null) : escortGroup(s)[w.id]?.pos ?? null;
   return s.vehicles.find((v) => v.id === w.id)?.pos ?? null;
 }
@@ -1670,6 +1691,8 @@ function updateWork(s: GameState, dt: number): void {
       const z = s.zombies[before];
       if (z) { z.alertT = ALERT_SECONDS; z.action = 'chase'; z.heading = Math.PI / 2; }
     }
+  } else if (w.kind === 'open') {
+    openCrate(s, s.crates.find((x) => x.id === w.id)!);
   } else if (w.kind === 'talk') {
     talkTo(s, s.survivors.find((x) => x.id === w.id)!);
   } else if (w.kind === 'check' && s.mode === 'room') {

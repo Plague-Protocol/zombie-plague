@@ -7,7 +7,7 @@ import {
 } from '../../core/state';
 import { cellOf, reachable } from '../../core/map';
 import {
-  AMMO_PRICES, ATTACK_DAMAGE, CHAPTERS, ATTACK_WINDUP, GUNS, MEDKIT_HEAL, MELEE, PLAYER_HEALTH, SAFE_AFTER, SPAWNS_BY_TIER, STORE_COUNT,
+  AMMO_PRICES, CRATE_SECONDS, ATTACK_DAMAGE, CHAPTERS, ATTACK_WINDUP, GUNS, MEDKIT_HEAL, MELEE, PLAYER_HEALTH, SAFE_AFTER, SPAWNS_BY_TIER, STORE_COUNT,
   LATCH_DRAG, MERCY_DAMAGE, MERCY_HEALTH, TASK_HOLD_SECONDS, UPGRADE_LEVELS, VEHICLE_COUNT, VEHICLES, WEAPON_PRICES, ZOMBIE_CAP, ZOMBIE_HEALTH,
 } from '../../core/config';
 import type { Zombie } from '../../core/types';
@@ -126,17 +126,37 @@ describe('interactions', () => {
     expect(found).toBe(true);
   });
 
-  it('a medkit crate heals, and a crate can only be opened once', () => {
+  it('a supply box is opened with a short hold: a medkit heals, and an emptied box stays open', () => {
     const g = calmGame(3);
-    const c = g.crates.find((x) => x.loot === 'medkit')!;
+    const c = g.crates.find((x) => x.items.includes('medkit'))!;
+    c.items = ['medkit'];
     g.player.health = 20;
     g.player.pos = { ...c.pos };
     step(g, USE, DT);
+    expect(c.opened).toBe(false); // still opening
+    for (let i = 0; i < Math.ceil(CRATE_SECONDS / DT) + 2; i++) step(g, IDLE, DT);
     expect(c.opened).toBe(true);
     expect(g.player.health).toBe(20 + MEDKIT_HEAL);
-    expect(g.events).toContainEqual({ type: 'healed', amount: MEDKIT_HEAL });
     step(g, USE, DT);
+    for (let i = 0; i < Math.ceil(CRATE_SECONDS / DT) + 2; i++) step(g, IDLE, DT);
     expect(g.player.health).toBe(20 + MEDKIT_HEAL);
+  });
+
+  it('a medkit stays in the box while you are not hurt, and you can come back for it', () => {
+    const g = calmGame(3);
+    const c = g.crates[0]!;
+    c.items = ['medkit', 'ammo'];
+    g.player.pos = { ...c.pos };
+    step(g, USE, DT);
+    for (let i = 0; i < Math.ceil(CRATE_SECONDS / DT) + 2; i++) step(g, IDLE, DT);
+    expect(c.peeked).toBe(true);
+    expect(c.opened).toBe(false);
+    expect(c.items).toEqual(['medkit']);
+    g.player.health = 30;
+    step(g, USE, DT);
+    for (let i = 0; i < Math.ceil(CRATE_SECONDS / DT) + 2; i++) step(g, IDLE, DT);
+    expect(c.opened).toBe(true);
+    expect(g.player.health).toBe(30 + MEDKIT_HEAL);
   });
 
   it('currentTask follows chain order and skips locked tasks', () => {
@@ -652,7 +672,8 @@ describe('weapons', () => {
 
   it('a gun in the street is taken by hand (USE), into your arsenal: what you hold stays in your hand', () => {
     const g = calmGame(25);
-    const pk = g.pickups.find((p) => p.kind === 'shotgun')!;
+    const pk = { id: Math.max(0, ...g.pickups.map((p) => p.id)) + 1, kind: 'shotgun' as const, pos: { ...g.player.pos }, taken: false }; // one dropped in the street (most are in the supply boxes)
+    g.pickups.push(pk);
     g.player.pos = { ...pk.pos };
     step(g, IDLE, DT);
     expect(pk.taken).toBe(false); // walking over it does nothing
@@ -668,7 +689,8 @@ describe('weapons', () => {
   it('a gun taken with empty hands goes into them', () => {
     const g = calmGame(25);
     g.arsenal.owned = []; g.arsenal.weapon = null;
-    const pk = g.pickups.find((p) => p.kind === 'shotgun')!;
+    const pk = { id: Math.max(0, ...g.pickups.map((p) => p.id)) + 1, kind: 'shotgun' as const, pos: { ...g.player.pos }, taken: false }; // one dropped in the street (most are in the supply boxes)
+    g.pickups.push(pk);
     g.player.pos = { ...pk.pos };
     step(g, { dx: 0, dy: 0, action: true }, DT);
     expect(g.arsenal.weapon).toBe('shotgun');
@@ -738,9 +760,10 @@ describe('weapons', () => {
         expect(g.map.blocked[cellOf(g.map, st.pos)]).toBe(0);
         expect(reachable(g.map, g.player.pos, st.pos)).toBe(true);
       }
-      expect(g.pickups.filter((p) => p.kind === 'shotgun').length).toBeGreaterThan(0);
-      expect(g.pickups.filter((p) => p.kind === 'rifle').length).toBe(1);
-      expect(g.pickups.filter((p) => p.kind === 'bat' || p.kind === 'machete').length).toBeGreaterThan(0);
+      const found = [...g.pickups.map((p) => p.kind), ...g.crates.flatMap((c) => c.items)]; // in the supply boxes, or (none fitting) in the street
+      expect(found.filter((k) => k === 'shotgun').length).toBeGreaterThan(0);
+      expect(found.filter((k) => k === 'rifle').length).toBe(1);
+      expect(found.filter((k) => k === 'bat' || k === 'machete').length).toBeGreaterThan(0);
     }
   });
 });

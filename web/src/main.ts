@@ -10,8 +10,8 @@ import {
   briefFor, chapterCard, chapterLines, doneFor, escortBehind, exitLabel, exitLocked, exitOpen, hero, hint, intro, setHero, lockedTask, objectiveFor,
   paLine, partsReady, shortName, survivorLines, tierLines, vehicleLines, type Line,
 } from '../../core/story';
-import type { GameEvent, Husk, Task, TaskId } from '../../core/types';
-import type { Loadout } from '../../core/loadout';
+import type { CrateItem, GameEvent, Husk, Task, TaskId, WeaponKind } from '../../core/types';
+import { isWeapon as isWeaponKind, type Loadout } from '../../core/loadout';
 import { SURVIVORS, type SurvivorId } from '../../core/survivors';
 import type { SkinName } from './render/characters';
 import { chapterCount, chapterInfo, content, FIRST_CITY, selfSlot, setChapter, setCity, setContent, stepDef, type Content } from '../../core/content';
@@ -605,9 +605,15 @@ function narrate(events: readonly GameEvent[]): void {
               : e.kind === 'vest' || e.kind === 'helmet' ? `${GEAR[e.kind].name}: takes part of every hit`
                 : state.arsenal.weapon === e.kind ? `${WEAPON_NAMES[e.kind]}: in your hand` : `${WEAPON_NAMES[e.kind]} added to your arsenal. SWAP to use it.`);
         break;
-      case 'crate-opened':
-        hud.toast(e.loot === 'medkit' ? 'Medkit: +health' : e.loot === 'supplies' ? 'Supplies: +25 diamonds' : e.loot === 'ammo' ? 'Ammo' : 'Empty');
+      case 'crate-opened': { // what was in it, all at once; and what stays in it for later, and why
+        const name = (it: CrateItem) => it === 'medkit' ? 'a medkit' : it === 'supplies' ? '+25 diamonds' : it === 'ammo' ? 'ammo' : it === 'bottles' ? 'bottles'
+          : it === 'jerrycan' ? 'a jerrycan' : it === 'antiviral' ? 'an antiviral dose' : it === 'vest' || it === 'helmet' ? `a ${GEAR[it].name.toLowerCase()}` : isWeaponKind(it) ? `a ${WEAPON_NAMES[it].toLowerCase()}` : '';
+        const why = (it: CrateItem) => it === 'medkit' ? 'a medkit (you are not hurt)' : `a ${GEAR[it as 'vest'].name.toLowerCase()} (yours is still good)`;
+        const gun = e.took.find((it): it is WeaponKind => isWeaponKind(it) && state.arsenal.weapon !== it);
+        const took = e.took.map(name).filter(Boolean);
+        hud.toast(`${took.length ? `In the box: ${took.join(', ')}.` : 'Nothing you can use yet.'}${e.left.length ? ` Left in it for later: ${e.left.map(why).join(', ')}.` : ''}${gun ? ` SWAP to use the ${WEAPON_NAMES[gun].toLowerCase()}.` : ''}`, 4200);
         break;
+      }
       case 'vehicle-enter': {
         swarmTold = false;
         const v = state.vehicles.find((x) => x.id === e.id);

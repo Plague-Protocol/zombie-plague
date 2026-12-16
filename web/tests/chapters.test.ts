@@ -173,16 +173,17 @@ describe('protective gear', () => {
     expect(priceOf(g, { kind: 'gear', gear: 'vest' })).toBe(Math.round(GEAR.vest.price / 2));
   });
 
-  it('can be found lying in the street, and putting it on is a pickup', () => {
+  it('is found in the supply boxes, and opening the box puts it on', () => {
     let found = false;
     for (let seed = 1; seed <= 10 && !found; seed++) {
       const g = calm(createGame(seed));
-      const pk = g.pickups.find((p) => p.kind === 'vest' || p.kind === 'helmet');
-      if (!pk) continue;
+      const c = g.crates.find((x) => x.items.includes('vest') || x.items.includes('helmet'));
+      if (!c) continue;
       found = true;
-      g.player.pos = { ...pk.pos };
-      step(g, IDLE, DT);
-      const kind = pk.kind as 'vest' | 'helmet';
+      const kind = c.items.find((k) => k === 'vest' || k === 'helmet') as 'vest' | 'helmet';
+      g.player.pos = { ...c.pos };
+      step(g, { dx: 0, dy: 0, action: true }, DT);
+      for (let i = 0; i < 40; i++) step(g, IDLE, DT);
       expect(g.arsenal.gear[kind]).toBe(GEAR[kind].durability);
     }
     expect(found).toBe(true);
