@@ -244,6 +244,15 @@ export async function buildApp(d: Deps): Promise<FastifyInstance> {
     return { ...head, track: JSON.parse(g.track) };
   });
 
+  // something broke on a player's device (web/src/net/report.ts): written to the log, to find what only some phones hit
+  const errLimit = new Limiter(10, 20);
+  app.post('/client-error', async (req, reply) => {
+    if (!errLimit.take(ip(req))) return reply.code(429).send({ error: 'slow down' });
+    const b = z.object({ where: z.string().max(60), message: z.string().max(500), stack: z.string().max(2000), url: z.string().max(300), ua: z.string().max(300), screen: z.string().max(40), gpu: z.string().max(200), build: z.string().max(40) }).partial().safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'bad report' });
+    console.warn(`client error ${new Date().toISOString()} ${JSON.stringify(b.data)}`);
+    return { ok: true };
+  });
   registerArmoury(app, { store: d.store, auth: d.auth, topup: d.topup, now });
   registerReferrals(app, { store: d.store, auth: d.auth, now, limit: (req) => ghostLimit.take(ip(req)) });
   registerKyc(app, { store: d.store, auth: d.auth, didit: d.kyc?.didit ?? null, config: d.kyc?.config ?? null, now });

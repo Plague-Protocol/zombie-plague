@@ -1,3 +1,4 @@
+import { report, watchErrors } from './net/report';
 import {
   chapterBonus, clearLeft, createGame, currentTask, finalChapter, nextChapter, requiredDone, restartChapter, step,
   taskTarget, throwCount, throwKind, type GameState,
@@ -703,7 +704,19 @@ const debugEl = $('debug');
 
 let miniTick = 0;
 
+/**
+ * One frame, kept alive: if drawing or stepping throws, the next frame is still asked for (a frame that throws once
+ * is a hiccup; one that stopped the loop froze the game on its last picture, controls and all). Said to the server.
+ */
+let frameErrors = 0;
 function frame(now: number): void {
+  try { frameOnce(now); } catch (e) {
+    report(e, `frame:${mode}`);
+    if (++frameErrors === 3) hud.toast('Something went wrong drawing the game on this device. It has been reported.', 5000, 'warn');
+    requestAnimationFrame(frame);
+  }
+}
+function frameOnce(now: number): void {
   if (splashOn()) { last = now; requestAnimationFrame(frame); return; } // nothing to draw under the cold open
   // Draw only as often as it is worth: under the site (which covers it) twice a second, a held
   // story moment or the store is still (20/s), phones run at 30/s; a computer plays at the screen's
@@ -790,4 +803,5 @@ function frame(now: number): void {
   }
   requestAnimationFrame(frame);
 }
+watchErrors();
 requestAnimationFrame(frame);
