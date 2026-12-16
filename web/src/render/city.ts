@@ -62,6 +62,8 @@ const PALETTE: Partial<Record<Theme, Palette>> = {
   saltpan: { ...DUST, asphalt: 0x8a877e, beyond: 0x6e6b64, top: {} }, // the salt flats: white crust everywhere, grey under the night // the oil field: the same sand, darker where the oil got into it
   // the drowned quarter: wet earth and old tarmac, red-brown brick terraces black to the knee where the water stood
   drowned: { asphalt: 0x2a2c2c, beyond: 0x1b2019, top: {}, wall: (t) => new Color().setHSL(0.025 + t * 0.03, 0.4, 0.32 + t * 0.1), burnt: 0.04 },
+  // the burnt mile: ash over everything, the tarmac scorched, the few houses left standing grey with smoke
+  burnt: { asphalt: 0x1d1c1b, beyond: 0x1a1816, top: {}, wall: (t) => new Color().setHSL(0.07, 0.06, 0.24 + t * 0.1), burnt: 0.3 },
   ruins: { asphalt: 0x222222, beyond: 0x151413, top: { park: 0x2a2826, outskirts: 0x2a2725, residential: 0x2c2a28, industrial: 0x2a2a2a, downtown: 0x34332f }, burnt: 0.6 },
 };
 
@@ -72,7 +74,8 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
   const salt = map.theme === 'saltpan'; // white crust, the highway across it, tracks out to what was built on nothing
   const dust = map.theme === 'dusttown' || field || salt; // a highway, dirt streets and tracks across open desert
   const drowned = map.theme === 'drowned'; // terraces, cobbled lanes, the canal and its bridges, the river
-  const noGrid = woods || dust || drowned;
+  const burntMile = map.theme === 'burnt'; // the Mile, the side streets of shells, the army line
+  const noGrid = woods || dust || drowned || burntMile;
   const rng = createRng(seed ^ 0x51ed);
   const n = Math.ceil(map.size / CHUNK);
   const solids = Array.from({ length: n * n }, () => new MeshBuilder());
@@ -307,6 +310,11 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         for (let k = 0; k < 4; k++) sb.box(x + 0.6 + k * 0.22, 0.05, z + 0.2, 0.08, 0.06, 0.9, 0xd0c8b2);
         break;
       }
+      case 'scraped': { // the firebreak: bulldozed to bare earth, the blade's furrows across it, the tracks of the dozers
+        fb.floor(d.x, d.y, d.x + d.w, d.y + d.h, 0.03, 0x3a3026);
+        for (let z = d.y + 1.5; z < d.y + d.h - 0.5; z += 2.2) fb.floor(d.x, z, d.x + d.w, z + 0.25, 0.035, 0x2e261e);
+        break;
+      }
       case 'towpath': { // the towpath: stone flags along the canal's edge, worn smooth, a joint every so often
         fb.floor(d.x, d.y, d.x + d.w, d.y + d.h, 0.04, 0x4a4844);
         for (let z = d.y + 1.4; z < d.y + d.h; z += 1.6) fb.floor(d.x, z, d.x + d.w, z + 0.08, 0.045, 0x3a3834);
@@ -371,6 +379,15 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         if (k % 2 === 0) sf.floor(a.x + (b.x - a.x) * 0.3 - 0.9, a.y + (b.y - a.y) * 0.3 - 0.08, a.x + (b.x - a.x) * 0.3 + 0.9, a.y + (b.y - a.y) * 0.3 + 0.08, 0.035, 0x6a6a62);
         if (chance(rng, 0.35)) sf.disc(a.x + range(rng, 0, b.x - a.x), a.y + range(rng, -p.w / 3, p.w / 3), range(rng, 0.5, 1.2), 0.036, 0x18191a, 7, 0.5, int(rng, 1, 1e6));
       }
+      continue;
+    }
+    if (p.kind === 'avenue') { // the Mile: wide tarmac blistered by the fire, the tram rails down its middle on their setts
+      for (let k = 0; k < p.pts.length - 1; k++) {
+        const seg = p.pts.slice(k, k + 2), sf = F(seg[0]!.x, seg[0]!.y);
+        sf.ribbon(seg, p.w + 3.4, 0.02, 0x3a3836).ribbon(seg, p.w, 0.025, 0x1e1d1c).ribbon(seg, 3.2, 0.03, 0x34302c);
+        if (chance(rng, 0.4)) { const a = seg[0]!; sf.disc(a.x + range(rng, -4, 4), a.y + range(rng, -2, 2), range(rng, 0.8, 2), 0.036, 0x0c0b0a, 8, 0.5, int(rng, 1, 1e6)); }
+      }
+      for (const o of [-0.75, 0.75]) fb.ribbon(side(o), 0.14, 0.04, 0x6a6660);
       continue;
     }
     if (p.kind === 'lane') { // a cobbled lane: setts gone dark with the wet, a gutter down the middle
@@ -695,6 +712,37 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         }
         s.facade('x-', b.x - 0.02, cz - 0.8, cz + 0.8, 0.1, 3.2, 0x2a1d14); // the west door, in the tower
         lights.push({ pos: new Vector3(tx, b.height + 4.6, cz + tw / 2 + 1), color: 0xf0e0b0, kind: 'lamp', broken: false });
+        break;
+      }
+      case 'gasholder': { // the gasholder: its iron frame of columns and rings, the bell gone down inside it, black
+        const r = b.w / 2, H = b.height;
+        for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; s.box(cx + Math.cos(a) * r, H / 2, cz + Math.sin(a) * r, 0.5, H, 0.5, 0x3a3230); }
+        for (const y of [H * 0.33, H * 0.66, H - 0.3]) s.prism(cx, y, cz, r + 0.2, 0.35, 12, 0x2e2826, 0x2e2826, false); // its rings, open
+        s.prism(cx, 1.2, cz, r - 0.6, 2.4, 12, 0x1e1a18, 0x141210); // the bell, sunk to the bottom
+        break;
+      }
+      case 'tram': { // a burnt tram on its rails: the body black and buckled, the windows empty, the pole down
+        const along = b.h > b.w, L = along ? b.h : b.w;
+        s.box(cx, b.height / 2 + 0.3, cz, b.w, b.height - 0.2, b.h, 0x2a2420, 0x1a1614);
+        for (let u = -L / 2 + 1; u < L / 2 - 1; u += 1.4) for (const sd of [-1, 1]) {
+          if (along) s.facade(sd > 0 ? 'x+' : 'x-', cx + sd * (b.w / 2 + 0.01), cz + u, cz + u + 1, 1.6, 2.8, 0x060505);
+          else s.facade(sd > 0 ? 'z+' : 'z-', cz + sd * (b.h / 2 + 0.01), cx + u, cx + u + 1, 1.6, 2.8, 0x060505);
+        }
+        s.box(along ? cx : cx + L * 0.2, b.height + 0.4, along ? cz + L * 0.2 : cz, along ? 0.1 : L * 0.5, 0.1, along ? L * 0.5 : 0.1, 0x3a3a3a);
+        break;
+      }
+      case 'dozer': { // a bulldozer on the firebreak: yellow, its blade down, its tracks
+        const along = b.w > b.h;
+        s.box(cx, 0.6, cz, b.w * (along ? 0.8 : 1), 1.0, b.h * (along ? 1 : 0.8), 0x1e1e1e);
+        s.box(cx, 1.6, cz, b.w * 0.6, 1.2, b.h * 0.6, 0xc89a20, 0xd8aa30).box(along ? cx - b.w * 0.1 : cx, 2.6, along ? cz : cz - b.h * 0.1, b.w * 0.3, 1.2, b.h * 0.3, 0xc89a20, 0x2a2a2a);
+        if (along) s.box(b.x + 0.2, 0.7, cz, 0.3, 1.4, b.h + 0.6, 0x8a7020); else s.box(cx, 0.7, b.y + 0.2, b.w + 0.6, 1.4, 0.3, 0x8a7020);
+        break;
+      }
+      case 'engine': { // a fire engine, back in its bay burnt: red gone dark, the ladder on top, the lockers open
+        const along = b.h > b.w;
+        s.box(cx, b.height / 2, cz, b.w, b.height, b.h, 0x6a1a16, 0x4a1210);
+        s.box(cx, b.height + 0.25, cz, along ? 0.9 : b.w * 0.8, 0.2, along ? b.h * 0.8 : 0.9, 0x8a8a84);
+        for (const o of [-0.3, 0.1]) if (along) s.box(cx, 0.5, cz + o * b.h, b.w + 0.1, 0.9, 0.9, 0x0b0b0c); else s.box(cx + o * b.w, 0.5, cz, 0.9, 0.9, b.h + 0.1, 0x0b0b0c);
         break;
       }
       case 'chimney': { // the pumping station's chimney: tall brick, a band of darker brick near the top, the black mouth

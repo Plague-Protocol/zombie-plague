@@ -26,7 +26,7 @@ const ELEVATION = (52 * Math.PI) / 180; // camera pitch: steeper than isometric 
 const YAW = Math.PI / 4; // fixed yaw (matches the control mapping)
 const POOL_LIGHTS = Math.max(0, Math.min(6, Number(params.get('lights') ?? 3))); // real lights at nearby lamps/fires
 /** Steps you stand up to work, the thing at chest height: a counter, a desk, a door, a panel, a wheel, a gate, a phone, a talk. The rest is low down, and you kneel to it. */
-const STAND_SCENES = ['pump-board', 'bell-rope', 'relief-tent', 'lock-wheel', 'motel-office', 'landing-mark', 'fuel-bowser', 'diner-door', 'strip-radio', 'wellhead-valve', 'trailer-door', 'flare-igniter', 'pump-panel', 'jail-cell', 'windpump-brake', 'rail-signal', 'powder-shed', 'pharmacy', 'butcher', 'radio-shop', 'office-desk', 'map-crate', 'security-door', 'mother', 'shelter-door', 'church',
+const STAND_SCENES = ['field-radio', 'aid-post', 'gas-wheel', 'siren-pole', 'pump-board', 'bell-rope', 'relief-tent', 'lock-wheel', 'motel-office', 'landing-mark', 'fuel-bowser', 'diner-door', 'strip-radio', 'wellhead-valve', 'trailer-door', 'flare-igniter', 'pump-panel', 'jail-cell', 'windpump-brake', 'rail-signal', 'powder-shed', 'pharmacy', 'butcher', 'radio-shop', 'office-desk', 'map-crate', 'security-door', 'mother', 'shelter-door', 'church',
   'fuse-box', 'gas-valve', 'gate', 'chained-gate', 'barricade', 'phone-booth', 'survivor-talk', 'loading-dock',
   'fallen-tree', 'ranger-door', 'ranger-radio', 'logging-truck', 'signal-fire'];
 const FOG = 0x0a0e16; // a dark night blue, not black: the far streets fade into it
@@ -465,7 +465,7 @@ export class GameView {
     this.outro = null;
     for (const g of [this.exitDoor.group, this.gate.group, this.manhole.group]) {
       g.position.set(s.safehouse.x, 0, s.safehouse.y);
-      g.rotation.y = (s.seed % 4) * (Math.PI / 2);
+      g.rotation.y = s.map.exits ? 0 : (s.seed % 4) * (Math.PI / 2); // a gate in a line across the map faces back down it
     }
     // the boat lies alongside the end of the jetty, bow out over the water
     this.boat.group.position.set(s.safehouse.x + 6.2, 0, s.safehouse.y);
@@ -875,6 +875,46 @@ export class GameView {
           b.box(x, gy + 0.9, z, 1.4, 1.8, 0.5, 0x4a5a6a, 0x5a6a7a).box(x - 0.9, gy + 0.05, z + 0.6, 0.9, 0.05, 1.2, 0x4a5a6a);
           for (const [k, c] of [[0, 0xe8443a], [1, 0x3f8fe8], [2, 0xf2c230], [3, 0x4cc46a]] as const) b.box(x - 0.36 + k * 0.24, gy + 0.8, z + 0.27, 0.05, 0.6, 0.05, c);
           lamps(id, x + 0.5, z + 0.27, gy + 1.6);
+          itemAt = null;
+          break;
+        // ---- the burnt mile
+        case 'field-radio': // the signaller where he fell against the sandbags, his radio set beside him, its handset off the hook
+          b.box(x - 0.2, gy + 0.3, z - 1.2, 3, 0.6, 0.7, 0x6e6046, 0x7d6e52).box(x + 0.6, gy + 0.35, z - 0.5, 0.6, 0.7, 0.4, 0x3a4a2a, 0x4a5a3a);
+          b.box(x + 0.6, gy + 1.1, z - 0.55, 0.03, 0.9, 0.03, 0x9a9da3).box(x + 0.2, gy + 0.05, z - 0.2, 0.25, 0.08, 0.12, 0x1a1a1a);
+          person(id, 'humanMaleA', 'Death', { x: x - 0.9, y: z - 0.3 }, 0.4, { once: true });
+          lamps(id, x + 0.75, z - 0.29, gy + 0.6);
+          itemAt = null;
+          break;
+        case 'fire-engine': // a fire engine burnt where it stood, its hose run out across the street, the firefighter under it
+          b.box(x - 1.6, gy + 1.5, z - 1.8, 2.6, 3, 7, 0x6a1a16, 0x4a1210).box(x - 1.6, gy + 3.1, z - 1.8, 0.9, 0.2, 5.6, 0x8a8a84);
+          b.ribbon([{ x: x - 0.2, y: z + 1.4 }, { x: x + 0.8, y: z + 0.6 }, { x: x + 1.2, y: z + 2.2 }], 0.18, gy + 0.05, 0xc8b07a);
+          if (t.escort) person(id, t.escort.skin, 'Kneel', { x: x - 0.1, y: z - 0.8 }, -1.2, { leaves: true, scale: t.escort.scale });
+          itemAt = null;
+          break;
+        case 'aid-post': { // the army's first-aid post: a tent, its front tied back, a red cross on it, a stretcher, the medic
+          b.box(x, gy + 1.1, z - 2.2, 3.6, 2.2, 2.6, 0x4a5a38, 0x5a6a48).box(x, gy + 1.3, z - 0.88, 1.4, 1.8, 0.04, 0x0e0e0c);
+          b.box(x, gy + 2.5, z - 2.2, 0.9, 0.25, 0.05, 0xc82a20).box(x, gy + 2.5, z - 2.2, 0.25, 0.9, 0.05, 0xc82a20);
+          b.box(x + 2.2, gy + 0.35, z - 1.2, 0.7, 0.12, 2, 0x5a6a48);
+          person(id, 'humanFemaleA', 'Talk', { x: x - 1.2, y: z - 0.4 }, 0.3);
+          lamps(id, x + 1.4, z - 0.88, gy + 2);
+          itemAt = null;
+          break;
+        }
+        case 'gas-wheel': // a gas main come up out of the ground, a big valve wheel on it, the warning plate
+          b.box(x - 1.4, gy + 0.6, z - 0.6, 3, 0.7, 0.7, 0xb8902a, 0xc8a03a).box(x, gy + 1.2, z - 0.6, 0.3, 1.2, 0.3, 0x3a3a3a);
+          b.box(x, gy + 1.9, z - 0.6, 1.3, 0.12, 1.3, 0x8a2a22).box(x, gy + 1.9, z - 0.6, 0.12, 0.2, 0.12, 0x1a1a1a);
+          b.box(x - 1.2, gy + 1.2, z - 0.24, 0.6, 0.4, 0.03, 0xe8c020);
+          itemAt = null;
+          break;
+        case 'tram-door': // the tram's front door torn off, its glass across the setts, a ticket machine on its side
+          b.box(x - 1.2, gy + 0.08, z + 0.4, 1.0, 0.1, 2.4, 0x2a2420).box(x + 0.9, gy + 0.3, z - 0.3, 0.6, 0.6, 0.4, 0x5a5c60);
+          for (const [ox, oz] of [[-1.6, 0.2], [-0.4, 1.1], [0.5, -0.9], [1.4, 0.6], [-0.9, -1.2], [0.2, 0.3]] as const) b.box(x + ox, gy + 0.03, z + oz, 0.3, 0.03, 0.2, 0x8a9aa0);
+          itemAt = null;
+          break;
+        case 'siren-pole': // the fire station's siren up on its pole, the switch box at the foot of it, a red lamp
+          b.box(x - 0.4, gy + 3, z - 0.8, 0.2, 6, 0.2, 0x5a5c60).box(x - 0.4, gy + 6.2, z - 0.8, 0.8, 0.5, 0.8, 0x8a8c90);
+          b.box(x - 0.4, gy + 1.3, z - 0.62, 0.6, 0.8, 0.25, 0x8a2a22, 0x9a3a32);
+          lamps(id, x - 0.4, z - 0.48, gy + 1.5);
           itemAt = null;
           break;
         // ---- the drowned quarter

@@ -69,8 +69,8 @@ describe('cities', () => {
     expect(chapterOf('ashmoor', 0, 7).map.decor.filter((d) => d.kind === 'flood').length).toBeGreaterThan(20);
     expect(kinds('ashmoor', 0).has('church') && kinds('ashmoor', 0).has('house') && kinds('ashmoor', 0).has('rowboat')).toBe(true);
     expect(chapterOf('ashmoor', 0, 7).map.decor.some((d) => d.kind === 'bridge') && chapterOf('ashmoor', 0, 7).map.paths?.some((p) => p.kind === 'lane')).toBe(true);
-    expect(kinds('ashmoor', 1).has('ruin')).toBe(true);
-    expect(chapterOf('ashmoor', 1, 7).map.decor.some((d) => d.kind === 'crater')).toBe(true);
+    expect(kinds('ashmoor', 1).has('ruin') && kinds('ashmoor', 1).has('gasholder') && kinds('ashmoor', 1).has('tram')).toBe(true);
+    expect(chapterOf('ashmoor', 1, 7).map.decor.some((d) => d.kind === 'scraped') && chapterOf('ashmoor', 1, 7).map.exits?.length === 3).toBe(true);
     expect(kinds('ashmoor', 2).has('ruin') && kinds('ashmoor', 2).has('tent')).toBe(true);
     // every one still has houses to search and somewhere to go in
     for (const [city, ch] of [['dustwater', 0], ['dustwater', 1], ['dustwater', 2], ['ashmoor', 0], ['ashmoor', 1], ['ashmoor', 2]] as const) {

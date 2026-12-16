@@ -60,6 +60,10 @@ export function generateLevel(seed: number, opts: { night?: number; chapter?: nu
     const out = far.filter(jetty);
     far = out.length ? out : reach.filter(jetty).length ? reach.filter(jetty) : far;
   }
+  if (map.exits?.length) { // the map says where the way out is: the farther of its places, if any can be reached
+    const ok = map.exits.filter((p) => (field[cellOf(map, p)] as number) !== UNREACHABLE).sort((a, b) => (field[cellOf(map, b)] as number) - (field[cellOf(map, a)] as number));
+    if (ok.length) far = ok.slice(0, Math.max(1, Math.ceil(ok.length / 2)));
+  }
   const [sh0] = shuffle(rng, far);
   const safehouse = { ...(sh0 as Vec2) };
 

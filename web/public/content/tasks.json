@@ -1,5 +1,5 @@
 {
-  "version": 10,
+  "version": 11,
   "story": {
     "tier": [
       [],
@@ -165,6 +165,16 @@
         ],
         "done": [
           "Sam|The river chart. The way out is marked: {way}. Let's go."
+        ]
+      },
+      "burnt": {
+        "objective": "Find the sector map on the dead soldier",
+        "short": "the sector map",
+        "brief": [
+          "Emergency Radio|A soldier died near here with a sector map in his pocket. It shows the gate in the army line. Find it."
+        ],
+        "done": [
+          "Sam|The sector map. The way out is marked: {way}. Let's go."
         ]
       }
     }
@@ -1511,6 +1521,137 @@
           "Sam|The gates are shut. The water will stop coming in now."
         ]
       }
+    ],
+    [
+      {
+        "id": "field-radio",
+        "kind": "collect",
+        "verb": "CALL IN",
+        "scene": "field-radio",
+        "themes": [
+          "burnt"
+        ],
+        "parts": {
+          "count": 3,
+          "item": "battery",
+          "name": "batteries",
+          "objective": "Find batteries for the field radio ({got}/{of})",
+          "fit": "Call the army line on the field radio",
+          "ready": "Sam|Three batteries. Now the radio."
+        },
+        "objective": "Call the army line on the field radio",
+        "short": "the field radio",
+        "brief": [
+          "Emergency Radio|A signaller fell by the tram stop with his field radio. Its batteries are dead. Find three, and call the line: they need to know you are coming with the cure."
+        ],
+        "done": [
+          "Soldier|Line here. We hear you. Come up the Mile, and keep your hands where we can see them."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "firefighter",
+        "kind": "hold",
+        "verb": "TALK",
+        "effect": "escort-start",
+        "scene": "fire-engine",
+        "themes": [
+          "burnt"
+        ],
+        "escort": {
+          "name": "Kemi",
+          "skin": "humanFemaleA",
+          "behind": "Sam|Kemi, stay behind me. Keep up."
+        },
+        "objective": "Find the firefighter hiding under the fire engine",
+        "short": "the fire engine",
+        "brief": [
+          "Emergency Radio|A firefighter called Kemi is hiding under one of the burnt fire engines. She was the last of her crew. Bring her in."
+        ],
+        "done": [
+          "Kemi|We fought it for two days. Then they came out of the smoke.",
+          "Sam|The army has a first-aid post up the Mile. Let's go."
+        ]
+      },
+      {
+        "id": "aid-post",
+        "kind": "hold",
+        "verb": "BRING IN",
+        "effect": "escort-end",
+        "needsEscort": true,
+        "scene": "aid-post",
+        "objective": "Take Kemi to the first-aid post (she follows you)",
+        "short": "the first-aid post",
+        "brief": [
+          "Sam|The first-aid post. Keep Kemi close."
+        ],
+        "done": [
+          "Medic|Sit her down here. Burns, smoke, no bites. She'll live. Here, take these shells, we have plenty.",
+          "Sam|Look after her."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "gas-holder",
+        "kind": "hold",
+        "verb": "SHUT IT",
+        "seconds": 5,
+        "scene": "gas-wheel",
+        "themes": [
+          "burnt"
+        ],
+        "objective": "Shut off the gas at the gasworks",
+        "short": "the gasworks valve",
+        "brief": [
+          "Emergency Radio|The gas is still feeding the fires in the streets. The main valve is at the gasworks. Wind it shut."
+        ],
+        "done": [
+          "Sam|Shut. The fires will go out now. It will be darker, though."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "burnt-tram",
+        "kind": "clear",
+        "clear": 5,
+        "verb": "FIGHT",
+        "scene": "tram-door",
+        "themes": [
+          "burnt"
+        ],
+        "objective": "Kill the infected round the burnt tram",
+        "short": "the burnt tram",
+        "brief": [
+          "Emergency Radio|There are infected all round the burnt tram, in the middle of the Mile. Everyone going up to the line has to pass it. Clear them."
+        ],
+        "done": [
+          "Sam|That's the last one. The way up the Mile is open."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "fire-siren",
+        "kind": "hold",
+        "verb": "SOUND IT",
+        "seconds": 2,
+        "effect": "lure",
+        "scene": "siren-pole",
+        "themes": [
+          "burnt"
+        ],
+        "objective": "Sound the fire station's siren to draw them off",
+        "short": "the siren",
+        "brief": [
+          "Emergency Radio|The fire station's siren still works on its battery. Sound it, and they will go to it, not to you."
+        ],
+        "done": [
+          "Sam|Every one of them heard that. Get away from here, fast."
+        ]
+      }
     ]
   ],
   "optional": [
@@ -1543,6 +1684,9 @@
         },
         "drowned": {
           "objective": "Extra: get fuel from the drowned cars (costs time)"
+        },
+        "burnt": {
+          "objective": "Extra: get fuel from the cars that did not burn (costs time)"
         }
       }
     },
@@ -1589,6 +1733,9 @@
         },
         "drowned": {
           "objective": "Extra: help the survivor in the pub (costs time)"
+        },
+        "burnt": {
+          "objective": "Extra: help the survivor in the cellar (costs time)"
         }
       }
     }
@@ -1976,7 +2123,7 @@
         {
           "card": "CHAPTER TWO",
           "sub": "The burnt mile. Find the gate in the army line.",
-          "theme": "wasteland",
+          "theme": "burnt",
           "exit": "gate",
           "way": "the gate in the army line",
           "steps": 3,
@@ -1986,12 +2133,12 @@
             "Emergency Radio|The army line still holds round ground zero. They will open the gate for anyone carrying the cure."
           ],
           "light": {
-            "fog": "#120d0b",
-            "sky": "#5a3a30",
-            "ground": "#1a1210",
-            "moon": "#e0a080",
-            "lamp": "#ff7a3a",
-            "haze": 0.85
+            "fog": "#16100c",
+            "sky": "#6a4434",
+            "ground": "#201612",
+            "moon": "#f0b898",
+            "lamp": "#ff8a4a",
+            "haze": 1.0
           }
         },
         {

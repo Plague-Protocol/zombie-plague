@@ -23,6 +23,8 @@ export type ObstacleKind =
   | 'saltheap' | 'pond' | 'bleachers' | 'plane' | 'conveyor' | 'windsock' | 'sign'
   /** The drowned quarter: the church and its spire, a pumping station's chimney, a rowing boat left in the street, the park's bandstand. */
   | 'church' | 'chimney' | 'rowboat' | 'bandstand'
+  /** The burnt mile: the gasworks' gasholder frame, a burnt-out tram, a bulldozer on the firebreak, a fire engine. */
+  | 'gasholder' | 'tram' | 'dozer' | 'engine'
   /** A walk-in building's walls, and the counters and shelving inside it. */
   | 'wall' | 'counter';
 
@@ -40,7 +42,9 @@ export type District = 'downtown' | 'residential' | 'park' | 'industrial' | 'out
 export type Theme = 'downtown' | 'docks' | 'edge' | 'woods' | 'dusttown' | 'wellfield' | 'saltpan' | 'lake' | 'estate' | 'lab' | 'blockade' | 'rail'
   | 'desert' | 'oilfield' | 'saltflat' | 'marsh' | 'wasteland' | 'ruins'
   /** Ashmoor's drowned quarter rebuilt (content v10 on): terraces, the canal, the river. */
-  | 'drowned';
+  | 'drowned'
+  /** Ashmoor's burnt mile rebuilt (content v11 on): the Mile up from the river to the army line, burnt streets either side. */
+  | 'burnt';
 
 export interface Block {
   i: number;
@@ -72,7 +76,9 @@ export interface Decor {
     /** The salt flats: crust cracked into plates, tyre tracks across it, a speed course painted on it, an airstrip. */
     | 'crust' | 'tracks' | 'course' | 'strip'
     /** The drowned quarter: the canal's towpath, a stone bridge over it, the lock gates. */
-    | 'towpath' | 'bridge' | 'lock';
+    | 'towpath' | 'bridge' | 'lock'
+    /** The burnt mile: the firebreak bulldozed bare in front of the army line. */
+    | 'scraped';
   x: number;
   y: number;
   w: number;
@@ -131,6 +137,8 @@ export interface Storefront {
 
 export interface MapData {
   size: number;
+  /** Where the way out may be, if this map says (the gates in the burnt mile's army line); else any far point. */
+  exits?: Vec2[];
   /** The part of the city it is (how the renderer dresses the ground and the houses). */
   theme?: Theme;
   cols: number; // nav grid is cols x cols, 1 unit per cell
@@ -156,7 +164,7 @@ export interface MapData {
   gridCell: number;
   gridN: number;
   /** The woods: trails instead of streets, each a line of points (`w` wide; a logging track is wider, for trucks). */
-  paths?: Array<{ pts: Vec2[]; w: number; track: boolean; /** The dust town: the highway, a dirt street or track, the dry wash. */ kind?: 'road' | 'dirt' | 'wash' | 'street' | 'lane' }>; // the drowned quarter: an old tarmac street with its pavements, a cobbled lane
+  paths?: Array<{ pts: Vec2[]; w: number; track: boolean; /** The dust town: the highway, a dirt street or track, the dry wash. */ kind?: 'road' | 'dirt' | 'wash' | 'street' | 'lane' | 'avenue' }>; // the drowned quarter: an old tarmac street with its pavements, a cobbled lane
 }
 
 import type { Archetype, Effect, PuzzleKind, Skin } from './content';
