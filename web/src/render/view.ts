@@ -26,7 +26,7 @@ const ELEVATION = (52 * Math.PI) / 180; // camera pitch: steeper than isometric 
 const YAW = Math.PI / 4; // fixed yaw (matches the control mapping)
 const POOL_LIGHTS = Math.max(0, Math.min(6, Number(params.get('lights') ?? 3))); // real lights at nearby lamps/fires
 /** Steps you stand up to work, the thing at chest height: a counter, a desk, a door, a panel, a wheel, a gate, a phone, a talk. The rest is low down, and you kneel to it. */
-const STAND_SCENES = ['motel-office', 'landing-mark', 'fuel-bowser', 'diner-door', 'strip-radio', 'wellhead-valve', 'trailer-door', 'flare-igniter', 'pump-panel', 'jail-cell', 'windpump-brake', 'rail-signal', 'powder-shed', 'pharmacy', 'butcher', 'radio-shop', 'office-desk', 'map-crate', 'security-door', 'mother', 'shelter-door', 'church',
+const STAND_SCENES = ['pump-board', 'bell-rope', 'relief-tent', 'lock-wheel', 'motel-office', 'landing-mark', 'fuel-bowser', 'diner-door', 'strip-radio', 'wellhead-valve', 'trailer-door', 'flare-igniter', 'pump-panel', 'jail-cell', 'windpump-brake', 'rail-signal', 'powder-shed', 'pharmacy', 'butcher', 'radio-shop', 'office-desk', 'map-crate', 'security-door', 'mother', 'shelter-door', 'church',
   'fuse-box', 'gas-valve', 'gate', 'chained-gate', 'barricade', 'phone-booth', 'survivor-talk', 'loading-dock',
   'fallen-tree', 'ranger-door', 'ranger-radio', 'logging-truck', 'signal-fire'];
 const FOG = 0x0a0e16; // a dark night blue, not black: the far streets fade into it
@@ -877,6 +877,41 @@ export class GameView {
           lamps(id, x + 0.5, z + 0.27, gy + 1.6);
           itemAt = null;
           break;
+        // ---- the drowned quarter
+        case 'pump-board': // the pumping station's switchboard on the wall of its engine house: brass, a big lever, the fuse holders empty
+          b.box(x, gy + 1.8, z - 0.9, 2.6, 3.6, 0.4, 0x5a3024).box(x, gy + 1.5, z - 0.6, 1.8, 1.6, 0.2, 0x2a2a2a, 0x3a3a3a);
+          for (let k = 0; k < 3; k++) b.box(x - 0.5 + k * 0.5, gy + 1.7, z - 0.48, 0.24, 0.4, 0.06, 0xb8902a);
+          b.box(x + 0.7, gy + 1.2, z - 0.45, 0.08, 0.8, 0.08, 0xc8c8c0).box(x + 0.7, gy + 1.62, z - 0.4, 0.3, 0.12, 0.12, 0x1a1a1a);
+          lamps(id, x - 0.6, z - 0.47, gy + 2.2);
+          itemAt = null;
+          break;
+        case 'bell-rope': // the church's west door open, the bell rope hanging just inside it, a lamp in the porch
+          doorway(t, 0xffd890, 0x6a6660, null, (d) => { d.box(0.3, 2.2, -0.6, 0.06, 3.4, 0.06, 0xc8b07a).box(0.3, 0.6, -0.6, 0.14, 0.6, 0.14, 0x8a2a22).box(0, 3.6, 0.15, 3.2, 0.3, 0.3, 0x5a5650); });
+          itemAt = null;
+          break;
+        case 'boat-shed': // a boat shed's open front, a boat on trestles in it, the ferryman crouched behind the hull
+          b.box(x - 1.4, gy + 2.2, z - 1.6, 4.6, 0.2, 2.4, 0x3a3c40).box(x - 3.6, gy + 1.1, z - 1.6, 0.2, 2.2, 2.4, 0x4a3a2a).box(x + 0.8, gy + 1.1, z - 1.6, 0.2, 2.2, 2.4, 0x4a3a2a);
+          b.box(x - 1.4, gy + 0.9, z - 1.1, 3.4, 0.6, 1.1, 0x2a5a7a, 0x3a2a1c);
+          for (const ox of [-2.6, -0.2]) b.box(x + ox, gy + 0.3, z - 1.1, 0.15, 0.6, 1.0, 0x5a4a3a);
+          if (t.escort) person(id, t.escort.skin, 'Kneel', { x: x - 1.4, y: z - 2.2 }, 2.6, { leaves: true, scale: t.escort.scale });
+          itemAt = null;
+          break;
+        case 'relief-tent': // the relief centre's door, a red cross over it, the medic waiting in the doorway
+          doorway(t, 0xfff0d0, 0x5a6a48, 'humanFemaleA', (d) => { d.box(0, 2.9, 0.2, 0.9, 0.25, 0.05, 0xc82a20).box(0, 2.9, 0.21, 0.25, 0.9, 0.05, 0xc82a20); });
+          itemAt = null;
+          break;
+        case 'market-stalls': // market stalls overturned, a striped awning down in the water, crates of rotten fruit
+          b.box(x - 1.5, gy + 0.5, z - 1.2, 2.4, 1, 1.1, 0x5a4a3a).box(x - 1.5, gy + 1.9, z - 1.2, 2.6, 0.08, 1.4, 0x2a6a4a);
+          b.box(x + 1.4, gy + 0.2, z - 0.8, 2.2, 0.4, 1, 0x5a4a3a).box(x + 1.4, gy + 0.05, z + 0.4, 2.6, 0.06, 1.4, 0xc8c0a8);
+          for (const [ox, oz] of [[0.2, 0.9], [-2.2, 0.6]] as const) b.box(x + ox, gy + 0.25, z + oz, 0.6, 0.5, 0.45, 0x7a5a32, 0x6a7a2a);
+          itemAt = null;
+          break;
+        case 'lock-wheel': // the lock's winding gear on its iron post, its wheel, the chain down to the paddles
+          b.prism(x, gy + 0.6, z - 0.6, 0.3, 1.2, 8, 0x2a2c2e).box(x, gy + 1.35, z - 0.6, 0.9, 0.3, 0.5, 0x2a2c2e);
+          b.box(x + 0.55, gy + 1.35, z - 0.6, 0.08, 1.1, 1.1, 0x8a2a22).box(x + 0.55, gy + 1.35, z - 0.6, 0.1, 0.12, 0.12, 0xb8902a);
+          b.box(x - 0.2, gy + 0.6, z - 1.1, 0.06, 1.2, 0.06, 0x5a5c60);
+          itemAt = null;
+          break;
         // ---- the salt flats
         case 'motel-office': // the motel office's door, OFFICE lit over it, the flare gun dropped on the step
           doorway(t, 0xffe0a0, 0x8a8478, null, (d) => { d.box(0, 3.5, 0.2, 2.2, 0.5, 0.1, 0x1a2a3a); });
@@ -1672,6 +1707,7 @@ export class GameView {
   /** A walk-in building's walls (a unit tall: scaled to its height, or down to knee height while you are inside) and its roof. */
   private walkInMesh(s: GameState, it: Interior): { it: Interior; walls: Mesh; roof: Mesh; h: number } {
     const base = s.map.theme === 'dusttown' || s.map.theme === 'wellfield' ? new Color().setHSL(0.07 + it.tone * 0.03, 0.3, 0.24 + it.tone * 0.1) // weathered planks on Main Street
+      : s.map.theme === 'drowned' ? new Color().setHSL(0.025 + it.tone * 0.03, 0.4, 0.3 + it.tone * 0.1) // the quarter's brick
       : new Color().setHSL(0.06 + it.tone * 0.5, 0.06, 0.2 + it.tone * 0.12);
     const side = base.getHex(), top = base.clone().offsetHSL(0, 0, 0.08).getHex();
     const wb = new MeshBuilder();

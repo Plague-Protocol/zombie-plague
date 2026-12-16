@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "story": {
     "tier": [
       [],
@@ -155,6 +155,16 @@
         ],
         "done": [
           "Sam|Got it. The landing spot is marked. Let's go."
+        ]
+      },
+      "drowned": {
+        "objective": "Find the river chart in the water bailiff's van",
+        "short": "the river chart",
+        "brief": [
+          "Emergency Radio|The water bailiff's van near here has a chart of the river. It shows where the boat is tied up. Find it."
+        ],
+        "done": [
+          "Sam|The river chart. The way out is marked: {way}. Let's go."
         ]
       }
     }
@@ -1368,6 +1378,139 @@
           "Pilot|I hear you, Dustwater. Ten minutes. Be there."
         ]
       }
+    ],
+    [
+      {
+        "id": "pump-fuses",
+        "kind": "collect",
+        "verb": "FIT THEM",
+        "scene": "pump-board",
+        "themes": [
+          "drowned"
+        ],
+        "parts": {
+          "count": 3,
+          "item": "fuse",
+          "name": "fuses",
+          "objective": "Find fuses for the flood pumps ({got}/{of})",
+          "fit": "Fit the fuses in the pumping station's board",
+          "ready": "Sam|Three fuses. Now the pumping station."
+        },
+        "objective": "Get the flood pumps running",
+        "short": "the pump board",
+        "brief": [
+          "Emergency Radio|The pumping station can still drain the low streets, but its fuses are gone. Find three, and fit them in its board."
+        ],
+        "done": [
+          "Sam|The pumps are running. You can hear the water going down the drains."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "church-bell",
+        "kind": "hold",
+        "verb": "RING IT",
+        "seconds": 2,
+        "effect": "lure",
+        "scene": "bell-rope",
+        "themes": [
+          "drowned"
+        ],
+        "objective": "Ring the church bell to draw them off",
+        "short": "the church bell",
+        "brief": [
+          "Emergency Radio|St Brennan's bell can be heard all over the quarter. Ring it, and they will go to it, not to you."
+        ],
+        "done": [
+          "Sam|Every one of them heard that. Get away from here, fast."
+        ],
+        "door": true
+      }
+    ],
+    [
+      {
+        "id": "ferryman",
+        "kind": "hold",
+        "verb": "TALK",
+        "effect": "escort-start",
+        "scene": "boat-shed",
+        "themes": [
+          "drowned"
+        ],
+        "escort": {
+          "name": "Tobias",
+          "skin": "humanMaleA",
+          "behind": "Sam|Tobias, stay behind me. Keep up."
+        },
+        "objective": "Find the ferryman hiding in the boatyard",
+        "short": "the boatyard",
+        "brief": [
+          "Emergency Radio|The ferryman, Tobias, is hiding in a boat shed. He knows the river. Bring him in."
+        ],
+        "done": [
+          "Tobias|I tied up the ferry when it started. I have been in here since.",
+          "Sam|The army has a relief centre at the school. Let's go."
+        ]
+      },
+      {
+        "id": "relief-tent",
+        "kind": "hold",
+        "verb": "BRING IN",
+        "effect": "escort-end",
+        "needsEscort": true,
+        "scene": "relief-tent",
+        "objective": "Take Tobias to the relief centre (he follows you)",
+        "short": "the relief centre",
+        "brief": [
+          "Sam|The relief centre. Keep Tobias close."
+        ],
+        "done": [
+          "Medic|In here, both of you. Arms out. No bites? Good. Take this, it's ammunition, we can't use it.",
+          "Sam|Look after him."
+        ],
+        "door": true
+      }
+    ],
+    [
+      {
+        "id": "market-hall",
+        "kind": "clear",
+        "clear": 5,
+        "verb": "FIGHT",
+        "scene": "market-stalls",
+        "themes": [
+          "drowned"
+        ],
+        "objective": "Kill the infected at the market hall",
+        "short": "the market hall",
+        "brief": [
+          "Emergency Radio|The infected came up out of the water into the market hall. Clear them, so the boats can get people out that way."
+        ],
+        "done": [
+          "Sam|That's the last one. Nothing moving but the water."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "canal-lock",
+        "kind": "hold",
+        "verb": "CLOSE IT",
+        "seconds": 4,
+        "scene": "lock-wheel",
+        "themes": [
+          "drowned"
+        ],
+        "objective": "Close the canal lock gates",
+        "short": "the canal lock",
+        "brief": [
+          "Emergency Radio|The canal lock is open, and the river keeps coming into the streets through it. Wind the gates shut."
+        ],
+        "done": [
+          "Sam|The gates are shut. The water will stop coming in now."
+        ]
+      }
     ]
   ],
   "optional": [
@@ -1397,6 +1540,9 @@
         },
         "saltpan": {
           "objective": "Extra: get fuel from the stranded cars (costs time)"
+        },
+        "drowned": {
+          "objective": "Extra: get fuel from the drowned cars (costs time)"
         }
       }
     },
@@ -1440,6 +1586,9 @@
         },
         "saltpan": {
           "objective": "Extra: help the survivor in the motel (costs time)"
+        },
+        "drowned": {
+          "objective": "Extra: help the survivor in the pub (costs time)"
         }
       }
     }
@@ -1810,18 +1959,18 @@
         {
           "card": "CHAPTER ONE",
           "sub": "The drowned quarter. Find the boat.",
-          "theme": "marsh",
+          "theme": "drowned",
           "exit": "boat",
           "way": "the boat at the end of a jetty",
           "steps": 2,
           "depth": 2,
           "light": {
-            "fog": "#0a1210",
-            "sky": "#3e5a50",
-            "ground": "#121a14",
-            "moon": "#b0d8c8",
-            "lamp": "#d0e0a0",
-            "haze": 0.75
+            "fog": "#0c1416",
+            "sky": "#4a6470",
+            "ground": "#1a2220",
+            "moon": "#c4dcd8",
+            "lamp": "#ffd890",
+            "haze": 1.0
           }
         },
         {

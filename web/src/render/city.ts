@@ -60,6 +60,8 @@ const PALETTE: Partial<Record<Theme, Palette>> = {
   dusttown: { ...DUST, asphalt: 0x5a4831, beyond: 0x4a3b28, top: {} },
   wellfield: { ...DUST, asphalt: 0x56442e, beyond: 0x463725, top: {} },
   saltpan: { ...DUST, asphalt: 0x8a877e, beyond: 0x6e6b64, top: {} }, // the salt flats: white crust everywhere, grey under the night // the oil field: the same sand, darker where the oil got into it
+  // the drowned quarter: wet earth and old tarmac, red-brown brick terraces black to the knee where the water stood
+  drowned: { asphalt: 0x2a2c2c, beyond: 0x1b2019, top: {}, wall: (t) => new Color().setHSL(0.025 + t * 0.03, 0.4, 0.32 + t * 0.1), burnt: 0.04 },
   ruins: { asphalt: 0x222222, beyond: 0x151413, top: { park: 0x2a2826, outskirts: 0x2a2725, residential: 0x2c2a28, industrial: 0x2a2a2a, downtown: 0x34332f }, burnt: 0.6 },
 };
 
@@ -69,7 +71,8 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
   const field = map.theme === 'wellfield'; // caliche roads, well pads and pipelines across the sand
   const salt = map.theme === 'saltpan'; // white crust, the highway across it, tracks out to what was built on nothing
   const dust = map.theme === 'dusttown' || field || salt; // a highway, dirt streets and tracks across open desert
-  const noGrid = woods || dust;
+  const drowned = map.theme === 'drowned'; // terraces, cobbled lanes, the canal and its bridges, the river
+  const noGrid = woods || dust || drowned;
   const rng = createRng(seed ^ 0x51ed);
   const n = Math.ceil(map.size / CHUNK);
   const solids = Array.from({ length: n * n }, () => new MeshBuilder());
@@ -304,6 +307,26 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         for (let k = 0; k < 4; k++) sb.box(x + 0.6 + k * 0.22, 0.05, z + 0.2, 0.08, 0.06, 0.9, 0xd0c8b2);
         break;
       }
+      case 'towpath': { // the towpath: stone flags along the canal's edge, worn smooth, a joint every so often
+        fb.floor(d.x, d.y, d.x + d.w, d.y + d.h, 0.04, 0x4a4844);
+        for (let z = d.y + 1.4; z < d.y + d.h; z += 1.6) fb.floor(d.x, z, d.x + d.w, z + 0.08, 0.045, 0x3a3834);
+        break;
+      }
+      case 'bridge': { // a stone bridge over the canal: its deck, a parapet each side, the arch's shadow under it
+        const cx = d.x + d.w / 2, cz = d.y + d.h / 2;
+        sb.box(cx, 0.05, cz, d.w, 0.1, d.h, 0x55524c, 0x4e4c48);
+        for (const z of [d.y + 0.25, d.y + d.h - 0.25]) sb.box(cx, 0.5, z, d.w, 1.0, 0.45, 0x6a6660, 0x7a766e);
+                break;
+      }
+      case 'lock': { // the lock: two pairs of timber gates across the canal, their balance beams out over the towpath
+        const cx = d.x + d.w / 2;
+        for (const z of [d.y + 0.6, d.y + d.h - 0.6]) {
+          sb.box(cx, -0.2, z, d.w, 1.4, 0.5, 0x3a2a1c, 0x4a3a28);
+          for (const sx of [-1, 1]) sb.box(cx + sx * (d.w / 2 + 2), 0.9, z, 4, 0.35, 0.35, 0x3a2a1c, 0xd0d0c8);
+        }
+        sb.floor(d.x, d.y + 0.9, d.x + d.w, d.y + d.h - 0.9, 0.016, 0x10201c);
+        break;
+      }
       case 'graves': { // rows of crosses and stones, a mound before each
         for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) {
           const x = d.x + 1 + c * (d.w - 2) / 3, z = d.y + 1.5 + r * (d.h - 3);
@@ -340,6 +363,21 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
   for (const p of map.paths ?? []) {
     const mid = p.pts[Math.floor(p.pts.length / 2)]!, fb = F(mid.x, mid.y);
     const side = (o: number) => p.pts.map((q, k) => { const a = p.pts[Math.max(0, k - 1)]!, b = p.pts[Math.min(p.pts.length - 1, k + 1)]!, l = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: q.x - ((b.y - a.y) / l) * o, y: q.y + ((b.x - a.x) / l) * o }; });
+    if (p.kind === 'street') { // an old street: pavements of grey flags, tarmac patched and potholed, the centre line nearly gone
+      for (let k = 0; k < p.pts.length - 1; k++) {
+        const seg = p.pts.slice(k, k + 2), sf = F(seg[0]!.x, seg[0]!.y);
+        sf.ribbon(seg, p.w + 3.4, 0.02, 0x46464a).ribbon(seg, p.w + 0.4, 0.025, 0x5a5a58).ribbon(seg, p.w, 0.03, 0x232527);
+        const a = seg[0]!, b = seg[1]!;
+        if (k % 2 === 0) sf.floor(a.x + (b.x - a.x) * 0.3 - 0.9, a.y + (b.y - a.y) * 0.3 - 0.08, a.x + (b.x - a.x) * 0.3 + 0.9, a.y + (b.y - a.y) * 0.3 + 0.08, 0.035, 0x6a6a62);
+        if (chance(rng, 0.35)) sf.disc(a.x + range(rng, 0, b.x - a.x), a.y + range(rng, -p.w / 3, p.w / 3), range(rng, 0.5, 1.2), 0.036, 0x18191a, 7, 0.5, int(rng, 1, 1e6));
+      }
+      continue;
+    }
+    if (p.kind === 'lane') { // a cobbled lane: setts gone dark with the wet, a gutter down the middle
+      fb.ribbon(p.pts, p.w + 1.2, 0.02, 0x2c2b28).ribbon(p.pts, p.w, 0.03, 0x3c3934).ribbon(p.pts, 0.5, 0.035, 0x262422);
+      for (const o of [-1.4, 1.4]) fb.ribbon(side(o), 0.12, 0.034, 0x2e2c28);
+      continue;
+    }
     if (p.kind === 'road') { // the highway: grey tarmac gone pale in the sun, crumbling at the edges, a broken yellow line
       for (let k = 0; k < p.pts.length - 1; k++) { // one chunk per stretch (it crosses the whole map)
         const seg = p.pts.slice(k, k + 2), sf = F(seg[0]!.x, seg[0]!.y);
@@ -397,6 +435,14 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         if (salt) { // the brine lake: shallow, pale, a white rim of salt where it dries at the edge
           s.floor(b.x, b.y, b.x + b.w, b.y + b.h, -0.25, 0x3a4a52);
           s.box(cx, -0.05, b.y + 0.6, b.w, 0.2, 1.4, 0xb8b4aa, 0xd0ccc2);
+          break;
+        }
+        if (drowned) { // the river and the canal: brown-black water, a stone wall along its edge, mooring rings
+          const wy = 0.012; // just over the ground, which is drawn under the whole map
+          s.floor(b.x, b.y, b.x + b.w, b.y + b.h, wy, 0x0d1814);
+          if (chance(rng, 0.6)) s.floor(b.x + b.w * 0.2, b.y + b.h * 0.3, b.x + b.w * 0.5, b.y + b.h * 0.33, wy + 0.004, 0x2a3a38); // a glint
+          if (b.tone === 1) for (const x of [b.x - 0.2, b.x + b.w + 0.2]) s.box(x, 0.1, cz, 0.4, 0.2, b.h, 0x4a4844, 0x5a5854); // the canal's stone sides
+          else { s.box(cx, 0.2, b.y - 0.25, b.w, 0.4, 0.5, 0x4a4844, 0x5a5854); for (let x = b.x + 3; x < b.x + b.w - 1; x += 9) s.prism(x, 0.35, b.y - 0.3, 0.22, 0.7, 6, 0x1a1a1c); } // the quay wall, bollards
           break;
         }
         if (dust) { // the canyon: the ground breaks off in a layered rock lip, a long drop to a dry riverbed
@@ -637,6 +683,43 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         s.box(cx, b.height / 2, cz, 0.28, b.height, 0.28, 0x3a2c20).box(cx, b.height - 0.6, cz, 0.16, 0.16, 2.4, 0x3a2c20);
         for (const o of [-1, 0.2, 1]) s.box(cx, b.height - 0.4, cz + o, 0.1, 0.25, 0.1, 0x8a9098);
         break;
+      case 'church': { // St Brennan's: a stone nave under slate, the tower at its west end with its spire, the clock lit
+        const tw = Math.min(4, b.h - 1), tx = b.x + tw / 2 + 0.2;
+        s.box(cx + tw / 2, b.height / 2, cz, b.w - tw, b.height, b.h, 0x6a6660, 0x5a5650);
+        s.gable(cx + tw / 2, cz, b.w - tw + 0.6, b.h + 0.6, b.height, 3.6, true, 0x262a30, 0x5a5650);
+        s.box(tx, (b.height + 7) / 2, cz, tw, b.height + 7, tw, 0x726e66, 0x5a5650);
+        s.cone(tx, b.height + 7, cz, tw * 0.62, 8, 4, 0x2a2d33);
+        g.facade('z+', cz + tw / 2 + 0.03, tx - 0.6, tx + 0.6, b.height + 4, b.height + 5.2, 0xf0e0b0); // the clock
+        for (let x = b.x + tw + 1.4; x < b.x + b.w - 1; x += 3) for (const [face, z] of [['z+', b.y + b.h + 0.03], ['z-', b.y - 0.03]] as const) {
+          if (chance(rng, 0.3)) g.facade(face, z, x, x + 0.9, 2.2, 5.2, 0xd8a860); else s.facade(face, z, x, x + 0.9, 2.2, 5.2, 0x1a1c22);
+        }
+        s.facade('x-', b.x - 0.02, cz - 0.8, cz + 0.8, 0.1, 3.2, 0x2a1d14); // the west door, in the tower
+        lights.push({ pos: new Vector3(tx, b.height + 4.6, cz + tw / 2 + 1), color: 0xf0e0b0, kind: 'lamp', broken: false });
+        break;
+      }
+      case 'chimney': { // the pumping station's chimney: tall brick, a band of darker brick near the top, the black mouth
+        s.prism(cx, b.height / 2, cz, b.w / 2, b.height, 8, 0x5a3024, 0x5a3024);
+        s.prism(cx, b.height - 1.2, cz, b.w / 2 + 0.2, 1, 8, 0x3a2018, 0x0a0a0a);
+        s.box(cx, 0.6, cz, b.w + 0.8, 1.2, b.w + 0.8, 0x4a4844);
+        break;
+      }
+      case 'rowboat': { // a rowing boat left where the water went down: a painted hull, its thwarts, the oars across it
+        const along = b.w > b.h, L = along ? b.w : b.h, W = along ? b.h : b.w;
+        const hull = pick(rng, [0x2a5a7a, 0x8a2a22, 0xc8c0a8, 0x3a5a3a, 0x5a4a3a]);
+        const bx = (w: number, h: number, d: number, y: number, o: number, c: number, t = c) => along ? s.box(cx + o, y, cz, w, h, d, c, t) : s.box(cx, y, cz + o, d, h, w, c, t);
+        bx(L * 0.7, 0.7, W, 0.35, 0, hull, 0x3a2a1c);
+        bx(L * 0.16, 0.6, W * 0.6, 0.4, L * 0.42, hull, 0x3a2a1c);
+        bx(L * 0.12, 0.6, W * 0.7, 0.4, -L * 0.41, hull, 0x3a2a1c);
+        for (const o of [-L * 0.15, L * 0.15]) bx(0.3, 0.1, W * 0.9, 0.62, o, 0x7a6a50);
+        break;
+      }
+      case 'bandstand': { // the park's bandstand: a stone base above the flood, iron posts, a green roof
+        const r = b.w / 2;
+        s.prism(cx, 0.4, cz, r, 0.8, 8, 0x5a5854, 0x6a6862);
+        for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; s.box(cx + Math.cos(a) * (r - 0.4), 0.8 + (b.height - 1.6) / 2, cz + Math.sin(a) * (r - 0.4), 0.15, b.height - 1.6, 0.15, 0x1a2a22); }
+        s.cone(cx, b.height - 0.8, cz, r + 0.4, 2, 8, 0x2a4a3a, 0x3a6a4a);
+        break;
+      }
       case 'chapel': { // white boards, a steep roof, a bell tower over the door, a cross on it, a lamp in the window
         s.box(cx, b.height / 2, cz, b.w, b.height, b.h, 0xb8b0a0, 0xa8a090);
         s.gable(cx, cz, b.w + 0.5, b.h + 0.5, b.height, 3, false, 0x3a2c24, 0xa8a090);
@@ -878,6 +961,7 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
   }
 
   function house(b: Building): void {
+    if (drowned) { terrace(b); return; }
     const cx = b.x + b.w / 2, cz = b.y + b.h / 2;
     const s = S(cx, cz), g = G(cx, cz);
     const r = next(rng);
@@ -911,6 +995,39 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
     }
     if (!burned && chance(rng, 0.18)) smear(s, cx + range(rng, -b.w * 0.4, b.w * 0.2), b.y + b.h + 0.025);
     s.facade('x+', b.x + b.w + 0.02, cz - 0.6, cz + 0.6, 1.2, 2.2, 0x14171c);
+  }
+
+  /** A drowned quarter terrace: two storeys of brick under a slate roof, one house or a pair (a house about every 5.5
+   * along the front), each with its painted door, a window beside it and two above, chimney stacks on the ridge, and
+   * the wall black to the knee where the flood stood. Faces south (north set: north); end-on to a street, east or west. */
+  function terrace(b: Building): void {
+    const cx = b.x + b.w / 2, cz = b.y + b.h / 2;
+    const s = S(cx, cz), g = G(cx, cz);
+    const across = b.w >= b.h; // its front runs along x
+    const face: 'x+' | 'x-' | 'z+' | 'z-' = across ? (b.north ? 'z-' : 'z+') : (b.north ? 'x-' : 'x+');
+    const plane = face === 'z+' ? b.y + b.h : face === 'z-' ? b.y : face === 'x+' ? b.x + b.w : b.x;
+    const out = face === 'z+' || face === 'x+' ? 1 : -1;
+    const lo = across ? b.x : b.y, len = across ? b.w : b.h;
+    const wall = pal!.wall!(b.tone);
+    const H = b.height;
+    s.box(cx, H / 2, cz, b.w, H, b.h, wall.getHex());
+    s.gable(cx, cz, b.w + 0.4, b.h + 0.4, H, 2.3, across, pick(rng, [0x2a2d33, 0x30333a, 0x26292e]), wall.clone().offsetHSL(0, 0, -0.04).getHex());
+    const units = Math.max(1, Math.round(len / 5.5)), uw = len / units;
+    const f = (a0: number, a1: number, y0: number, y1: number, col: number, lit = false) => (lit ? g : s).facade(face, plane + out * (lit ? 0.03 : 0.02), a0, a1, y0, y1, col);
+    f(lo, lo + len, 0.05, 1.1, wall.clone().multiplyScalar(0.45).getHex()); // the flood line
+    for (let u = 0; u < units; u++) {
+      const a = lo + u * uw, mirror = u % 2 === 1; // a pair: the doors side by side at the party wall
+      const door = mirror ? a + 0.5 : a + uw - 1.5, win = mirror ? a + uw - 2.2 : a + 0.7;
+      f(door, door + 1, 0.1, 2.2, pick(rng, [0x2a3a5a, 0x5a1a1a, 0x1a3a2a, 0x2a1d14, 0x3a3a3a]));
+      const lit = chance(rng, 0.08), boarded = !lit && chance(rng, 0.25);
+      f(win, win + 1.5, 1.0, 2.3, lit ? 0xffcf7a : 0x14171c, lit);
+      for (const wx of [a + 0.7, a + uw - 2.2]) f(wx, wx + 1.5, 3.6, 5.0, chance(rng, 0.06) ? 0xffcf7a : 0x14171c, false);
+      if (boarded) for (const y of [1.3, 1.7, 2.05]) f(win - 0.1, win + 1.6, y, y + 0.14, 0x6a5236);
+      if (u > 0 || units === 1) { const at = units === 1 ? a + uw / 2 : a; s.box(across ? at : cx, H + 2.3, across ? cz : at, 0.8, 1.6, 0.8, wall.clone().offsetHSL(0, 0, -0.06).getHex()); } // a chimney stack on the ridge, at the party wall
+      const dc = door + 0.5; // the doorstep
+      if (across) s.box(dc, 0.1, plane + out * 0.3, 1.3, 0.2, 0.6, 0x5a5854); else s.box(plane + out * 0.3, 0.1, dc, 0.6, 0.2, 1.3, 0x5a5854);
+    }
+    if (face === 'z+' && chance(rng, 0.1)) smear(s, cx + range(rng, -len / 3, len / 4), plane + 0.025);
   }
 
   /** A false front on Main Street: a plank building with a tall flat facade standing above its roof to make it look

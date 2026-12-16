@@ -21,6 +21,8 @@ export type ObstacleKind =
   | 'derrick' | 'flarestack' | 'pipe' | 'pit'
   /** The salt flats: a heap of salt, an evaporation pond, bleachers, a light plane, a conveyor, a windsock, the motel's sign. */
   | 'saltheap' | 'pond' | 'bleachers' | 'plane' | 'conveyor' | 'windsock' | 'sign'
+  /** The drowned quarter: the church and its spire, a pumping station's chimney, a rowing boat left in the street, the park's bandstand. */
+  | 'church' | 'chimney' | 'rowboat' | 'bandstand'
   /** A walk-in building's walls, and the counters and shelving inside it. */
   | 'wall' | 'counter';
 
@@ -36,7 +38,9 @@ export type District = 'downtown' | 'residential' | 'park' | 'industrial' | 'out
  * yards (Kessington); a desert town, an oil field, the salt flats (Dustwater); a flooded quarter, burnt wasteland,
  * the ruins at ground zero (Ashmoor). */
 export type Theme = 'downtown' | 'docks' | 'edge' | 'woods' | 'dusttown' | 'wellfield' | 'saltpan' | 'lake' | 'estate' | 'lab' | 'blockade' | 'rail'
-  | 'desert' | 'oilfield' | 'saltflat' | 'marsh' | 'wasteland' | 'ruins';
+  | 'desert' | 'oilfield' | 'saltflat' | 'marsh' | 'wasteland' | 'ruins'
+  /** Ashmoor's drowned quarter rebuilt (content v10 on): terraces, the canal, the river. */
+  | 'drowned';
 
 export interface Block {
   i: number;
@@ -66,7 +70,9 @@ export interface Decor {
     /** A length of pipeline raised high on tall frames, to walk under. */
     | 'pipespan'
     /** The salt flats: crust cracked into plates, tyre tracks across it, a speed course painted on it, an airstrip. */
-    | 'crust' | 'tracks' | 'course' | 'strip';
+    | 'crust' | 'tracks' | 'course' | 'strip'
+    /** The drowned quarter: the canal's towpath, a stone bridge over it, the lock gates. */
+    | 'towpath' | 'bridge' | 'lock';
   x: number;
   y: number;
   w: number;
@@ -88,7 +94,8 @@ export interface Building {
   h: number;
   height: number; // visual only
   tone: number; // visual only, 0..1
-  /** A false front on Main Street's south side: its front faces north (the rest face south). Visual only. */
+  /** A false front on Main Street's south side: its front faces north (the rest face south). A drowned quarter terrace:
+   * faces north, or if it is deeper than wide (it lines a street running north) west. Visual only. */
   north?: boolean;
 }
 
@@ -149,7 +156,7 @@ export interface MapData {
   gridCell: number;
   gridN: number;
   /** The woods: trails instead of streets, each a line of points (`w` wide; a logging track is wider, for trucks). */
-  paths?: Array<{ pts: Vec2[]; w: number; track: boolean; /** The dust town: the highway, a dirt street or track, the dry wash. */ kind?: 'road' | 'dirt' | 'wash' }>;
+  paths?: Array<{ pts: Vec2[]; w: number; track: boolean; /** The dust town: the highway, a dirt street or track, the dry wash. */ kind?: 'road' | 'dirt' | 'wash' | 'street' | 'lane' }>; // the drowned quarter: an old tarmac street with its pavements, a cobbled lane
 }
 
 import type { Archetype, Effect, PuzzleKind, Skin } from './content';

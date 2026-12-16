@@ -67,6 +67,8 @@ describe('cities', () => {
     expect(chapterOf('dustwater', 2, 7).map.decor.some((d) => d.kind === 'crust')).toBe(true);
     // Ashmoor: floodwater in the streets, burnt shells and craters, the army's last camp among the ruins
     expect(chapterOf('ashmoor', 0, 7).map.decor.filter((d) => d.kind === 'flood').length).toBeGreaterThan(20);
+    expect(kinds('ashmoor', 0).has('church') && kinds('ashmoor', 0).has('house') && kinds('ashmoor', 0).has('rowboat')).toBe(true);
+    expect(chapterOf('ashmoor', 0, 7).map.decor.some((d) => d.kind === 'bridge') && chapterOf('ashmoor', 0, 7).map.paths?.some((p) => p.kind === 'lane')).toBe(true);
     expect(kinds('ashmoor', 1).has('ruin')).toBe(true);
     expect(chapterOf('ashmoor', 1, 7).map.decor.some((d) => d.kind === 'crater')).toBe(true);
     expect(kinds('ashmoor', 2).has('ruin') && kinds('ashmoor', 2).has('tent')).toBe(true);
