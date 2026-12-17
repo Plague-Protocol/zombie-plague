@@ -371,7 +371,8 @@ describe('guards and the chase', () => {
         if (g.zombies.length) {
           guarded++;
           const at = t.parts ? t.parts : [t.pos];
-          for (const z of g.zombies) expect(Math.min(...at.map((q) => Math.hypot(z.pos.x - q.x, z.pos.y - q.y)))).toBeLessThan(8);
+          // (4-7 out, or a little further when the spot it fell on was in a hedge or a tree and it was moved off it)
+          for (const z of g.zombies) expect(Math.min(...at.map((q) => Math.hypot(z.pos.x - q.x, z.pos.y - q.y)))).toBeLessThan(9);
           for (let i = 0; i < 90; i++) step(g, IDLE, DT); // they stay with it while you are away
           for (const z of g.zombies) expect(Math.min(...at.map((q) => Math.hypot(z.pos.x - q.x, z.pos.y - q.y)))).toBeLessThan(9);
         }

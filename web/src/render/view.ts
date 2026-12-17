@@ -26,7 +26,7 @@ const ELEVATION = (52 * Math.PI) / 180; // camera pitch: steeper than isometric 
 const YAW = Math.PI / 4; // fixed yaw (matches the control mapping)
 const POOL_LIGHTS = Math.max(0, Math.min(6, Number(params.get('lights') ?? 3))); // real lights at nearby lamps/fires
 /** Steps you stand up to work, the thing at chest height: a counter, a desk, a door, a panel, a wheel, a gate, a phone, a talk. The rest is low down, and you kneel to it. */
-const STAND_SCENES = ['customs-cage', 'trawler-deck', 'mission-door', 'crane-cab', 'ship-horn', 'subway-board', 'stuck-ambulance', 'mercy-doors', 'el-substation', 'bank-alarm', 'cure-vault', 'pad-tent', 'pad-lights', 'containment-siren', 'drain-grille', 'clubhouse-door', 'club-generator', 'alarm-box', 'marina-pump', 'club-door', 'boat-winch', 'start-cannon', 'signal-levers', 'staging-tent', 'tank-valve', 'loco-horn', 'armoury-cage', 'command-post', 'boom-gate', 'car-alarm', 'cold-room', 'decon-tent', 'floodlight-gen', 'speaker-truck', 'field-radio', 'aid-post', 'gas-wheel', 'siren-pole', 'pump-board', 'bell-rope', 'relief-tent', 'lock-wheel', 'motel-office', 'landing-mark', 'fuel-bowser', 'diner-door', 'strip-radio', 'wellhead-valve', 'trailer-door', 'flare-igniter', 'pump-panel', 'jail-cell', 'windpump-brake', 'rail-signal', 'powder-shed', 'pharmacy', 'butcher', 'radio-shop', 'office-desk', 'map-crate', 'security-door', 'mother', 'shelter-door', 'church',
+const STAND_SCENES = ['coastguard-lamp', 'farm-cellar', 'army-medic', 'sign-panel', 'bird-scarer', 'customs-cage', 'trawler-deck', 'mission-door', 'crane-cab', 'ship-horn', 'subway-board', 'stuck-ambulance', 'mercy-doors', 'el-substation', 'bank-alarm', 'cure-vault', 'pad-tent', 'pad-lights', 'containment-siren', 'drain-grille', 'clubhouse-door', 'club-generator', 'alarm-box', 'marina-pump', 'club-door', 'boat-winch', 'start-cannon', 'signal-levers', 'staging-tent', 'tank-valve', 'loco-horn', 'armoury-cage', 'command-post', 'boom-gate', 'car-alarm', 'cold-room', 'decon-tent', 'floodlight-gen', 'speaker-truck', 'field-radio', 'aid-post', 'gas-wheel', 'siren-pole', 'pump-board', 'bell-rope', 'relief-tent', 'lock-wheel', 'motel-office', 'landing-mark', 'fuel-bowser', 'diner-door', 'strip-radio', 'wellhead-valve', 'trailer-door', 'flare-igniter', 'pump-panel', 'jail-cell', 'windpump-brake', 'rail-signal', 'powder-shed', 'pharmacy', 'butcher', 'radio-shop', 'office-desk', 'map-crate', 'security-door', 'mother', 'shelter-door', 'church',
   'fuse-box', 'gas-valve', 'gate', 'chained-gate', 'barricade', 'phone-booth', 'survivor-talk', 'loading-dock',
   'fallen-tree', 'ranger-door', 'ranger-radio', 'logging-truck', 'signal-fire'];
 const FOG = 0x0a0e16; // a dark night blue, not black: the far streets fade into it
@@ -918,6 +918,47 @@ export class GameView {
           b.prism(x + 1.4, gy + 3.6, z - 2.0, 0.4, 0.3, 10, 0xc82020, 0xd84030);
           b.box(x + 1.4, gy + 1.3, z - 2.0, 0.5, 0.6, 0.15, 0xc82020).box(x + 1.4, gy + 1.3, z - 1.92, 0.34, 0.34, 0.02, 0xe8e8e0);
           lamps(id, x + 1.4, z - 1.88, gy + 1.3);
+          itemAt = null;
+          break;
+        // ---- Port Halden's edge
+        case 'coastguard-lamp': // the coastguard's searchlight on its post: the lamp's drum, its battery box open, the rail
+          b.box(x, gy + 1.2, z - 2.2, 0.25, 2.4, 0.25, 0x3a3c40).prism(x, gy + 2.7, z - 2.2, 0.6, 0.9, 12, 0x5a5c60, 0x3a3c40);
+          b.box(x, gy + 2.7, z - 1.6, 0.9, 0.9, 0.05, 0x1a1a1a);
+          b.box(x + 1.1, gy + 0.5, z - 2, 1, 1, 0.7, 0x5a6a5a).box(x + 1.1, gy + 1.05, z - 1.62, 1, 0.08, 0.06, 0x3a4a3a);
+          b.box(x - 1.4, gy + 0.9, z - 2.6, 3.4, 0.08, 0.08, 0xd8d4c8);
+          lamps(id, x + 1.1, z - 1.6, gy + 1.2);
+          itemAt = null;
+          break;
+        case 'farm-cellar': // the cellar's trapdoor in the farmyard thrown back, the steps down, the vet coming up them
+          b.box(x, gy + 0.02, z - 2, 2, 0.04, 1.6, 0x050505).box(x, gy + 0.8, z - 2.85, 2, 1.6, 0.1, 0x5a4028);
+          for (let k = 0; k < 3; k++) b.box(x, gy - 0.05 + 0.01 * k, z - 2.6 + k * 0.4, 1.6, 0.06, 0.3, 0x3a2a1a);
+          if (t.escort) person(id, t.escort.skin, 'Kneel', { x: x + 0.2, y: z - 1.6 }, 0.3, { leaves: true, scale: t.escort.scale });
+          lamps(id, x - 1.2, z - 2.4, gy + 0.6);
+          itemAt = null;
+          break;
+        case 'army-medic': // the army's medical tent by the landing field: its red cross, a stretcher, the medic waving you in
+          b.box(x, gy + 1.2, z - 2.8, 4, 2.4, 2, 0x4a5a3a, 0x3a4a2e).box(x, gy + 1.6, z - 1.78, 0.9, 0.25, 0.04, 0xc82020).box(x, gy + 1.6, z - 1.78, 0.25, 0.9, 0.04, 0xc82020);
+          b.box(x + 1.8, gy + 0.4, z - 1, 2, 0.2, 0.7, 0x5a6a4a);
+          person(id, 'humanMaleA', 'Talk', { x: x - 1.4, y: z - 1.2 }, 0.4);
+          lamps(id, x, z - 1.7, gy + 2.2);
+          itemAt = null;
+          break;
+        case 'sign-panel': // the bypass sign's control panel on its post at the verge: the door open, the wires, the sign's leg
+          b.box(x + 1.8, gy + 2.5, z - 2.4, 0.4, 5, 0.4, 0x6a6c70).box(x, gy + 0.9, z - 2, 1.4, 1.8, 0.6, 0x5a6a5a, 0x6a7a6a);
+          for (const [k, c] of [[0, 0xe8443a], [1, 0x3f8fe8], [2, 0xf2c230], [3, 0x4cc46a]] as const) b.box(x - 0.45 + k * 0.3, gy + 0.6, z - 1.66, 0.05, 0.7, 0.05, c);
+          b.box(x - 0.9, gy + 1, z - 1.4, 0.06, 1.6, 0.6, 0x5a6a5a);
+          lamps(id, x, z - 1.65, gy + 1.5);
+          itemAt = null;
+          break;
+        case 'caravan-steps': // a caravan's steps, its door hanging open, a camping chair kicked over, a barbecue gone cold
+          b.box(x - 1.4, gy + 0.3, z - 2.2, 1, 0.6, 0.9, 0x6a6c70).box(x - 1.4, gy + 1.5, z - 2.9, 1, 2, 0.06, 0xd8d4c4);
+          b.box(x + 1, gy + 0.3, z - 1, 0.7, 0.05, 0.7, 0x2a5a8a).prism(x + 1.8, gy + 0.5, z - 2, 0.35, 1, 8, 0x2a2a2a);
+          itemAt = null;
+          break;
+        case 'bird-scarer': // the gas gun in the stubble: its barrel cocked up at the sky, the gas bottle beside it, the timer
+          b.box(x, gy + 0.3, z - 2, 1.4, 0.6, 0.6, 0x3a5a3a).box(x + 0.4, gy + 0.9, z - 2, 1.6, 0.3, 0.3, 0x2a2c2e);
+          b.prism(x - 1.2, gy + 0.5, z - 1.8, 0.3, 1, 10, 0xc8a030).box(x - 0.3, gy + 0.65, z - 1.68, 0.3, 0.3, 0.06, 0xc82020);
+          lamps(id, x - 0.3, z - 1.64, gy + 0.65);
           itemAt = null;
           break;
         // ---- Port Halden docks

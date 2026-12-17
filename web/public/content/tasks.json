@@ -1,5 +1,5 @@
 {
-  "version": 19,
+  "version": 20,
   "story": {
     "tier": [
       [],
@@ -255,6 +255,16 @@
         ],
         "done": [
           "Sam|The dock plan. The manned gate is marked: {way}. Let's go."
+        ]
+      },
+      "headland": {
+        "objective": "Find the landing map at the army's roadblock",
+        "short": "the landing map",
+        "brief": [
+          "Emergency Radio|The army left a map at their roadblock on the cliff road. It shows which landing field the helicopter is using tonight. Find it."
+        ],
+        "done": [
+          "Sam|The landing map. The helicopter is coming down at {way}. Let's go."
         ]
       }
     }
@@ -2779,6 +2789,137 @@
           "Sam|They'll hear that across the harbour. Go, now."
         ]
       }
+    ],
+    [
+      {
+        "id": "coastguard-lamp",
+        "kind": "collect",
+        "verb": "FIT THEM",
+        "scene": "coastguard-lamp",
+        "themes": [
+          "headland"
+        ],
+        "parts": {
+          "count": 3,
+          "item": "battery",
+          "name": "batteries",
+          "objective": "Find batteries for the searchlight ({got}/{of})",
+          "fit": "Fit the batteries in the coastguard's searchlight",
+          "ready": "Sam|Three batteries. Now the searchlight on the cliff."
+        },
+        "objective": "Light the coastguard's searchlight",
+        "short": "the searchlight",
+        "brief": [
+          "Emergency Radio|The pilot is flying in low over the sea with no lights to land by. The coastguard's searchlight on the cliff runs on batteries, and they're gone. Find three in the cars and houses up here."
+        ],
+        "done": [
+          "Sam|The beam's out over the water. If the pilot's looking, they'll see it."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "vet",
+        "kind": "hold",
+        "verb": "TALK",
+        "effect": "escort-start",
+        "scene": "farm-cellar",
+        "themes": [
+          "headland"
+        ],
+        "escort": {
+          "name": "Ruth",
+          "skin": "humanFemaleA",
+          "behind": "Sam|Stay close, Ruth. The army post's not far."
+        },
+        "objective": "Find the vet hiding in the farm's cellar",
+        "short": "the farm",
+        "brief": [
+          "Emergency Radio|A vet has been shut in the cellar at Cliff Farm for two days. She was bitten in the hand, and she's held it off. The army's medic at the landing field wants to see her. Get her there."
+        ],
+        "done": [
+          "Ruth|I could hear them walking over the trapdoor all night.",
+          "Sam|The army post. Stay behind me."
+        ]
+      },
+      {
+        "id": "army-medic",
+        "kind": "hold",
+        "verb": "BRING IN",
+        "effect": "escort-end",
+        "needsEscort": true,
+        "scene": "army-medic",
+        "objective": "Take the vet to the army's medic (she follows you)",
+        "short": "the army medic",
+        "brief": [
+          "Sam|The army's medic. Keep up, Ruth."
+        ],
+        "done": [
+          "Medic|Two days with a bite, and still talking? Sit down. You, take this. You'll need it more than I do.",
+          "Sam|Look after her."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "bypass-sign",
+        "kind": "puzzle",
+        "puzzle": "wires",
+        "verb": "REWIRE",
+        "scene": "sign-panel",
+        "themes": [
+          "headland"
+        ],
+        "objective": "Fix the wiring in the bypass sign's panel",
+        "short": "the bypass sign",
+        "brief": [
+          "Emergency Radio|The big warning sign over the bypass went dark when the power did. It has its own panel by the road. Join the wires of the same colour and its lights will draw them off the fields."
+        ],
+        "done": [
+          "Sam|EVACUATION ROUTE CLOSED, in letters a metre high. They're walking to it."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "caravan-park",
+        "kind": "clear",
+        "clear": 6,
+        "verb": "FIGHT",
+        "scene": "caravan-steps",
+        "themes": [
+          "headland"
+        ],
+        "objective": "Kill the infected at the caravan park",
+        "short": "the caravan park",
+        "brief": [
+          "Emergency Radio|The holiday-makers at the clifftop caravan park never left. They're between you and the landing fields now. Clear them out."
+        ],
+        "done": [
+          "Sam|Quiet. Just the wind in the awnings."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "bird-scarer",
+        "kind": "hold",
+        "verb": "LIGHT IT",
+        "seconds": 2,
+        "effect": "lure",
+        "scene": "bird-scarer",
+        "themes": [
+          "headland"
+        ],
+        "objective": "Start the farm's bird scarer",
+        "short": "the bird scarer",
+        "brief": [
+          "Emergency Radio|There's a gas gun in one of the fields, the kind farmers use to scare the crows. Light it and it bangs every minute. Every one of them out here will go to it."
+        ],
+        "done": [
+          "Sam|There it goes. Like a shotgun, every minute. Move."
+        ]
+      }
     ]
   ],
   "optional": [
@@ -2838,6 +2979,9 @@
         },
         "harbour": {
           "objective": "Extra: get fuel from the lorries on the quay (costs time)"
+        },
+        "headland": {
+          "objective": "Extra: get fuel from the cars on the bypass (costs time)"
         }
       }
     },
@@ -2861,6 +3005,9 @@
         },
         "harbour": {
           "objective": "Extra: pick up medical supplies from the ship's sick bay (costs time)"
+        },
+        "headland": {
+          "objective": "Extra: pick up medical supplies from the chemist's (costs time)"
         }
       }
     },
@@ -2919,6 +3066,9 @@
         },
         "harbour": {
           "objective": "Extra: help the survivor in the dockers' pub (costs time)"
+        },
+        "headland": {
+          "objective": "Extra: help the survivor in the semi (costs time)"
         }
       }
     }
@@ -2974,7 +3124,7 @@
         {
           "card": "CHAPTER THREE",
           "sub": "The edge of town. Get to the helicopter.",
-          "theme": "edge",
+          "theme": "headland",
           "exit": "heli",
           "way": "the landing zone",
           "light": {

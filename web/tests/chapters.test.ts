@@ -420,7 +420,7 @@ describe('task content and its mechanics', () => {
 });
 
 describe('each chapter is its own part of the city', () => {
-  it('downtown, then the docks and their piers, then the edge of town and its woods', () => {
+  it('downtown, then the docks and their piers, then the edge of town out to the cliffs', () => {
     const count = (g: GameState, d: string) => g.map.blocks.filter((b) => b.district === d).length;
     for (const night of [3, 8, 21]) {
       const [a, b, c] = [0, 1, 2].map((chapter) => createGame(chapterSeed(night, chapter), undefined, { night, chapter }));
@@ -429,8 +429,10 @@ describe('each chapter is its own part of the city', () => {
       expect(b!.map.theme).toBe('harbour');
       expect(count(b!, 'water')).toBeGreaterThan(10);
       expect(b!.map.buildings.some((o) => o.kind === 'ship') && b!.map.buildings.some((o) => o.kind === 'shed')).toBe(true);
-      expect(count(c!, 'outskirts')).toBeGreaterThan(25);
-      expect(c!.map.blocks.some((x) => x.landmark === 'Halden Woods')).toBe(true);
+      // (the edge of town, since content v20: the suburbs, the bypass, the fields out to the cliffs, the landing fields)
+      expect(c!.map.theme).toBe('headland');
+      expect(count(c!, 'outskirts')).toBeGreaterThan(10);
+      expect(c!.map.decor.filter((d) => d.kind === 'helipad').length).toBe(3);
       for (const g of [a, b, c]) expect(count(g!, 'downtown') > 0).toBe(g === a);
     }
   });

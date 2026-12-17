@@ -45,6 +45,8 @@ export type ObstacleKind =
   /** Port Halden's docks: a ship tied up alongside (bow to the south; a fishing boat or a tug if it is small), a leg of a
    * portal crane, a transit shed down a pier, the dry dock (a ship on its blocks in it), the lighthouse, the fish market. */
   | 'ship' | 'leg' | 'shed' | 'drydock' | 'lighthouse' | 'fishmarket'
+  /** Port Halden's edge: a static caravan on the clifftop, a farm's barn. */
+  | 'caravan' | 'barn'
   /** A walk-in building's walls, and the counters and shelving inside it. */
   | 'wall' | 'counter';
 
@@ -80,7 +82,9 @@ export type Theme = 'downtown' | 'docks' | 'edge' | 'woods' | 'dusttown' | 'well
   /** Port Halden's downtown rebuilt (content v18 on): the towers, the El, the park, the harbour and its ferry terminal. */
   | 'midtown'
   /** Port Halden's docks rebuilt (content v19 on): the finger piers and basins, the ships, the cranes, the army's wall. */
-  | 'harbour';
+  | 'harbour'
+  /** Port Halden's edge rebuilt (content v20 on): the last suburbs, the bypass, the fields out to the cliffs, the landing fields. */
+  | 'headland';
 
 export interface Block {
   i: number;
@@ -129,7 +133,9 @@ export interface Decor {
     | 'elevated' | 'elstation' | 'eltrain'
     /** Port Halden's docks: a portal crane over its rails (overhead: you walk under it; its jib out over the water beside
      * it), the crane rails along a pier's quayside. */
-    | 'portal' | 'craneway';
+    | 'portal' | 'craneway'
+    /** Port Halden's edge: a field of crops in their rows, the allotments' beds. */
+    | 'field' | 'plots';
   x: number;
   y: number;
   w: number;

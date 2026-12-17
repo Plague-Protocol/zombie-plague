@@ -87,6 +87,10 @@ describe('cities', () => {
     // lighthouse, the fish market; the army's wall of containers along the top, its gates the way out
     expect(kinds('halden', 1).has('ship') && kinds('halden', 1).has('shed') && kinds('halden', 1).has('leg') && kinds('halden', 1).has('drydock') && kinds('halden', 1).has('fishmarket')).toBe(true);
     expect(chapterOf('halden', 1, 7).map.decor.some((d) => d.kind === 'portal') && chapterOf('halden', 1, 7).map.exits!.length === 3).toBe(true);
+    // Port Halden's edge: semis in the suburbs, the bypass, the retail park, the farm, hedgerows, the caravan park on the
+    // cliffs, the sea; three landing fields on the clifftop, the way out one of them
+    expect(kinds('halden', 2).has('house') && kinds('halden', 2).has('hedge') && kinds('halden', 2).has('caravan') && kinds('halden', 2).has('barn') && kinds('halden', 2).has('water')).toBe(true);
+    expect(chapterOf('halden', 2, 7).map.decor.filter((d) => d.kind === 'helipad').length === 3 && chapterOf('halden', 2, 7).map.exits!.length === 3).toBe(true);
     // Dustwater: a highway town of false fronts in the desert (cactus, mesas), pump jacks and tanks on the oil field,
     // salt and boulders on the flats
     expect(kinds('dustwater', 0).has('front') && kinds('dustwater', 0).has('cactus') && kinds('dustwater', 0).has('mesa')).toBe(true);
@@ -103,7 +107,7 @@ describe('cities', () => {
     expect(kinds('ashmoor', 2).has('ruin') && kinds('ashmoor', 2).has('tent') && kinds('ashmoor', 2).has('heap') && kinds('ashmoor', 2).has('lab')).toBe(true);
     expect(chapterOf('ashmoor', 2, 7).map.decor.some((d) => d.kind === 'helipad') && chapterOf('ashmoor', 2, 7).map.exits?.length === 1).toBe(true);
     // every one still has houses to search and somewhere to go in
-    for (const [city, ch] of [['halden', 0], ['halden', 1], ['redwater', 1], ['redwater', 2], ['redwater', 3], ['kessington', 0], ['kessington', 1], ['dustwater', 0], ['dustwater', 1], ['dustwater', 2], ['ashmoor', 0], ['ashmoor', 1], ['ashmoor', 2]] as const) {
+    for (const [city, ch] of [['halden', 0], ['halden', 1], ['halden', 2], ['redwater', 1], ['redwater', 2], ['redwater', 3], ['kessington', 0], ['kessington', 1], ['dustwater', 0], ['dustwater', 1], ['dustwater', 2], ['ashmoor', 0], ['ashmoor', 1], ['ashmoor', 2]] as const) {
       const g = chapterOf(city, ch, 7);
       expect(g.houses.length, `${city} ${ch + 1} houses`).toBeGreaterThan(2);
       expect(g.map.interiors.length, `${city} ${ch + 1} interiors`).toBeGreaterThan(0);
@@ -148,7 +152,6 @@ describe('cities', () => {
   it('the bot can get out of the new cities\' chapters', () => {
     for (const c of cities()) {
       for (let ch = 0; ch < c.chapters.length; ch++) {
-        if (c.id === 'halden' && c.chapters[ch]!.theme === 'edge') continue; // (Port Halden's old grid: the bot test has it)
         let wins = 0, timeouts = 0;
         const N = Number(process.env.BOT_N ?? 6);
         for (let n = 1; n <= N; n++) {
