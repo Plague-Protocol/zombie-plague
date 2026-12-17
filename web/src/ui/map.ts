@@ -20,7 +20,7 @@ const SOLID_COLORS: Record<string, string> = {
   derrick: '#c8a020', flarestack: '#ff7030', pipe: '#8a8c90', pit: '#0a0c0e',
   front: '#5a4430', mesa: '#7a4a30', watertower: '#5a4430', windpump: '#8a8c90', chapel: '#c8c0b0',
   church: '#8a867e', chimney: '#6a3a2a', rowboat: '#6a7a8a', bandstand: '#3a5a4a',
-  gasholder: '#5a4a40', tram: '#3a3230', dozer: '#c89a20', engine: '#8a2a22', barricade: '#8a877e',
+  heap: '#6a6660', girder: '#6a4a34', gasholder: '#5a4a40', tram: '#3a3230', dozer: '#c89a20', engine: '#8a2a22', barricade: '#8a877e',
 };
 /** Districts in the desert and in the burnt cities: sand, salt and ash instead of grass. */
 const THEME_DISTRICTS: Record<string, Record<string, string>> = {
@@ -43,8 +43,8 @@ export function drawBase(map: MapData, fallen: number[] = []): HTMLCanvasElement
   c.width = c.height = Math.ceil(map.size * PX);
   const g = c.getContext('2d')!;
   g.scale(PX, PX);
-  const woods = map.theme === 'woods' || map.theme === 'dusttown' || map.theme === 'wellfield' || map.theme === 'saltpan' || map.theme === 'drowned' || map.theme === 'burnt'; // no grid: the ground everywhere, roads and trails drawn on it
-  g.fillStyle = map.theme === 'saltpan' ? '#a8a498' : map.theme === 'dusttown' || map.theme === 'wellfield' ? '#6a5638' : map.theme === 'drowned' ? '#262b24' : map.theme === 'burnt' ? '#2a2624' : woods ? '#1d2a1a' : '#5a5d63'; // roads
+  const woods = map.theme === 'woods' || map.theme === 'dusttown' || map.theme === 'wellfield' || map.theme === 'saltpan' || map.theme === 'drowned' || map.theme === 'burnt' || map.theme === 'zero'; // no grid: the ground everywhere, roads and trails drawn on it
+  g.fillStyle = map.theme === 'saltpan' ? '#a8a498' : map.theme === 'dusttown' || map.theme === 'wellfield' ? '#6a5638' : map.theme === 'drowned' ? '#262b24' : map.theme === 'burnt' ? '#2a2624' : map.theme === 'zero' ? '#2e2d2b' : woods ? '#1d2a1a' : '#5a5d63'; // roads
   g.fillRect(0, 0, map.size, map.size);
   for (const b of woods ? [] : map.blocks) {
     g.fillStyle = (map.theme && THEME_DISTRICTS[map.theme]?.[b.district]) ?? DISTRICT_COLORS[b.district] ?? '#333';
@@ -73,6 +73,7 @@ export function drawBase(map: MapData, fallen: number[] = []): HTMLCanvasElement
   }
   for (const d of map.decor) {
     if (d.kind === 'towpath' || d.kind === 'bridge' || d.kind === 'lock') { g.fillStyle = d.kind === 'lock' ? '#4a3a2a' : '#6a6862'; g.fillRect(d.x, d.y, d.w, d.h); }
+    if (d.kind === 'helipad') { g.fillStyle = '#d8d8d0'; g.beginPath(); g.arc(d.x + d.w / 2, d.y + d.h / 2, d.w / 2, 0, Math.PI * 2); g.fill(); }
     if (d.kind === 'scraped') { g.fillStyle = '#4a3e30'; g.fillRect(d.x, d.y, d.w, d.h); }
     if (d.kind === 'pier') { g.fillStyle = '#5a4a35'; g.fillRect(d.x, d.y, d.w, d.h); }
     if (d.kind === 'strip' || (d.kind === 'lot' && map.theme === 'saltpan')) { g.fillStyle = '#7a776f'; g.fillRect(d.x, d.y, d.w, d.h); }

@@ -25,6 +25,8 @@ export type ObstacleKind =
   | 'church' | 'chimney' | 'rowboat' | 'bandstand'
   /** The burnt mile: the gasworks' gasholder frame, a burnt-out tram, a bulldozer on the firebreak, a fire engine. */
   | 'gasholder' | 'tram' | 'dozer' | 'engine'
+  /** Ground zero: a mound of the towers' rubble, a steel girder lying in it. */
+  | 'heap' | 'girder'
   /** A walk-in building's walls, and the counters and shelving inside it. */
   | 'wall' | 'counter';
 
@@ -44,7 +46,9 @@ export type Theme = 'downtown' | 'docks' | 'edge' | 'woods' | 'dusttown' | 'well
   /** Ashmoor's drowned quarter rebuilt (content v10 on): terraces, the canal, the river. */
   | 'drowned'
   /** Ashmoor's burnt mile rebuilt (content v11 on): the Mile up from the river to the army line, burnt streets either side. */
-  | 'burnt';
+  | 'burnt'
+  /** Ashmoor's ground zero rebuilt (content v12 on): the rubble field where the towers fell, the Institute, the last camp. */
+  | 'zero';
 
 export interface Block {
   i: number;
@@ -78,7 +82,9 @@ export interface Decor {
     /** The drowned quarter: the canal's towpath, a stone bridge over it, the lock gates. */
     | 'towpath' | 'bridge' | 'lock'
     /** The burnt mile: the firebreak bulldozed bare in front of the army line. */
-    | 'scraped';
+    | 'scraped'
+    /** Ground zero: the helicopter's pad in the last camp. */
+    | 'helipad';
   x: number;
   y: number;
   w: number;

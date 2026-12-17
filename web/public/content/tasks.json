@@ -1,5 +1,5 @@
 {
-  "version": 11,
+  "version": 12,
   "story": {
     "tier": [
       [],
@@ -175,6 +175,16 @@
         ],
         "done": [
           "Sam|The sector map. The way out is marked: {way}. Let's go."
+        ]
+      },
+      "zero": {
+        "objective": "Find the landing map at the old checkpoint",
+        "short": "the landing map",
+        "brief": [
+          "Emergency Radio|The old checkpoint near here has a map of the landing zone. It shows where the helicopter will land. Find it."
+        ],
+        "done": [
+          "Sam|The landing map. The helicopter is marked: {way}. Let's go."
         ]
       }
     }
@@ -1652,6 +1662,137 @@
           "Sam|Every one of them heard that. Get away from here, fast."
         ]
       }
+    ],
+    [
+      {
+        "id": "cold-room",
+        "kind": "collect",
+        "verb": "OPEN IT",
+        "scene": "cold-room",
+        "themes": [
+          "zero"
+        ],
+        "parts": {
+          "count": 3,
+          "item": "keycard",
+          "name": "keycards",
+          "objective": "Find the Institute's keycards ({got}/{of})",
+          "fit": "Open the Institute's cold room",
+          "ready": "Sam|Three keycards. Now the cold room."
+        },
+        "objective": "Get the first samples out of the Institute's cold room",
+        "short": "the cold room",
+        "brief": [
+          "Emergency Radio|The first samples of the virus are still in the Institute's cold room. With them the ship can make the cure ten times faster. The door takes three keycards. The staff who had them died nearby."
+        ],
+        "done": [
+          "Sam|The first samples. Still frozen. This is where all of it started, in a box this size."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "scientist",
+        "kind": "hold",
+        "verb": "TALK",
+        "effect": "escort-start",
+        "scene": "ward-tent",
+        "themes": [
+          "zero"
+        ],
+        "escort": {
+          "name": "Dr Ilori",
+          "skin": "humanFemaleA",
+          "behind": "Sam|Doctor, stay behind me. Keep up."
+        },
+        "objective": "Find Dr Ilori hiding in the quarantine ward",
+        "short": "the quarantine ward",
+        "brief": [
+          "Emergency Radio|Dr Ilori worked at the Institute. She knows what went wrong here, and the ship needs her. She is hiding in the quarantine ward."
+        ],
+        "done": [
+          "Dr Ilori|I was here the first night. We thought the ward would hold it.",
+          "Sam|There is a decontamination tent near here. Let's go."
+        ]
+      },
+      {
+        "id": "decon-tent",
+        "kind": "hold",
+        "verb": "BRING IN",
+        "effect": "escort-end",
+        "needsEscort": true,
+        "scene": "decon-tent",
+        "objective": "Take Dr Ilori to the decontamination tent (she follows you)",
+        "short": "the decontamination tent",
+        "brief": [
+          "Sam|The decontamination tent. Keep the doctor close."
+        ],
+        "done": [
+          "Soldier|Through the shower, both of you. Doctor, they are waiting for you on the ship. Here, take the rest of our ammunition.",
+          "Sam|Look after her."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "floodlights",
+        "kind": "hold",
+        "verb": "START IT",
+        "seconds": 4,
+        "scene": "floodlight-gen",
+        "themes": [
+          "zero"
+        ],
+        "objective": "Get the checkpoint's floodlights back on",
+        "short": "the floodlights",
+        "brief": [
+          "Emergency Radio|The pilot will not fly into the dark over ground zero. Start the generator at the old checkpoint, and put its floodlights on."
+        ],
+        "done": [
+          "Sam|Lights. The pilot will see the way in now. And everything here will see me."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "quarantine-ward",
+        "kind": "clear",
+        "clear": 6,
+        "verb": "FIGHT",
+        "scene": "ward-cots",
+        "themes": [
+          "zero"
+        ],
+        "objective": "Kill the infected in the quarantine ward",
+        "short": "the quarantine ward",
+        "brief": [
+          "Emergency Radio|The first ones are still in the quarantine ward, where it started. Clear them out, so the ward can be burned."
+        ],
+        "done": [
+          "Sam|That's the last of them. The first ones. It ends here."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "loudspeakers",
+        "kind": "hold",
+        "verb": "PLAY IT",
+        "seconds": 2,
+        "effect": "lure",
+        "scene": "speaker-truck",
+        "themes": [
+          "zero"
+        ],
+        "objective": "Play the evacuation message on the army truck's loudspeakers",
+        "short": "the loudspeakers",
+        "brief": [
+          "Emergency Radio|An army truck near here has loudspeakers on its roof. Play the evacuation message on them, and they will go to it, not to you."
+        ],
+        "done": [
+          "Sam|Every one of them heard that. Get away from here, fast."
+        ]
+      }
     ]
   ],
   "optional": [
@@ -1687,6 +1828,9 @@
         },
         "burnt": {
           "objective": "Extra: get fuel from the cars that did not burn (costs time)"
+        },
+        "zero": {
+          "objective": "Extra: get fuel from the army trucks (costs time)"
         }
       }
     },
@@ -1736,6 +1880,9 @@
         },
         "burnt": {
           "objective": "Extra: help the survivor in the cellar (costs time)"
+        },
+        "zero": {
+          "objective": "Extra: help the survivor in the subway entrance (costs time)"
         }
       }
     }
@@ -2144,7 +2291,7 @@
         {
           "card": "CHAPTER THREE",
           "sub": "Ground zero. Get to the helicopter.",
-          "theme": "ruins",
+          "theme": "zero",
           "exit": "heli",
           "way": "the helicopter",
           "steps": 2,
@@ -2154,12 +2301,12 @@
             "Emergency Radio|Helicopter at the last camp. It flies the cure to the ship, and anyone with it."
           ],
           "light": {
-            "fog": "#100e0e",
-            "sky": "#4a3a3a",
-            "ground": "#1a1414",
-            "moon": "#d8b8b0",
-            "lamp": "#ff6a3a",
-            "haze": 0.8
+            "fog": "#141212",
+            "sky": "#5a4a48",
+            "ground": "#221c1c",
+            "moon": "#e8ccc4",
+            "lamp": "#ff7a4a",
+            "haze": 1.0
           }
         }
       ],

@@ -26,7 +26,7 @@ const ELEVATION = (52 * Math.PI) / 180; // camera pitch: steeper than isometric 
 const YAW = Math.PI / 4; // fixed yaw (matches the control mapping)
 const POOL_LIGHTS = Math.max(0, Math.min(6, Number(params.get('lights') ?? 3))); // real lights at nearby lamps/fires
 /** Steps you stand up to work, the thing at chest height: a counter, a desk, a door, a panel, a wheel, a gate, a phone, a talk. The rest is low down, and you kneel to it. */
-const STAND_SCENES = ['field-radio', 'aid-post', 'gas-wheel', 'siren-pole', 'pump-board', 'bell-rope', 'relief-tent', 'lock-wheel', 'motel-office', 'landing-mark', 'fuel-bowser', 'diner-door', 'strip-radio', 'wellhead-valve', 'trailer-door', 'flare-igniter', 'pump-panel', 'jail-cell', 'windpump-brake', 'rail-signal', 'powder-shed', 'pharmacy', 'butcher', 'radio-shop', 'office-desk', 'map-crate', 'security-door', 'mother', 'shelter-door', 'church',
+const STAND_SCENES = ['cold-room', 'decon-tent', 'floodlight-gen', 'speaker-truck', 'field-radio', 'aid-post', 'gas-wheel', 'siren-pole', 'pump-board', 'bell-rope', 'relief-tent', 'lock-wheel', 'motel-office', 'landing-mark', 'fuel-bowser', 'diner-door', 'strip-radio', 'wellhead-valve', 'trailer-door', 'flare-igniter', 'pump-panel', 'jail-cell', 'windpump-brake', 'rail-signal', 'powder-shed', 'pharmacy', 'butcher', 'radio-shop', 'office-desk', 'map-crate', 'security-door', 'mother', 'shelter-door', 'church',
   'fuse-box', 'gas-valve', 'gate', 'chained-gate', 'barricade', 'phone-booth', 'survivor-talk', 'loading-dock',
   'fallen-tree', 'ranger-door', 'ranger-radio', 'logging-truck', 'signal-fire'];
 const FOG = 0x0a0e16; // a dark night blue, not black: the far streets fade into it
@@ -875,6 +875,48 @@ export class GameView {
           b.box(x, gy + 0.9, z, 1.4, 1.8, 0.5, 0x4a5a6a, 0x5a6a7a).box(x - 0.9, gy + 0.05, z + 0.6, 0.9, 0.05, 1.2, 0x4a5a6a);
           for (const [k, c] of [[0, 0xe8443a], [1, 0x3f8fe8], [2, 0xf2c230], [3, 0x4cc46a]] as const) b.box(x - 0.36 + k * 0.24, gy + 0.8, z + 0.27, 0.05, 0.6, 0.05, c);
           lamps(id, x + 0.5, z + 0.27, gy + 1.6);
+          itemAt = null;
+          break;
+        // ---- ground zero
+        case 'cold-room': { // the cold room's steel door in a slab of the Institute, frost on it, its card reader blinking
+          b.box(x, gy + 1.6, z - 1.3, 3.6, 3.2, 0.6, 0x8a8c90, 0x9a9ca0).box(x, gy + 1.2, z - 0.98, 1.6, 2.3, 0.06, 0xb8c8d0);
+          b.box(x + 1.1, gy + 1.3, z - 0.96, 0.3, 0.45, 0.06, 0x1a1a1a).box(x - 0.6, gy + 2.4, z - 0.97, 0.7, 0.7, 0.04, 0xe8c020);
+          lamps(id, x + 1.1, z - 0.92, gy + 1.4);
+          itemAt = null;
+          break;
+        }
+        case 'ward-tent': // a quarantine tent's plastic walls, slit open, an overturned cot, the doctor crouched behind it
+          b.box(x - 1.4, gy + 1.3, z - 2.4, 4.2, 2.6, 0.05, 0xc8d0d0).box(x - 3.5, gy + 1.3, z - 1.4, 0.05, 2.6, 2, 0xc8d0d0);
+          b.box(x - 1.8, gy + 0.4, z - 1.3, 2, 0.5, 0.9, 0x6a7a70).box(x - 0.5, gy + 0.9, z - 1.9, 0.05, 1.8, 0.05, 0x9a9da3);
+          if (t.escort) person(id, t.escort.skin, 'Kneel', { x: x - 1.8, y: z - 2.0 }, 0.4, { leaves: true, scale: t.escort.scale });
+          itemAt = null;
+          break;
+        case 'decon-tent': // the decontamination tent: white, a shower frame at its mouth, a soldier in a mask waiting
+          b.box(x, gy + 1.3, z - 2.3, 3.8, 2.6, 2.4, 0xd8dcd8, 0xe8ece8).box(x, gy + 1.3, z - 1.08, 1.6, 2.2, 0.04, 0x1a2a2a);
+          for (const ox of [-0.9, 0.9]) b.box(x + ox, gy + 1.2, z - 0.4, 0.08, 2.4, 0.08, 0x8a8c90);
+          b.box(x, gy + 2.4, z - 0.4, 1.9, 0.08, 0.08, 0x8a8c90).box(x, gy + 0.03, z - 0.4, 2, 0.04, 1.2, 0xe8c020);
+          person(id, 'humanMaleA', 'Talk', { x: x + 1.6, y: z - 0.6 }, -0.6);
+          lamps(id, x, z - 1.04, gy + 2.3);
+          itemAt = null;
+          break;
+        case 'floodlight-gen': // a generator on its trailer, cables out to a floodlight mast, dark
+          b.box(x - 1.2, gy + 0.8, z - 0.9, 2.4, 1.2, 1.3, 0x4a5a3a, 0x5a6a4a).box(x - 1.2, gy + 0.2, z - 0.9, 2.6, 0.2, 1.4, 0x2a2a2a);
+          b.box(x + 1.3, gy + 3, z - 1.2, 0.2, 6, 0.2, 0x5a5c60).box(x + 1.3, gy + 6.1, z - 1.2, 1.6, 0.6, 0.4, 0x3a3c40);
+          b.ribbon([{ x: x - 0.1, y: z - 0.9 }, { x: x + 0.6, y: z - 0.2 }, { x: x + 1.3, y: z - 1.1 }], 0.1, gy + 0.04, 0x1a1a1a);
+          lamps(id, x - 0.4, z - 0.24, gy + 1.1);
+          itemAt = null;
+          break;
+        case 'ward-cots': // the ward's cots overturned in the dust, a drip stand down, biohazard bags split open
+          b.box(x - 1.4, gy + 0.35, z - 1, 2, 0.5, 0.9, 0x6a7a70).box(x + 1.2, gy + 0.2, z + 0.6, 0.9, 0.4, 2, 0x6a7a70);
+          b.box(x + 0.2, gy + 0.05, z - 1.6, 0.05, 0.05, 1.6, 0x9a9da3);
+          for (const [ox, oz] of [[-2, 0.8], [0.4, 1.4]] as const) b.box(x + ox, gy + 0.25, z + oz, 0.7, 0.5, 0.6, 0xe8c020, 0xd8b010);
+          itemAt = null;
+          break;
+        case 'speaker-truck': // an army truck, its doors open, loudspeaker horns on a frame on its roof
+          b.box(x - 1.8, gy + 1.4, z - 1.6, 2.6, 2.4, 6, 0x3f4628, 0x4a5230).box(x - 1.8, gy + 2.8, z - 1.6, 1.4, 0.15, 1.4, 0x2a2a2a);
+          for (const oz of [-0.5, 0.5]) b.box(x - 1.8, gy + 3.1, z - 1.6 + oz, 0.5, 0.5, 0.7, 0x8a8c90);
+          b.box(x - 0.4, gy + 1.0, z + 0.6, 0.08, 1.2, 0.9, 0x3f4628);
+          lamps(id, x - 0.45, z + 0.6, gy + 1.3);
           itemAt = null;
           break;
         // ---- the burnt mile

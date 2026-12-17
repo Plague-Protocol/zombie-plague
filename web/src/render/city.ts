@@ -64,6 +64,8 @@ const PALETTE: Partial<Record<Theme, Palette>> = {
   drowned: { asphalt: 0x2a2c2c, beyond: 0x1b2019, top: {}, wall: (t) => new Color().setHSL(0.025 + t * 0.03, 0.4, 0.32 + t * 0.1), burnt: 0.04 },
   // the burnt mile: ash over everything, the tarmac scorched, the few houses left standing grey with smoke
   burnt: { asphalt: 0x1d1c1b, beyond: 0x1a1816, top: {}, wall: (t) => new Color().setHSL(0.07, 0.06, 0.24 + t * 0.1), burnt: 0.3 },
+  // ground zero: grey dust over everything, the towers' concrete, the offices round it gutted
+  zero: { asphalt: 0x242424, beyond: 0x2a2826, top: {}, wall: (t) => new Color().setHSL(0.08, 0.05, 0.3 + t * 0.1), burnt: 0.35 },
   ruins: { asphalt: 0x222222, beyond: 0x151413, top: { park: 0x2a2826, outskirts: 0x2a2725, residential: 0x2c2a28, industrial: 0x2a2a2a, downtown: 0x34332f }, burnt: 0.6 },
 };
 
@@ -75,7 +77,8 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
   const dust = map.theme === 'dusttown' || field || salt; // a highway, dirt streets and tracks across open desert
   const drowned = map.theme === 'drowned'; // terraces, cobbled lanes, the canal and its bridges, the river
   const burntMile = map.theme === 'burnt'; // the Mile, the side streets of shells, the army line
-  const noGrid = woods || dust || drowned || burntMile;
+  const zero = map.theme === 'zero'; // the rubble field, the ring road round it, the last camp
+  const noGrid = woods || dust || drowned || burntMile || zero;
   const rng = createRng(seed ^ 0x51ed);
   const n = Math.ceil(map.size / CHUNK);
   const solids = Array.from({ length: n * n }, () => new MeshBuilder());
@@ -308,6 +311,14 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         const x = d.x + d.w / 2, z = d.y + d.h / 2;
         sb.box(x, 0.15, z, 0.45, 0.3, 0.5, 0xd8d0bc).box(x - 0.15, 0.32, z - 0.1, 0.5, 0.08, 0.08, 0xc8c0aa);
         for (let k = 0; k < 4; k++) sb.box(x + 0.6 + k * 0.22, 0.05, z + 0.2, 0.08, 0.06, 0.9, 0xd0c8b2);
+        break;
+      }
+      case 'helipad': { // the helicopter's pad: a ring of white on dark tarmac, the H, lights round its edge
+        const cx = d.x + d.w / 2, cz = d.y + d.h / 2, r = Math.min(d.w, d.h) / 2;
+        fb.disc(cx, cz, r, 0.17, 0x2a2c2e, 24).disc(cx, cz, r - 0.6, 0.175, 0xd8d8d0, 24).disc(cx, cz, r - 1.2, 0.18, 0x2a2c2e, 24); // (over the camp's lot)
+        fb.floor(cx - 2.2, cz - 3, cx - 1.2, cz + 3, 0.185, 0xd8d8d0).floor(cx + 1.2, cz - 3, cx + 2.2, cz + 3, 0.185, 0xd8d8d0).floor(cx - 1.2, cz - 0.5, cx + 1.2, cz + 0.5, 0.185, 0xd8d8d0);
+        for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; glows[chunkOf(cx, cz)]!.box(cx + Math.cos(a) * (r + 0.3), 0.15, cz + Math.sin(a) * (r + 0.3), 0.3, 0.3, 0.3, 0x9fe8a0); }
+        lights.push({ pos: new Vector3(cx, 3, cz), color: 0x9fe8a0, kind: 'lamp', broken: false });
         break;
       }
       case 'scraped': { // the firebreak: bulldozed to bare earth, the blade's furrows across it, the tracks of the dozers
@@ -712,6 +723,23 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         }
         s.facade('x-', b.x - 0.02, cz - 0.8, cz + 0.8, 0.1, 3.2, 0x2a1d14); // the west door, in the tower
         lights.push({ pos: new Vector3(tx, b.height + 4.6, cz + tw / 2 + 1), color: 0xf0e0b0, kind: 'lamp', broken: false });
+        break;
+      }
+      case 'heap': { // a mound of the towers' rubble: slabs of concrete heaped and tilted, rebar sticking out, dust over it
+        const H = Math.max(1, b.height), r = Math.min(b.w, b.h) / 2, tone = 0.8 + b.tone * 0.3;
+        const grey = (c: number) => new Color(c).multiplyScalar(tone).getHex();
+        s.box(cx, 0.25, cz, b.w, 0.5, b.h, grey(0x3e3c3a), grey(0x4a4744)); // the spill round its foot
+        s.cone(cx + range(rng, -0.4, 0.4), 0.4, cz + range(rng, -0.4, 0.4), r * 1.05, H, int(rng, 5, 7), grey(0x4e4b47), grey(0x625e58)); // the heap
+        for (let k = int(rng, 2, 4); k > 0; k--) { // slabs tipped against it
+          const sx = b.x + range(rng, 0.5, b.w - 0.5), sz = b.y + range(rng, 0.5, b.h - 0.5), y = H * range(rng, 0.15, 0.55);
+          s.box(sx, y, sz, range(rng, 1.4, 2.6), range(rng, 0.25, 0.4), range(rng, 1, 2), grey(0x6a665e), grey(0x7e7a72));
+        }
+        for (let k = int(rng, 0, 2); k > 0; k--) s.box(cx + range(rng, -r * 0.6, r * 0.6), H * range(rng, 0.5, 0.9), cz + range(rng, -r * 0.6, r * 0.6), 0.07, range(rng, 1, 2), 0.07, 0x5a3a2a); // rebar
+        break;
+      }
+      case 'girder': { // a steel girder from the towers lying in the rubble, one end up on a heap, rusted
+        const along = b.w > b.h, L = along ? b.w : b.h;
+        for (let u = 0; u < 6; u++) { const t = (u + 0.5) / 6, y = 0.3 + t * b.height; s.box(along ? b.x + t * L : cx, y, along ? cz : b.y + t * L, along ? L / 6 + 0.05 : 0.5, 0.6, along ? 0.5 : L / 6 + 0.05, 0x5a3a2a, 0x6a4a34); }
         break;
       }
       case 'gasholder': { // the gasholder: its iron frame of columns and rings, the bell gone down inside it, black

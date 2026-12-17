@@ -21,6 +21,7 @@ describe('story', () => {
       for (const t of createGame(chapterSeed(night, 2), undefined, { night, chapter: 2, city: 'dustwater' }).tasks) seen.set(t.id, t); // the salt flats
       for (const t of createGame(chapterSeed(night, 0), undefined, { night, chapter: 0, city: 'ashmoor' }).tasks) seen.set(t.id, t); // the drowned quarter
       for (const t of createGame(chapterSeed(night, 1), undefined, { night, chapter: 1, city: 'ashmoor' }).tasks) seen.set(t.id, t); // the burnt mile
+      for (const t of createGame(chapterSeed(night, 2), undefined, { night, chapter: 2, city: 'ashmoor' }).tasks) seen.set(t.id, t); // ground zero
     }
     expect([...seen.keys()].sort()).toEqual([...all].sort());
     for (const t of seen.values()) {

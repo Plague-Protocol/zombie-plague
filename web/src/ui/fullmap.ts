@@ -130,7 +130,7 @@ export class FullMap {
       const m = toMap({ x: e.x / e.n, y: e.y / e.n });
       g.fillText(name, m.x, m.y);
     }
-    const down = s.map.theme === 'woods' || s.map.theme === 'dusttown' || s.map.theme === 'wellfield' || s.map.theme === 'saltpan' || s.map.theme === 'drowned' || s.map.theme === 'burnt' ? [] : s.map.blocks.filter((b) => b.district === 'downtown');
+    const down = s.map.theme === 'woods' || s.map.theme === 'dusttown' || s.map.theme === 'wellfield' || s.map.theme === 'saltpan' || s.map.theme === 'drowned' || s.map.theme === 'burnt' || s.map.theme === 'zero' ? [] : s.map.blocks.filter((b) => b.district === 'downtown');
     if (down.length) {
       const m = toMap({ x: down.reduce((a, b) => a + b.x + b.size / 2, 0) / down.length, y: down.reduce((a, b) => a + b.y + b.size / 2, 0) / down.length });
       g.fillText('Downtown', m.x, m.y);
