@@ -39,6 +39,9 @@ export type ObstacleKind =
   | 'boathouse'
   /** Pinecrest Estate: a clipped hedge between gardens, the gatehouse at the estate's gate (a small one: a gate pillar). */
   | 'hedge' | 'gatehouse'
+  /** Port Halden's downtown: the ferry tied up at its pier, a steel column under the El, the stairs up to an El station,
+   * a shuttered subway entrance, a tower crane, a tower's bare concrete frame going up, a fountain on a plaza. */
+  | 'ferry' | 'pillar' | 'elstair' | 'kiosk' | 'crane' | 'frame' | 'fountain'
   /** A walk-in building's walls, and the counters and shelving inside it. */
   | 'wall' | 'counter';
 
@@ -70,7 +73,9 @@ export type Theme = 'downtown' | 'docks' | 'edge' | 'woods' | 'dusttown' | 'well
   /** Redwater's estate rebuilt (content v16 on): Pinecrest, the gated estate, its drive, closes and villas. */
   | 'pinecrest'
   /** Redwater's lab rebuilt (content v17 on): the research campus behind its fence, the quad, the landing ground. */
-  | 'research';
+  | 'research'
+  /** Port Halden's downtown rebuilt (content v18 on): the towers, the El, the park, the harbour and its ferry terminal. */
+  | 'midtown';
 
 export interface Block {
   i: number;
@@ -113,7 +118,10 @@ export interface Decor {
      * a signal gantry across them (the last three overhead: you walk under them). */
     | 'turntable' | 'gantry' | 'footbridge' | 'signals'
     /** Pinecrest Estate: a tennis court, a golf green (its flag in it), a close's turning circle. */
-    | 'court' | 'green' | 'turning';
+    | 'court' | 'green' | 'turning'
+    /** Port Halden's downtown: a length of the El's deck over its street (overhead: you walk under it), its station's
+     * platform and canopy, a train stopped on it. */
+    | 'elevated' | 'elstation' | 'eltrain';
   x: number;
   y: number;
   w: number;

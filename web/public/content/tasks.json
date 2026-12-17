@@ -1,5 +1,5 @@
 {
-  "version": 17,
+  "version": 18,
   "story": {
     "tier": [
       [],
@@ -235,6 +235,16 @@
         ],
         "done": [
           "Sam|The landing plan. The helicopter is coming down at {way}. Let's go."
+        ]
+      },
+      "midtown": {
+        "objective": "Find the subway map in the police car",
+        "short": "the subway map",
+        "brief": [
+          "Emergency Radio|A police car downtown has a map of the subway. It shows which entrance is still open. Find it."
+        ],
+        "done": [
+          "Sam|The subway map. The open entrance is marked: {way}. Let's go."
         ]
       }
     }
@@ -2498,6 +2508,137 @@
           "Sam|They'll hear that across the lake. Move, now."
         ]
       }
+    ],
+    [
+      {
+        "id": "subway-fuses",
+        "kind": "collect",
+        "verb": "FIT THEM",
+        "scene": "subway-board",
+        "themes": [
+          "midtown"
+        ],
+        "parts": {
+          "count": 3,
+          "item": "fuse",
+          "name": "fuses",
+          "objective": "Find the subway board's fuses ({got}/{of})",
+          "fit": "Fit the fuses in the subway's power board",
+          "ready": "Sam|Three fuses. Now the board by the subway."
+        },
+        "objective": "Get the power back to the subway's shutters",
+        "short": "the subway board",
+        "brief": [
+          "Emergency Radio|The subway's shutters came down when the power went. The board that lifts them is missing three fuses: the transit workers took them when they ran. Find them downtown."
+        ],
+        "done": [
+          "Sam|The board's humming. Somewhere down there, a shutter just unlocked."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "paramedic",
+        "kind": "hold",
+        "verb": "TALK",
+        "effect": "escort-start",
+        "scene": "stuck-ambulance",
+        "themes": [
+          "midtown"
+        ],
+        "escort": {
+          "name": "Kemi",
+          "skin": "humanFemaleA",
+          "behind": "Sam|Stay close, Kemi. Mercy's not far."
+        },
+        "objective": "Find the paramedic shut in her ambulance",
+        "short": "the ambulance",
+        "brief": [
+          "Emergency Radio|A paramedic radioed from her ambulance in the gridlock. She's been locked in the back for a day. Mercy Hospital still has staff on the doors. Get her there."
+        ],
+        "done": [
+          "Kemi|I heard them on the roof all night. I'd stopped hoping anyone would come.",
+          "Sam|Mercy Hospital. Stay behind me."
+        ]
+      },
+      {
+        "id": "mercy-doors",
+        "kind": "hold",
+        "verb": "BRING IN",
+        "effect": "escort-end",
+        "needsEscort": true,
+        "scene": "mercy-doors",
+        "objective": "Take the paramedic to Mercy Hospital (she follows you)",
+        "short": "Mercy Hospital",
+        "brief": [
+          "Sam|Mercy Hospital. Keep up, Kemi."
+        ],
+        "done": [
+          "Nurse|Kemi! Get inside. You, here: it's not much, but it'll keep you going.",
+          "Sam|Look after her."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "el-power",
+        "kind": "puzzle",
+        "puzzle": "wires",
+        "verb": "REWIRE",
+        "scene": "el-substation",
+        "themes": [
+          "midtown"
+        ],
+        "objective": "Fix the wiring in the El's power box",
+        "short": "the El's power box",
+        "brief": [
+          "Emergency Radio|The El's train is stuck over the street with its lights dead. Get the power back on: join the wires of the same colour in the box under the tracks. The lights will draw them up off the street."
+        ],
+        "done": [
+          "Sam|The train's lit up like a Christmas tree. They're going for it."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "ferry-terminal",
+        "kind": "clear",
+        "clear": 6,
+        "verb": "FIGHT",
+        "scene": "terminal-gates",
+        "themes": [
+          "midtown"
+        ],
+        "objective": "Kill the infected at the ferry terminal",
+        "short": "the ferry terminal",
+        "brief": [
+          "Emergency Radio|The last ferry never sailed. The people waiting for it are still at the terminal, and they've turned. Clear them out before they come up the waterfront."
+        ],
+        "done": [
+          "Sam|The terminal's quiet. Just the water slapping the pier."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "bank-alarm",
+        "kind": "hold",
+        "verb": "SET IT OFF",
+        "seconds": 2,
+        "effect": "lure",
+        "scene": "bank-alarm",
+        "themes": [
+          "midtown"
+        ],
+        "objective": "Set off the alarm at the bank",
+        "short": "the bank alarm",
+        "brief": [
+          "Emergency Radio|The bank's alarm runs on its own battery. Break the glass and it will ring for an hour. Every one of them downtown will go to it."
+        ],
+        "done": [
+          "Sam|That'll bring them from every street. Go, now."
+        ]
+      }
     ]
   ],
   "optional": [
@@ -2551,6 +2692,9 @@
         },
         "research": {
           "objective": "Extra: get fuel from the cars in the car park (costs time)"
+        },
+        "midtown": {
+          "objective": "Extra: get fuel from the taxis (costs time)"
         }
       }
     },
@@ -2567,7 +2711,12 @@
       "brief": [],
       "done": [
         "Sam|Bandages, and something that smells bad to them. They'll come slower now."
-      ]
+      ],
+      "themed": {
+        "midtown": {
+          "objective": "Extra: pick up medical supplies from the pharmacy (costs time)"
+        }
+      }
     },
     {
       "id": "rescue",
@@ -2618,6 +2767,9 @@
         },
         "research": {
           "objective": "Extra: help the survivor in the canteen (costs time)"
+        },
+        "midtown": {
+          "objective": "Extra: help the survivor in the office lobby (costs time)"
         }
       }
     }
@@ -2643,7 +2795,7 @@
         {
           "card": "CHAPTER ONE",
           "sub": "Downtown. Find the way to the subway.",
-          "theme": "downtown",
+          "theme": "midtown",
           "exit": "subway",
           "way": "the subway entrance",
           "light": {

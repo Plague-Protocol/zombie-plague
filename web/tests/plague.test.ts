@@ -21,9 +21,10 @@ const IDLE: Input = { dx: 0, dy: 0 };
 const USE: Input = { dx: 0, dy: 0, action: true };
 const DT = 1 / 30;
 
-/** A night with the street to yourself, on open ground, facing +x, and the director asleep. */
+/** A night with the street to yourself, on open ground, facing +x, and the director asleep (on the old street grid,
+ * which has open ground to stand on: downtown's towers are wall to wall). */
 function quiet(seed = 3): GameState {
-  const g = createGame(seed);
+  const g = createGame(seed, generateLevel(seed, { night: seed, chapter: 0, theme: 'downtown' }));
   g.zombies = [];
   g.guarded = g.tasks.map((t) => t.id);
   g.director.t = 1e9;

@@ -76,6 +76,8 @@ const PALETTE: Partial<Record<Theme, Palette>> = {
   pinecrest: { asphalt: 0x182014, beyond: 0x10150d, top: {}, wall: (t) => new Color().setHSL(0.1 + t * 0.03, 0.22, 0.6 + t * 0.12), burnt: 0.05 },
   // Redwater Research: mown grass and pine needles, the campus's concrete and tarmac, the staff houses' pale brick
   research: { asphalt: 0x182014, beyond: 0x10150d, top: {}, wall: (t) => new Color().setHSL(0.08 + t * 0.03, 0.2, 0.42 + t * 0.12), burnt: 0.08 },
+  // Port Halden's downtown: worn tarmac and grey flags, sandstone and brick offices, the glass towers over them
+  midtown: { asphalt: 0x232528, beyond: 0x1a1b1e, top: {}, wall: (t) => new Color().setHSL(0.07 + t * 0.04, 0.16, 0.3 + t * 0.14), burnt: 0.08 },
   ruins: { asphalt: 0x222222, beyond: 0x151413, top: { park: 0x2a2826, outskirts: 0x2a2725, residential: 0x2c2a28, industrial: 0x2a2a2a, downtown: 0x34332f }, burnt: 0.6 },
 };
 
@@ -93,8 +95,9 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
   const lakeside = map.theme === 'lakeside'; // the shore road, the marina and its jetties, cabins in the trees
   const estate = map.theme === 'pinecrest'; // the gated estate: the drive and its closes, villas, the clubhouse
   const campus = map.theme === 'research'; // the research campus behind its fence, the quad, the landing ground
+  const midtown = map.theme === 'midtown'; // Port Halden's downtown: the towers, the El, the park, the harbour
   const forest = woods || lakeside || estate || campus; // tall pines and oaks whose crowns open over you
-  const noGrid = woods || dust || drowned || burntMile || zero || redZone || yards || lakeside || estate || campus;
+  const noGrid = woods || dust || drowned || burntMile || zero || redZone || yards || lakeside || estate || campus || midtown;
   const rng = createRng(seed ^ 0x51ed);
   const n = Math.ceil(map.size / CHUNK);
   const solids = Array.from({ length: n * n }, () => new MeshBuilder());
@@ -441,6 +444,42 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         }
         break;
       }
+      case 'elevated': { // the El: a steel deck high over the street, a plate girder down each side, the cross beams, two tracks
+        const H = 8.4, cz = d.y + d.h / 2, cx = d.x + d.w / 2;
+        sb.box(cx, H, cz, d.w, 0.45, d.h, 0x2c2824, 0x2e2a26);
+        for (const z of [d.y + 0.2, d.y + d.h - 0.2]) sb.box(cx, H - 0.35, z, d.w, 1.5, 0.3, 0x4a3a2e, 0x3a2e26);
+        for (let x = d.x + 5 - ((d.x + 5) % 10 === 0 ? 0 : (d.x + 5) % 10); x < d.x + d.w; x += 10) if (x > d.x) sb.box(x, H - 0.75, cz, 0.5, 0.7, d.h - 0.6, 0x3a2e26);
+        for (const o of [-2.6, -1.2, 1.2, 2.6]) sb.box(cx, H + 0.3, cz + o, d.w, 0.14, 0.12, 0x8a8c90);
+        for (let x = d.x + 0.6; x < d.x + d.w; x += 1.4) for (const o of [-1.9, 1.9]) sb.box(x, H + 0.24, cz + o, 0.3, 0.06, 2.2, 0x2a2018);
+        break;
+      }
+      case 'elstation': { // the El's station: the platforms either side of the tracks, a canopy on posts, the name boards lit
+        const H = 8.4, cz = d.y + d.h / 2, cx = d.x + d.w / 2;
+        for (const z of [d.y + 0.9, d.y + d.h - 0.9]) {
+          sb.box(cx, H + 0.25, z, d.w, 0.5, 1.8, 0x4a4844, 0x6a6862);
+          for (let x = d.x + 1; x < d.x + d.w; x += 5) sb.box(x, H + 1.9, z, 0.18, 3, 0.18, 0x2e4a3a);
+          sb.box(cx, H + 3.5, z, d.w, 0.2, 2.6, 0x2e4a3a, 0x3a5a48);
+          G(cx, z).box(cx, H + 2.8, z + (z < cz ? -0.05 : 0.05), 3, 0.5, 0.06, 0xe8f0e0);
+          lights.push({ pos: new Vector3(cx, H + 3, z), color: 0xe8f0d8, kind: 'lamp', broken: true });
+        }
+        break;
+      }
+      case 'eltrain': { // a train stopped on the El: three cars nose to tail, silver gone grey, a lit window or two, doors open
+        const H = 8.4, cz = d.y + d.h / 2, n = 3, L = d.w / n;
+        for (let k = 0; k < n; k++) {
+          const x0 = d.x + k * L + 0.3, x1 = x0 + L - 0.6, xc = (x0 + x1) / 2;
+          S(xc, cz).box(xc, H + 2.1, cz, x1 - x0, 2.9, d.h, 0x8a8c90, 0x6a6c70);
+          const sb2 = S(xc, cz), gb2 = G(xc, cz);
+          for (const [face, z] of [['z+', d.y + d.h + 0.02], ['z-', d.y - 0.02]] as const) {
+            sb2.facade(face, z, x0, x1, H + 1.1, H + 1.4, 0x7a2a24); // the stripe
+            for (let x = x0 + 0.8; x < x1 - 1; x += 2.2) {
+              if (chance(rng, 0.12)) gb2.facade(face, z + (face === 'z+' ? 0.01 : -0.01), x, x + 1.4, H + 1.9, H + 2.9, 0xd8e0c8);
+              else sb2.facade(face, z, x, x + 1.4, H + 1.9, H + 2.9, 0x141619);
+            }
+          }
+        }
+        break;
+      }
       case 'checkpoint': { // a floodlight mast, half the lamps dead
         const x = d.x, z = d.y;
         sb.box(x, 3.2, z, 0.2, 6.4, 0.2, 0x2a2b2e);
@@ -512,6 +551,10 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
           sf.ribbon([{ x, y: z }, { x: x + ((b.x - a.x) / l) * 1.6, y: z + ((b.y - a.y) / l) * 1.6 }], 0.16, 0.035, 0x8a8a84);
         }
       }
+      continue;
+    }
+    if (p.kind === 'lane' && midtown) { // a walk in the park: raked gravel, a stone edge
+      fb.ribbon(p.pts, p.w + 0.5, 0.02, 0x4a4844).ribbon(p.pts, p.w, 0.03, 0x5e5850);
       continue;
     }
     if (p.kind === 'lane' && campus) { // a campus walk: pale concrete flags, their joints
@@ -590,6 +633,18 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
           else { s.box(cx, 0.2, b.y - 0.25, b.w, 0.4, 0.5, 0x4a4844, 0x5a5854); for (let x = b.x + 3; x < b.x + b.w - 1; x += 9) s.prism(x, 0.35, b.y - 0.3, 0.22, 0.7, 6, 0x1a1a1c); } // the quay wall, bollards
           break;
         }
+        if (midtown) { // the harbour: black water, the moon on it, the quay's stone edge; or the park's pond in its rim
+          if (b.tone === 1) {
+            s.floor(b.x - 0.6, b.y - 0.6, b.x + b.w + 0.6, b.y + b.h + 0.6, 0.17, 0x5a5854).floor(b.x, b.y, b.x + b.w, b.y + b.h, 0.18, 0x0b1a1c);
+            for (let k = int(rng, 2, 5); k > 0; k--) s.disc(b.x + range(rng, 1, b.w - 1), b.y + range(rng, 1, b.h - 1), range(rng, 0.3, 0.6), 0.185, 0x2a4a2a, 7);
+            break;
+          }
+          const wy = 0.012;
+          s.floor(b.x, b.y, b.x + b.w, b.y + b.h, wy, 0x0a1620);
+          for (let z = b.y + range(rng, 2, 8); z < b.y + b.h - 1; z += range(rng, 6, 14)) if (chance(rng, 0.5)) { const x = b.x + range(rng, 0, Math.max(0.1, b.w - 6)); s.floor(x, z, Math.min(b.x + b.w, x + range(rng, 3, 12)), z + range(rng, 0.12, 0.3), wy + 0.004, 0x223644); }
+          if (b.tone === 0) s.box(cx, 0.15, b.y + 0.2, b.w, 0.3, 0.4, 0x4a4a48, 0x6a6862); // the quay's edge
+          break;
+        }
         if (lakeside) { // the lake: still, black-green water, the moon on it here and there
           const wy = 0.012;
           s.floor(b.x, b.y, b.x + b.w, b.y + b.h, wy, 0x0a171a);
@@ -609,8 +664,69 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         if (!woods) s.box(cx, -0.2, b.y - 0.15, b.w, 0.7, 0.3, 0x3a3c40); // the quay edge (a river has a bank)
         break;
       }
-      case 'tower': case 'building': if ((redZone || yards) && b.kind === 'building') cityFront(b, false); else if (lakeside && b.kind === 'building') lodge(b, false); else tower(b, 0.2, 0.12); break;
+      case 'tower': case 'building': if (midtown && b.kind === 'tower') glassTower(b); else if ((redZone || yards || midtown) && b.kind === 'building') cityFront(b, false); else if (lakeside && b.kind === 'building') lodge(b, false); else tower(b, 0.2, 0.12); break;
       case 'boathouse': boathouse(b); break;
+      case 'pillar': // a column of the El: riveted steel, flared at its foot, a brace up under the deck
+        s.box(cx, b.height / 2, cz, b.w, b.height, b.h, 0x4a3a2e, 0x3a2e26).box(cx, 0.3, cz, b.w + 0.5, 0.6, b.h + 0.5, 0x5a5854);
+        s.box(cx, b.height - 1.2, cz, 0.3, 0.3, 2.4, 0x4a3a2e);
+        break;
+      case 'elstair': { // the stairs up to the El's station: a steel flight rising along the pavement, its rail, a landing at the top
+        const up = b.tone > 0.5 ? 1 : -1, steps = 10, run = b.w / steps;
+        for (let k = 0; k < steps; k++) {
+          const hgt = ((k + 1) / steps) * b.height, x = up > 0 ? b.x + (k + 0.5) * run : b.x + b.w - (k + 0.5) * run;
+          s.box(x, hgt - 0.2, cz, run, 0.4, b.h, 0x3a3632, 0x5a5650);
+        }
+        for (const z of [b.y + 0.05, b.y + b.h - 0.05]) for (let k = 0; k <= steps; k += 2) { const x = up > 0 ? b.x + k * run : b.x + b.w - k * run; s.box(x, (k / steps) * b.height + 0.5, z, 0.08, 1, 0.08, 0x2e4a3a); }
+        s.box(up > 0 ? b.x + 0.4 : b.x + b.w - 0.4, b.height / 2, cz, 0.3, b.height, 0.3, 0x4a3a2e);
+        break;
+      }
+      case 'kiosk': { // a subway entrance shuttered for the night: the stairwell's railings, the shutter down, the sign dead
+        s.box(cx, 0.03, cz, b.w, 0.04, b.h, 0x050607);
+        for (const x of [b.x + 0.1, b.x + b.w - 0.1]) s.box(x, 0.55, cz, 0.12, 1.1, b.h, 0x3a3c40, 0x44474c).box(x, 1.25, cz, 0.07, 0.07, b.h, 0x2f5a3c);
+        s.box(cx, 0.55, b.y + 0.06, b.w, 1.1, 0.12, 0x3a3c40, 0x44474c);
+        for (let k = 0; k < 6; k++) s.box(cx, 0.12 + k * 0.17, b.y + b.h - 0.1, b.w, 0.15, 0.06, k % 2 ? 0x6a6c70 : 0x5a5c60);
+        s.box(b.x + b.w + 0.5, 1.6, b.y + b.h - 0.3, 0.14, 3.2, 0.14, 0x2a2c30).box(b.x + b.w + 0.5, 3.35, b.y + b.h - 0.3, 0.12, 0.6, 1.6, 0x5a2a24);
+        break;
+      }
+      case 'ferry': { // the ferry tied up at the terminal: a dark hull, two white decks, the bridge, the funnel, lifeboats
+        s.box(cx, 0.5, cz, b.w, 1.6, b.h, 0x1a2a44, 0x5a5a56);
+        s.box(cx, 0.05, b.y - 1.2, b.w * 0.6, 1.4, 2.4, 0x1a2a44); // the bow, narrowing
+        s.box(cx, 2.4, cz + 1, b.w - 1, 2.2, b.h * 0.7, 0xd8d8d0, 0xb8b8b0).box(cx, 4.2, cz + 2, b.w - 2, 1.4, b.h * 0.4, 0xd8d8d0, 0xa8a8a0);
+        s.box(cx, 5.4, b.y + b.h * 0.36, b.w - 2.4, 1.2, 2.4, 0xd8d8d0, 0x9a9a94);
+        g.facade('z-', b.y + b.h * 0.36 - 1.22, b.x + 1.4, b.x + b.w - 1.4, 5.1, 5.7, 0xd8e8f0); // the bridge's windows, lit
+        for (const [face, x] of [['x+', b.x + b.w - 0.48], ['x-', b.x + 0.48]] as const) for (let z = b.y + b.h * 0.2; z < b.y + b.h - 1.5; z += 1.6) {
+          if (chance(rng, 0.15)) g.facade(face, x + (face === 'x+' ? 0.01 : -0.01), z, z + 0.9, 2.2, 2.9, 0xffd890); else s.facade(face, x, z, z + 0.9, 2.2, 2.9, 0x1a1c22);
+        }
+        s.prism(cx, 6.6, b.y + b.h * 0.62, 0.9, 2.6, 10, 0xc8a030).prism(cx, 8.1, b.y + b.h * 0.62, 0.92, 0.5, 10, 0x1a1a1a);
+        for (const x of [b.x + 0.4, b.x + b.w - 0.4]) for (const z of [b.y + b.h * 0.45, b.y + b.h * 0.75]) s.box(x, 3.4, z, 0.8, 0.6, 2.6, 0xe86a20, 0xf07a30);
+        lights.push({ pos: new Vector3(cx, 6, b.y + b.h * 0.36 - 2), color: 0xd8e8f0, kind: 'lamp', broken: false });
+        break;
+      }
+      case 'crane': { // a tower crane over the site: a yellow lattice mast, the jib out over the frame, the counterweight, the cab
+        const Y = 0xc9a227, H = b.height, J = 26;
+        for (const [ox, oz] of [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]] as const) s.box(cx + ox, H / 2, cz + oz, 0.18, H, 0.18, Y);
+        for (let y = 2; y < H; y += 2.4) { s.box(cx, y, cz - 0.9, 1.8, 0.12, 0.12, Y).box(cx, y, cz + 0.9, 1.8, 0.12, 0.12, Y).box(cx - 0.9, y, cz, 0.12, 0.12, 1.8, Y).box(cx + 0.9, y, cz, 0.12, 0.12, 1.8, Y); }
+        s.box(cx - J / 2 + 1, H + 0.6, cz, J, 1.0, 1.0, Y).box(cx + 5, H + 0.6, cz, 9, 0.8, 1.2, Y);
+        s.box(cx + 8.4, H - 0.2, cz, 2.2, 1.6, 1.8, 0x7a7a76); // the counterweight
+        s.box(cx, H + 2.4, cz, 0.3, 3.4, 0.3, Y).box(cx + 1.2, H - 0.6, cz + 1.2, 1.6, 1.6, 1.6, 0xd8d8d0);
+        s.box(cx - J + 6, H - 6, cz, 0.06, 12, 0.06, 0x2a2a2a).box(cx - J + 6, H - 12, cz, 0.9, 0.5, 0.9, 0x3a3a3c); // the hook, a load on it
+        g.box(cx - J + 1.4, H + 1.3, cz, 0.3, 0.3, 0.3, 0xff3a2a).box(cx, H + 4.2, cz, 0.3, 0.3, 0.3, 0xff3a2a);
+        break;
+      }
+      case 'frame': { // a tower going up: bare concrete slabs on columns, open on every side, rebar out of the top, a net or two
+        const floors = Math.max(2, Math.floor(b.height / 3.4));
+        for (let f = 1; f <= floors; f++) s.box(cx, f * 3.4 - 0.15, cz, b.w, 0.3, b.h, 0x8a8a86, 0x9a9a94);
+        for (let x = b.x + 0.3; x <= b.x + b.w - 0.2; x += Math.max(3, (b.w - 0.6) / Math.round((b.w - 0.6) / 4.5))) for (const z of [b.y + 0.3, cz, b.y + b.h - 0.3]) s.box(x, (floors * 3.4) / 2, z, 0.5, floors * 3.4, 0.5, 0x7a7a76);
+        for (let k = 0; k < 10; k++) s.box(b.x + range(rng, 0.4, b.w - 0.4), floors * 3.4 + 0.6, b.y + range(rng, 0.4, b.h - 0.4), 0.06, 1.2, 0.06, 0x6a3a24);
+        if (chance(rng, 0.7)) s.facade('z+', b.y + b.h + 0.05, b.x + 1, b.x + b.w * 0.5, 3.4, 9, 0x2a4a3a);
+        break;
+      }
+      case 'fountain': { // a fountain on the plaza: a stone basin, black water in it, the bowl on its column, dry
+        const r = b.w / 2;
+        s.prism(cx, 0.35, cz, r, 0.7, 14, 0x7a7670, 0x8a8680).prism(cx, 0.4, cz, r - 0.35, 0.72, 14, 0x0e1a1e);
+        s.prism(cx, 1.1, cz, 0.3, 1.6, 8, 0x7a7670).prism(cx, 1.95, cz, 1.2, 0.25, 12, 0x7a7670, 0x5a5650);
+        break;
+      }
       case 'hedge': { // a clipped hedge, darker at its foot, uneven along the top
         const along = b.w > b.h, len = along ? b.w : b.h, c = pick(rng, [0x1c3a1e, 0x1f4020, 0x224424]);
         s.box(cx, b.height / 2, cz, b.w, b.height, b.h, c, new Color(c).offsetHSL(0, 0, 0.04).getHex());
@@ -628,7 +744,7 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         break;
       }
       case 'shop': {
-        if (redZone || yards) { cityFront(b, true); break; }
+        if (redZone || yards || midtown) { cityFront(b, true); break; }
         if (lakeside) { lodge(b, true); break; }
         if (estate) { villa(b, true); break; }
         tower(b, 0.08, 0.3);
@@ -1405,6 +1521,40 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
 
   /** A red zone building on its street: red brick or sandstone, shops along its ground floor (their fascias, glass,
    * shutters down), tall sash windows above, a cornice, chimney stacks on the roof; a shop alone is one storey of it. */
+  /** A glass tower downtown: a stone podium with its lobby, the curtain wall above (dark glass, a band at every floor, the
+   * mullions up it), a few offices still lit, a set-back crown with the plant, a mast and its warning light. */
+  function glassTower(b: Building): void {
+    const cx = b.x + b.w / 2, cz = b.y + b.h / 2;
+    const s = S(cx, cz), g = G(cx, cz);
+    const glass = new Color().setHSL(0.56 + b.tone * 0.06, 0.22, 0.1 + b.tone * 0.07).getHex();
+    const frame = new Color().setHSL(0.58, 0.06, 0.3 + b.tone * 0.12).getHex();
+    const stone = new Color().setHSL(0.09, 0.12, 0.36 + b.tone * 0.1).getHex();
+    const P = 5; // the podium
+    s.box(cx, P / 2, cz, b.w + 0.4, P, b.h + 0.4, stone, 0x3a3c40);
+    s.box(cx, P + (b.height - P) / 2, cz, b.w, b.height - P, b.h, glass, 0x26282c);
+    const faces: Array<['x+' | 'x-' | 'z+' | 'z-', number, number, number]> = [
+      ['z+', b.y + b.h + 0.02, b.x, b.x + b.w], ['z-', b.y - 0.02, b.x, b.x + b.w],
+      ['x+', b.x + b.w + 0.02, b.y, b.y + b.h], ['x-', b.x - 0.02, b.y, b.y + b.h],
+    ];
+    const lobby = chance(rng, 0.4);
+    for (const [face, plane, a0, a1] of faces) {
+      const out = face[1] === '+' ? 0.01 : -0.01, pod = plane + out * 20; // (the podium stands 0.2 proud of the glass)
+      if (lobby) g.facade(face, pod + out, a0 + 0.8, a1 - 0.8, 0.3, 3.8, 0x8a9a9a); else s.facade(face, pod, a0 + 0.8, a1 - 0.8, 0.3, 3.8, 0x101317);
+      for (let y = P + 3.2; y < b.height - 0.5; y += 3.2) s.facade(face, plane, a0, a1, y, y + 0.3, frame); // a band at every floor
+      const cols = Math.max(2, Math.round((a1 - a0) / 2.4)), step = (a1 - a0) / cols;
+      for (let c = 1; c < cols; c++) s.facade(face, plane + out * 0.5, a0 + c * step - 0.06, a0 + c * step + 0.06, P, b.height, frame);
+      for (let k = int(rng, 1, 5); k > 0; k--) { // a few offices with the lights left on
+        const c = int(rng, 0, cols - 1), y = P + 3.2 * int(rng, 0, Math.max(0, Math.floor((b.height - P) / 3.2) - 2)) + 0.4;
+        g.facade(face, plane + out, a0 + c * step + 0.1, a0 + (c + 1) * step - 0.1, y, y + 2.4, pick(rng, [0xd8e4ff, 0xffe2a8, 0xc9d9ff]));
+      }
+    }
+    const cw = b.w * 0.6, ch = b.h * 0.6;
+    s.box(cx, b.height + 1.6, cz, cw, 3.2, ch, frame, 0x2a2c30); // the crown, the plant inside it
+    s.box(cx, b.height + 0.25, cz, b.w + 0.2, 0.5, b.h + 0.2, frame, 0x34363a);
+    s.box(cx, b.height + 3.2 + 3, cz, 0.16, 6, 0.16, 0x2a2a2a);
+    g.box(cx, b.height + 9.3, cz, 0.3, 0.3, 0.3, 0xff2a2a);
+  }
+
   function cityFront(b: Building, shop: boolean): void {
     const cx = b.x + b.w / 2, cz = b.y + b.h / 2;
     const s = S(cx, cz), g = G(cx, cz);

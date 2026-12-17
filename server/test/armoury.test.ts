@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { makeServer, wallet } from './helpers.ts';
 import { createGame, step } from '../../core/state.ts';
-import { quantize, Recorder, STEP, type NightLog } from '../../core/replay.ts';
+import { quantize, Recorder, replayChapters, STEP, type NightLog } from '../../core/replay.ts';
+import type { Husk } from '../../core/types.ts';
 import { content } from '../../core/content.ts';
 import { DAILY_CAP, DAILY_RATION, DIAMONDS_PER_ZP, kitDef, loadoutPoints, RANKED_POINTS, lateFee, lendFee, lenderCut, loanFee, svPrice, upgradePrice, type Loadout } from '../../core/armoury.ts';
 import { nightOf } from '../src/content.ts';
 import { dayStart, payForRound, payForRun, roomLoadout } from '../src/armoury.ts';
 import type { Claim } from '../src/runs.ts';
 
-/** A night stood still until it ends, carrying a loadout. */
-function idleWith(seed: number, loadout: Loadout | undefined): Claim {
-  const g = createGame(seed, undefined, { loadout });
+/** A night stood still until it ends, carrying a loadout (and meeting your last self, if the server has one). */
+function idleWith(seed: number, loadout: Loadout | undefined, husk: Husk | null = null): Claim {
+  const g = createGame(seed, undefined, { loadout, husk });
   const rec = new Recorder(seed, content().version, loadout);
-  rec.begin(0, null);
+  rec.begin(0, husk);
   const input = quantize({ dx: 0, dy: 0 });
   for (let i = 0; i < 20 * 60 * 60 && g.phase === 'playing'; i++) { step(g, input, STEP); rec.step(input); }
   const replay = JSON.parse(JSON.stringify(rec.log())) as NightLog;
@@ -91,11 +92,13 @@ describe('the armoury', () => {
     const heavy = (await send(idleWith(tonight, { kit: ['shotgun', 'rifle'], ups: {} }))).json();
     expect(heavy.reason).toMatch(/budget/);
     // the same loadout on a practice night is fine
-    const practice = (await send(idleWith(4242, { kit: ['shotgun', 'rifle'], ups: {} }))).json();
+    const practiceClaim = idleWith(4242, { kit: ['shotgun', 'rifle'], ups: {} });
+    const practice = (await send(practiceClaim)).json();
     expect(practice.replayOk).toBe(true);
     expect(practice.bank.ration).toBe(DAILY_RATION);
-    // and the ration is once a day
-    expect((await send(idleWith(4243, undefined))).json().bank.ration).toBe(0);
+    // and the ration is once a day (the night after, your last self from that one is waiting in it)
+    const end = replayChapters(practiceClaim.replay).ends[0]!;
+    expect((await send(idleWith(4243, undefined, { pos: end.pos, weapon: end.weapon }))).json().bank.ration).toBe(0);
   });
 
   it('borrows for a term: the fee is paid then (into debt from the armoury), it can be returned early, and it leaves the loadouts', async () => {

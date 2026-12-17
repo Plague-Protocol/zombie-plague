@@ -41,7 +41,7 @@ describe('story', () => {
       }
     }
     void generateLevel;
-  }, 90000); // a night in every district, six times over: slow when the whole suite runs at once
+  }, 180000); // a night in every district, six times over: slow when the whole suite runs at once
 
   it('the intro and radio calls have a speaker and text', () => {
     for (const l of [...intro().lines, ...tierLines(1), ...tierLines(2)]) {

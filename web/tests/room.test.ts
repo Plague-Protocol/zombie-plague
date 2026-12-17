@@ -7,6 +7,7 @@ import { command, hashState, quantize, replayRoom, RoomRecorder } from '../../co
 import type { Loadout } from '../../core/loadout';
 import { sightClear, viewFor } from '../../core/view';
 import { lineClear } from '../../core/collision';
+import { cellOf } from '../../core/map';
 import { createRng, next } from '../../core/rng';
 import { ATTACK_DAMAGE, EXIT_SEATS_SHARE, HORDE_PREY, PLAYER_HEALTH, ROOM_SECONDS, ROOM_SPARE, ROOM_TASKS, SAFE_RADIUS, VEHICLES, VEHICLES_ROOM, TURNED_HEALTH } from '../../core/config';
 import type { Input, Vec2 } from '../../core/types';
@@ -536,7 +537,9 @@ describe('what each seat is told', () => {
 
   it('a stalker you are not lighting is not sent unless it is close', () => {
     const g = quietRoom(2);
-    const a = openSpot(g, { x: 160, y: 160 });
+    // a street point with the way clear 12 to the east of it (and a little either side)
+    const clear = (p: { x: number; y: number }) => Array.from({ length: 16 }, (_, k) => k - 1).every((k) => [-1, 0, 1].every((dy) => g.map.blocked[cellOf(g.map, { x: p.x + k, y: p.y + dy })] === 0));
+    const a = { ...g.map.points.filter(clear).sort((p, q) => Math.hypot(p.x - 160, p.y - 160) - Math.hypot(q.x - 160, q.y - 160))[0]! };
     put(g, 0, a, 0);
     put(g, 1, { x: 10, y: 10 });
     g.players[0]!.light = false;

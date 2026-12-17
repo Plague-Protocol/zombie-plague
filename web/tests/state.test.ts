@@ -6,6 +6,7 @@ import {
   step, type GameState,
 } from '../../core/state';
 import { cellOf, reachable } from '../../core/map';
+import { generateLevel } from '../../core/level';
 import {
   AMMO_PRICES, CRATE_SECONDS, ATTACK_DAMAGE, CHAPTERS, ATTACK_WINDUP, GUNS, MEDKIT_HEAL, MELEE, PLAYER_HEALTH, SAFE_AFTER, SPAWNS_BY_TIER, STORE_COUNT,
   LATCH_DRAG, MERCY_DAMAGE, MERCY_HEALTH, TASK_HOLD_SECONDS, UPGRADE_LEVELS, VEHICLE_COUNT, VEHICLES, WEAPON_PRICES, ZOMBIE_CAP, ZOMBIE_HEALTH,
@@ -880,7 +881,10 @@ describe('vehicles draw a crowd', () => {
   const walker = (id: number, pos: Vec2): Zombie => ({ id, kind: 'walker', pos, heading: 0, speed: 0, action: 'idle', actionT: 0, cooldown: 0, health: 60, staggerT: 0, alertT: 0, wanderT: 9, wanderDir: { x: 0, y: 0 } });
 
   it('starting an engine brings runners out of the side streets, fast', () => {
-    const g = calmGame(5);
+    // (on the old street grid: while you are in a car they come for you only where they can see you, and its crossings
+    // are open; downtown's towers stand wall to wall)
+    const g = createGame(5, generateLevel(5, { night: 5, chapter: 0, theme: 'downtown' }));
+    g.zombies = []; g.guarded = g.tasks.map((t) => t.id);
     const v = g.vehicles.find((x) => x.kind !== 'bike')!;
     g.player.pos = { x: v.pos.x, y: v.pos.y + VEHICLES[v.kind].width / 2 + 0.8 };
     while (interactionFor(g)?.kind !== 'enter') g.player.pos.y += 0.2;

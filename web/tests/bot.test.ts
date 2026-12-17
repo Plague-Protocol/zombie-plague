@@ -21,7 +21,7 @@ describe('tuning sanity (route-following bot that shoots what gets close, no dod
     process.stdout.write(`bot: ${wins}/${N} won, ${timeouts} timeouts, ${caught} caught, avg slack ${(slack / Math.max(1, wins)).toFixed(2)}` + "\n");
     expect(timeouts).toBeLessThan(N * 0.1); // the clock itself must be beatable
     expect(wins).toBeGreaterThan(N * 0.3);
-  }, 120_000);
+  }, 240_000); // (slow when the whole suite runs at once)
 
   it('story mode is clearly gentler: the same bot wins more, and runs out of time less', () => {
     const run = (story: boolean) => {
@@ -52,5 +52,5 @@ describe('tuning sanity (route-following bot that shoots what gets close, no dod
     process.stdout.write(`bot, last chapter: ${wins}/${N} won, ${timeouts} timeouts` + "\n");
     expect(timeouts).toBeLessThan(N * 0.1);
     expect(wins).toBeGreaterThan(N * 0.2); // a bot that never dodges or fights; people do both
-  }, 120_000);
+  }, 240_000);
 });

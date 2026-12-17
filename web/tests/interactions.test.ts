@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buy, createGame, interactionFor, isBusy, playerVehicle, step, type GameState } from '../../core/state';
 import { cellOf, reachable } from '../../core/map';
+import { generateLevel } from '../../core/level';
 import {
   ALARM_SECONDS, BOTTLE_FLIGHT, CLEAR_COUNT, JERRYCAN_FUEL, PILEUPS, REFUEL_SECONDS, SEARCH_SECONDS, START_BOTTLES,
   SURVIVOR_COUNT, TALK_SECONDS, ZOMBIE_HEALTH,
@@ -33,8 +34,8 @@ function openSpot(g: GameState, r = 6): Vec2 {
 
 describe('the abandoned city', () => {
   it('has pile-ups, a checkpoint, a hospital and a gas station, and every street point is still connected', () => {
-    for (const seed of [1, 2, 3, 4, 5]) {
-      const g = createGame(seed);
+    for (const seed of [1, 2, 3, 4, 5]) { // (the old street grid, kept for the replays of games played on it)
+      const g = createGame(seed, generateLevel(seed, { night: seed, chapter: 0, theme: 'downtown' }));
       const kinds = g.map.buildings.map((b) => b.kind);
       expect(kinds.filter((k) => k === 'bus').length, `seed ${seed}`).toBe(PILEUPS);
       expect(kinds).toContain('sandbag');
