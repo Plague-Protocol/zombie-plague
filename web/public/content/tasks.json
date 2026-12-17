@@ -1,5 +1,5 @@
 {
-  "version": 14,
+  "version": 15,
   "story": {
     "tier": [
       [],
@@ -205,6 +205,16 @@
         ],
         "done": [
           "Sam|The yard plan. The helicopter is marked: {way}. Let's go."
+        ]
+      },
+      "lakeside": {
+        "objective": "Find the lake chart in the harbourmaster's hut",
+        "short": "the lake chart",
+        "brief": [
+          "Emergency Radio|The harbourmaster kept a chart of the lake in his hut by the marina. It shows the jetty where the speedboat is tied up. Find it."
+        ],
+        "done": [
+          "Sam|The lake chart. The speedboat is marked: {way}. Let's go."
         ]
       }
     }
@@ -2075,6 +2085,137 @@
           "Sam|They heard that in the city. Move, now."
         ]
       }
+    ],
+    [
+      {
+        "id": "boat-fuel",
+        "kind": "collect",
+        "verb": "FILL IT",
+        "scene": "marina-pump",
+        "themes": [
+          "lakeside"
+        ],
+        "parts": {
+          "count": 3,
+          "item": "fuel",
+          "name": "cans of fuel",
+          "objective": "Find fuel for the speedboat ({got}/{of})",
+          "fit": "Fill the speedboat's tank at the marina",
+          "ready": "Sam|Three cans. Now the marina."
+        },
+        "objective": "Fuel the speedboat",
+        "short": "the marina pump",
+        "brief": [
+          "Emergency Radio|The marina's pump ran dry before the town emptied. The speedboat's tank is nearly empty. People left cans of fuel in their cars and cabins. Find three."
+        ],
+        "done": [
+          "Sam|Full. That's enough to get across the lake."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "lifeguard",
+        "kind": "hold",
+        "verb": "TALK",
+        "effect": "escort-start",
+        "scene": "lifeguard-tower",
+        "themes": [
+          "lakeside"
+        ],
+        "escort": {
+          "name": "Lifeguard Tunde",
+          "skin": "humanMaleA",
+          "behind": "Sam|Stay behind me, Tunde. Not far now."
+        },
+        "objective": "Find the lifeguard up on the beach tower",
+        "short": "the lifeguard tower",
+        "brief": [
+          "Emergency Radio|A lifeguard has been up on the beach tower since the first night. He knows the lake and he can drive the boat. Bring him in."
+        ],
+        "done": [
+          "Lifeguard Tunde|They've been round the bottom of the ladder for two days. I watched the whole beach go.",
+          "Sam|The sailing club's still locked up. Let's get you there."
+        ]
+      },
+      {
+        "id": "sailing-club",
+        "kind": "hold",
+        "verb": "BRING IN",
+        "effect": "escort-end",
+        "needsEscort": true,
+        "scene": "club-door",
+        "objective": "Take the lifeguard to the sailing club (he follows you)",
+        "short": "the sailing club",
+        "brief": [
+          "Sam|The sailing club. Keep him close."
+        ],
+        "done": [
+          "Club Steward|Tunde! Get inside. You, take this, it was the club's flare gun money.",
+          "Sam|Keep the door locked."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "boat-winch",
+        "kind": "hold",
+        "verb": "WIND IT",
+        "seconds": 4,
+        "scene": "boat-winch",
+        "themes": [
+          "lakeside"
+        ],
+        "objective": "Winch the speedboat off its trailer",
+        "short": "the boat winch",
+        "brief": [
+          "Emergency Radio|The speedboat is still on its trailer at the slipway. Wind it down into the water by hand. It's loud, so be quick."
+        ],
+        "done": [
+          "Sam|She's in the water. Every one of them heard that chain."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "campsite",
+        "kind": "clear",
+        "clear": 6,
+        "verb": "FIGHT",
+        "scene": "campsite-tents",
+        "themes": [
+          "lakeside"
+        ],
+        "objective": "Kill the infected at the campsite",
+        "short": "the campsite",
+        "brief": [
+          "Emergency Radio|There are campers zipped into their tents in the woods above the lake. The infected are going through the campsite. Clear them."
+        ],
+        "done": [
+          "Sam|That's the campsite clear. Stay in your tents till morning."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "club-cannon",
+        "kind": "hold",
+        "verb": "FIRE IT",
+        "seconds": 2,
+        "effect": "lure",
+        "scene": "start-cannon",
+        "themes": [
+          "lakeside"
+        ],
+        "objective": "Fire the sailing club's starting cannon",
+        "short": "the starting cannon",
+        "brief": [
+          "Emergency Radio|The sailing club has a little cannon for starting races. Fire it, and every one of them on the shore will go to the bang."
+        ],
+        "done": [
+          "Sam|That carried right across the water. Move, now."
+        ]
+      }
     ]
   ],
   "optional": [
@@ -2119,6 +2260,9 @@
         },
         "yards": {
           "objective": "Extra: get fuel from the lorries (costs time)"
+        },
+        "lakeside": {
+          "objective": "Extra: get fuel from the cars on the lake road (costs time)"
         }
       }
     },
@@ -2177,6 +2321,9 @@
         },
         "yards": {
           "objective": "Extra: help the survivor in the crew room (costs time)"
+        },
+        "lakeside": {
+          "objective": "Extra: help the survivor in the cabin (costs time)"
         }
       }
     }
@@ -2296,7 +2443,7 @@
         {
           "card": "CHAPTER TWO",
           "sub": "The lake. Find the speedboat.",
-          "theme": "lake",
+          "theme": "lakeside",
           "exit": "boat",
           "way": "the speedboat at the end of a jetty",
           "steps": 2,

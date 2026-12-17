@@ -46,7 +46,10 @@ describe('cities', () => {
           const f = distanceField(g.map, g.player.pos);
           for (const t of g.tasks) for (const p of [t.pos, ...(t.parts ?? [])]) expect(f[cellOf(g.map, p)], `${c.id} ${ch + 1} ${t.id}`).not.toBe(UNREACHABLE);
           expect(f[cellOf(g.map, g.safehouse)]).not.toBe(UNREACHABLE);
-          if (c.chapters[ch]!.exit === 'boat' && !finalChapter(g)) expect(g.safehouse.y).toBeGreaterThan(STREET + WATER_ROW * PITCH); // on a jetty
+          if (c.chapters[ch]!.exit === 'boat' && !finalChapter(g)) { // on a jetty (the lake's own, where the map says)
+            if (g.map.exits) expect(g.map.exits.some((e) => Math.abs(e.x - g.safehouse.x) < 3 && Math.abs(e.y - g.safehouse.y) < 3)).toBe(true);
+            else expect(g.safehouse.y).toBeGreaterThan(STREET + WATER_ROW * PITCH);
+          }
         }
       }
     }
@@ -63,6 +66,10 @@ describe('cities', () => {
     // the freight yards: trains on the sidings, the depot's engine shed, the terminal's stacks, the helicopter's pad
     expect(kinds('kessington', 1).has('boxcar') && kinds('kessington', 1).has('engineshed') && kinds('kessington', 1).has('container') && kinds('kessington', 1).has('signalbox')).toBe(true);
     expect(chapterOf('kessington', 1, 7).map.decor.some((d) => d.kind === 'helipad') && chapterOf('kessington', 1, 7).map.exits?.length === 1).toBe(true);
+    // the lakeside: the shore road round the lake, the marina's boathouses and jetties, cabins and the lodge in the trees
+    expect(kinds('redwater', 1).has('boathouse') && kinds('redwater', 1).has('water') && kinds('redwater', 1).has('tree') && kinds('redwater', 1).has('house')).toBe(true);
+    expect(chapterOf('redwater', 1, 7).map.decor.filter((d) => d.kind === 'pier').length).toBeGreaterThan(3);
+    expect(chapterOf('redwater', 1, 7).map.exits!.length).toBeGreaterThan(3);
     expect(chapterOf('redwater', 2, 7).map.decor.some((d) => d.kind === 'pool')).toBe(true); // the estate
     // Dustwater: a highway town of false fronts in the desert (cactus, mesas), pump jacks and tanks on the oil field,
     // salt and boulders on the flats
@@ -80,7 +87,7 @@ describe('cities', () => {
     expect(kinds('ashmoor', 2).has('ruin') && kinds('ashmoor', 2).has('tent') && kinds('ashmoor', 2).has('heap') && kinds('ashmoor', 2).has('lab')).toBe(true);
     expect(chapterOf('ashmoor', 2, 7).map.decor.some((d) => d.kind === 'helipad') && chapterOf('ashmoor', 2, 7).map.exits?.length === 1).toBe(true);
     // every one still has houses to search and somewhere to go in
-    for (const [city, ch] of [['kessington', 0], ['kessington', 1], ['dustwater', 0], ['dustwater', 1], ['dustwater', 2], ['ashmoor', 0], ['ashmoor', 1], ['ashmoor', 2]] as const) {
+    for (const [city, ch] of [['redwater', 1], ['kessington', 0], ['kessington', 1], ['dustwater', 0], ['dustwater', 1], ['dustwater', 2], ['ashmoor', 0], ['ashmoor', 1], ['ashmoor', 2]] as const) {
       const g = chapterOf(city, ch, 7);
       expect(g.houses.length, `${city} ${ch + 1} houses`).toBeGreaterThan(2);
       expect(g.map.interiors.length, `${city} ${ch + 1} interiors`).toBeGreaterThan(0);

@@ -35,6 +35,8 @@ export type ObstacleKind =
    * on it if it is taller than 2), a locomotive, the yard's control tower, the depot's engine shed (its doors face south,
    * or north if `north` is set). */
   | 'boxcar' | 'tankcar' | 'hopper' | 'flatcar' | 'loco' | 'signalbox' | 'engineshed'
+  /** The lake: a boathouse at the water's edge, its doors to the lake (south). */
+  | 'boathouse'
   /** A walk-in building's walls, and the counters and shelving inside it. */
   | 'wall' | 'counter';
 
@@ -60,7 +62,9 @@ export type Theme = 'downtown' | 'docks' | 'edge' | 'woods' | 'dusttown' | 'well
   /** Kessington's red zone rebuilt (content v13 on): the city centre the army walled off and lost, its square, its sectors. */
   | 'redzone'
   /** Kessington's freight yards rebuilt (content v14 on): the fan of sidings and their trains, the depot, the terminal. */
-  | 'yards';
+  | 'yards'
+  /** Redwater's lake rebuilt (content v15 on): the lake and its shore, the road round it, the pines above. */
+  | 'lakeside';
 
 export interface Block {
   i: number;

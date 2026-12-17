@@ -70,6 +70,8 @@ const PALETTE: Partial<Record<Theme, Palette>> = {
   redzone: { asphalt: 0x26272a, beyond: 0x1e1f21, top: {}, wall: (t) => new Color().setHSL(0.04 + t * 0.06, 0.28, 0.3 + t * 0.12), burnt: 0.06 },
   // the freight yards: ballast and oily tarmac, soot-dark brick warehouses and terraces
   yards: { asphalt: 0x27272a, beyond: 0x1e1c1a, top: {}, wall: (t) => new Color().setHSL(0.03 + t * 0.04, 0.3, 0.26 + t * 0.1), burnt: 0.06 },
+  // the lakeside: the forest floor down to the shore, the lake road's old tarmac, cabins and lodges of dark-stained timber
+  lakeside: { asphalt: 0x1a1d13, beyond: 0x0f120c, top: {}, wall: (t) => new Color().setHSL(0.06 + t * 0.03, 0.3, 0.2 + t * 0.1), burnt: 0.06 },
   ruins: { asphalt: 0x222222, beyond: 0x151413, top: { park: 0x2a2826, outskirts: 0x2a2725, residential: 0x2c2a28, industrial: 0x2a2a2a, downtown: 0x34332f }, burnt: 0.6 },
 };
 
@@ -84,7 +86,9 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
   const zero = map.theme === 'zero'; // the rubble field, the ring road round it, the last camp
   const redZone = map.theme === 'redzone'; // the walled city centre: the square, the boulevards, the army's walls
   const yards = map.theme === 'yards'; // the fan of sidings and its trains, the depot, the container terminal
-  const noGrid = woods || dust || drowned || burntMile || zero || redZone || yards;
+  const lakeside = map.theme === 'lakeside'; // the shore road, the marina and its jetties, cabins in the trees
+  const forest = woods || lakeside; // tall pines and oaks whose crowns open over you
+  const noGrid = woods || dust || drowned || burntMile || zero || redZone || yards || lakeside;
   const rng = createRng(seed ^ 0x51ed);
   const n = Math.ceil(map.size / CHUNK);
   const solids = Array.from({ length: n * n }, () => new MeshBuilder());
@@ -186,7 +190,7 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
       case 'scorch': fb.disc(d.x + d.w / 2, d.y + d.h / 2, Math.max(d.w, d.h) / 2, 0.018, 0x0d0c0b, 10, 0.55, int(rng, 1, 1e6)); break;
       case 'sand': { // drifted sand, ripples blown across it
         fb.floor(d.x, d.y, d.x + d.w, d.y + d.h, 0.16, 0x6e5a3c);
-        for (let k = int(rng, 3, 6); k > 0; k--) { const x = d.x + range(rng, 1, d.w - 6), z = d.y + range(rng, 1, d.h - 1); fb.floor(x, z, x + range(rng, 3, 6), z + 0.25, 0.165, 0x7e6a48); }
+        if (d.w >= 8) for (let k = int(rng, 3, 6); k > 0; k--) { const x = d.x + range(rng, 1, d.w - 6), z = d.y + range(rng, 1, d.h - 1); fb.floor(x, z, x + range(rng, 3, 6), z + 0.25, 0.165, 0x7e6a48); } // (a narrow strip of a beach: none)
         break;
       }
       case 'salt': { // white crust, cracked into plates
@@ -551,6 +555,12 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
           else { s.box(cx, 0.2, b.y - 0.25, b.w, 0.4, 0.5, 0x4a4844, 0x5a5854); for (let x = b.x + 3; x < b.x + b.w - 1; x += 9) s.prism(x, 0.35, b.y - 0.3, 0.22, 0.7, 6, 0x1a1a1c); } // the quay wall, bollards
           break;
         }
+        if (lakeside) { // the lake: still, black-green water, the moon on it here and there
+          const wy = 0.012;
+          s.floor(b.x, b.y, b.x + b.w, b.y + b.h, wy, 0x0a171a);
+          for (let z = b.y + range(rng, 2, 12); z < b.y + b.h - 1; z += range(rng, 9, 22)) if (chance(rng, 0.45)) s.floor(b.x + 0.4, z, b.x + b.w - 0.4, z + range(rng, 0.15, 0.4), wy + 0.004, 0x1e3236);
+          break;
+        }
         if (dust) { // the canyon: the ground breaks off in a layered rock lip, a long drop to a dry riverbed
           s.floor(b.x, b.y, b.x + b.w, b.y + b.h, -6, 0x2a2016);
           for (let x = b.x; x < b.x + b.w; x += 3) {
@@ -564,9 +574,11 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         if (!woods) s.box(cx, -0.2, b.y - 0.15, b.w, 0.7, 0.3, 0x3a3c40); // the quay edge (a river has a bank)
         break;
       }
-      case 'tower': case 'building': if ((redZone || yards) && b.kind === 'building') cityFront(b, false); else tower(b, 0.2, 0.12); break;
+      case 'tower': case 'building': if ((redZone || yards) && b.kind === 'building') cityFront(b, false); else if (lakeside && b.kind === 'building') lodge(b, false); else tower(b, 0.2, 0.12); break;
+      case 'boathouse': boathouse(b); break;
       case 'shop': {
         if (redZone || yards) { cityFront(b, true); break; }
+        if (lakeside) { lodge(b, true); break; }
         tower(b, 0.08, 0.3);
         // awning and a lit window on the street side
         const awn = pick(rng, [0x7a2a24, 0x245a6a, 0x6a5a24, 0x3a3a44]);
@@ -625,13 +637,13 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         }
         break;
       }
-      case 'tree': if (woods) { forestTree(b); break; } {
+      case 'tree': if (forest) { forestTree(b); break; } {
         s.prism(cx, 1.4, cz, 0.22, 2.8, 6, 0x3a2a1c);
         s.prism(cx, 3.6, cz, 1.9, 2.4, 8, 0x1c3320, 0x22402a);
         s.prism(cx, 5.3, cz, 1.25, 1.6, 8, 0x1f3a24, 0x274a2e);
         break;
       }
-      case 'deadtree': if (woods) { deadTree(b); break; } {
+      case 'deadtree': if (forest) { deadTree(b); break; } {
         s.prism(cx, 2.4, cz, 0.2, 4.8, 5, 0x2a241e);
         s.box(cx + 0.6, 3.4, cz, 1.2, 0.12, 0.12, 0x2a241e);
         s.box(cx - 0.4, 4.1, cz + 0.2, 0.9, 0.12, 0.12, 0x2a241e);
@@ -1236,6 +1248,51 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
     if (b.height > 16) s.box(cx, b.height + 1.1, cz, 0.12, 2.2, 0.12, 0x2a2a2a);
   }
 
+  /** A lakeside lodge (the big one in its clearing) or a shop (the sailing club, the kiosk, bait and tackle): dark-stained
+   * log walls on a stone footing, a steep shingle roof, a porch along the front with its posts, windows, a lit lamp. */
+  function lodge(b: Building, shop: boolean): void {
+    const cx = b.x + b.w / 2, cz = b.y + b.h / 2, H = b.height;
+    const s = S(cx, cz), g = G(cx, cz);
+    const wall = new Color().setHSL(0.06 + b.tone * 0.03, 0.34, 0.17 + b.tone * 0.08), dark = wall.clone().offsetHSL(0, 0, -0.06).getHex();
+    s.box(cx, 0.25, cz, b.w + 0.2, 0.5, b.h + 0.2, 0x3e3c38, 0x4a4844); // the stone footing
+    s.box(cx, 0.5 + (H - 0.5) / 2, cz, b.w, H - 0.5, b.h, wall.getHex(), dark);
+    for (let y = 0.9; y < H - 0.2; y += 0.42) { // the logs' joints, front and back
+      s.facade('z+', b.y + b.h + 0.02, b.x, b.x + b.w, y, y + 0.05, dark);
+      s.facade('z-', b.y - 0.02, b.x, b.x + b.w, y, y + 0.05, dark);
+    }
+    for (const x of [b.x - 0.1, b.x + b.w + 0.1]) for (const z of [b.y - 0.1, b.y + b.h + 0.1]) s.box(x, H / 2, z, 0.32, H, 0.32, dark); // the log ends at the corners
+    const roof = pick(rng, [0x2a241e, 0x33291f, 0x242a24]);
+    s.gable(cx, cz, b.w + 1, b.h + 1, H, Math.min(3.4, b.h * 0.42), true, roof, dark);
+    // the porch along the front: a deck, posts and a lean-to roof
+    const pd = shop ? 1.6 : 2.2;
+    s.box(cx, 0.3, b.y + b.h + pd / 2, b.w * 0.9, 0.2, pd, 0x3a2c1e, 0x4a3828);
+    for (let x = b.x + b.w * 0.07; x <= b.x + b.w * 0.93 + 0.01; x += (b.w * 0.86) / Math.max(2, Math.round(b.w / 4))) s.box(x, 1.5, b.y + b.h + pd - 0.15, 0.2, 2.6, 0.2, dark);
+    s.box(cx, 2.85, b.y + b.h + pd / 2, b.w * 0.92, 0.14, pd + 0.3, roof);
+    s.facade('z+', b.y + b.h + 0.03, cx - 0.6, cx + 0.6, 0.5, 2.5, 0x1e160e); // the door
+    for (let x = b.x + 1.2; x < b.x + b.w - 1.4; x += 3) {
+      if (Math.abs(x + 0.6 - cx) < 1.4) continue;
+      if (chance(rng, 0.25)) g.facade('z+', b.y + b.h + 0.04, x, x + 1.2, 1.2, 2.3, 0xffcf7a);
+      else s.facade('z+', b.y + b.h + 0.03, x, x + 1.2, 1.2, 2.3, 0x0e1012);
+    }
+    if (chance(rng, 0.5)) g.box(cx + 1.1, 2.4, b.y + b.h + 0.12, 0.2, 0.28, 0.2, 0xffd890); // the porch lamp
+    if (!shop) s.box(b.x + b.w * 0.75, H + 1.4, cz, 1, 3, 1, 0x4a4640, 0x2a2826); // the chimney
+    else s.box(cx, 3.3, b.y + b.h + 0.1, b.w * 0.6, 0.6, 0.1, pick(rng, [0x1e3a5a, 0x6a2a20, 0x2a4a30])); // its board over the porch
+  }
+
+  /** A boathouse at the water: board walls on stilts, a gable roof, its big doors open to the lake (south), the slip
+   * running out from them. */
+  function boathouse(b: Building): void {
+    const cx = b.x + b.w / 2, cz = b.y + b.h / 2, H = b.height;
+    const s = S(cx, cz);
+    const wall = new Color().setHSL(0.07 + b.tone * 0.04, 0.22, 0.2 + b.tone * 0.08), dark = wall.clone().offsetHSL(0, 0, -0.07).getHex();
+    s.box(cx, H / 2, cz, b.w, H, b.h, wall.getHex(), dark);
+    for (let x = b.x + 0.4; x < b.x + b.w - 0.2; x += 0.6) s.facade('z-', b.y - 0.02, x, x + 0.06, 0.2, H - 0.1, dark); // the boards
+    s.gable(cx, cz, b.w + 0.6, b.h + 0.6, H, 2.4, false, pick(rng, [0x2a2d33, 0x3a2a20, 0x2c302a]), dark);
+    s.facade('z+', b.y + b.h + 0.03, b.x + 1.2, b.x + b.w - 1.2, 0, H - 0.6, 0x07090a); // the doors, open on the dark inside
+    for (const x of [b.x + 1.2, b.x + b.w - 1.2]) s.box(x, (H - 0.6) / 2, b.y + b.h + 0.1, 0.2, H - 0.6, 0.2, dark);
+    s.box(cx, 0.1, b.y + b.h + 1.5, b.w - 2.4, 0.15, 3, 0x2d2419, 0x3b2f22); // the slip
+  }
+
   /** A red zone building on its street: red brick or sandstone, shops along its ground floor (their fascias, glass,
    * shutters down), tall sash windows above, a cornice, chimney stacks on the roof; a shop alone is one storey of it. */
   function cityFront(b: Building, shop: boolean): void {
@@ -1515,7 +1572,7 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
   const glowMat = new MeshBasicMaterial({ vertexColors: true });
   const group = new Group();
   let triangles = 0;
-  const canopy = woods ? { player: new Vector3(0, -100, 0), camera: new Vector3() } : undefined;
+  const canopy = forest ? { player: new Vector3(0, -100, 0), camera: new Vector3() } : undefined;
   const crownMat = canopy ? openCanopy(new MeshLambertMaterial({
     vertexColors: true, stencilWrite: true, stencilRef: 1, stencilFunc: AlwaysStencilFunc, stencilZPass: ReplaceStencilOp,
   }), canopy) : solidMat;

@@ -11,6 +11,7 @@ import { generateBurnt } from './burnt';
 import { generateZero } from './zero';
 import { generateRedzone } from './redzone';
 import { generateYards } from './yards';
+import { generateLakeside } from './lakeside';
 
 // World scale: a character is 2.8 units tall (about 1.75 m), so 1 unit is about 0.63 m.
 export const BLOCKS = 8;
@@ -721,6 +722,7 @@ export function generateMap(seed: number, theme: Theme = 'downtown'): MapData {
   if (theme === 'zero') return generateZero(seed);
   if (theme === 'redzone') return generateRedzone(seed);
   if (theme === 'yards') return generateYards(seed);
+  if (theme === 'lakeside') return generateLakeside(seed);
   const rng = createRng(seed);
   const xr = createRng(seed ^ 0xb111d5); // the buildings added later have their own stream, so the rest of the city does not move
   const districts = assignDistricts(rng, theme);

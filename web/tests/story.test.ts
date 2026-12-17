@@ -16,6 +16,7 @@ describe('story', () => {
       }
       // the woods and the dust town deal their own jobs (Redwater's and Dustwater's first chapters)
       for (const t of createGame(chapterSeed(night, 0), undefined, { night, chapter: 0, city: 'redwater' }).tasks) seen.set(t.id, t);
+      for (const t of createGame(chapterSeed(night, 1), undefined, { night, chapter: 1, city: 'redwater' }).tasks) seen.set(t.id, t); // the lakeside
       for (const t of createGame(chapterSeed(night, 0), undefined, { night, chapter: 0, city: 'dustwater' }).tasks) seen.set(t.id, t);
       for (const t of createGame(chapterSeed(night, 1), undefined, { night, chapter: 1, city: 'dustwater' }).tasks) seen.set(t.id, t); // the oil field
       for (const t of createGame(chapterSeed(night, 2), undefined, { night, chapter: 2, city: 'dustwater' }).tasks) seen.set(t.id, t); // the salt flats
@@ -38,7 +39,7 @@ describe('story', () => {
       }
     }
     void generateLevel;
-  });
+  }, 90000); // a night in every district, six times over: slow when the whole suite runs at once
 
   it('the intro and radio calls have a speaker and text', () => {
     for (const l of [...intro().lines, ...tierLines(1), ...tierLines(2)]) {

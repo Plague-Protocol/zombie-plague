@@ -26,7 +26,7 @@ const ELEVATION = (52 * Math.PI) / 180; // camera pitch: steeper than isometric 
 const YAW = Math.PI / 4; // fixed yaw (matches the control mapping)
 const POOL_LIGHTS = Math.max(0, Math.min(6, Number(params.get('lights') ?? 3))); // real lights at nearby lamps/fires
 /** Steps you stand up to work, the thing at chest height: a counter, a desk, a door, a panel, a wheel, a gate, a phone, a talk. The rest is low down, and you kneel to it. */
-const STAND_SCENES = ['signal-levers', 'staging-tent', 'tank-valve', 'loco-horn', 'armoury-cage', 'command-post', 'boom-gate', 'car-alarm', 'cold-room', 'decon-tent', 'floodlight-gen', 'speaker-truck', 'field-radio', 'aid-post', 'gas-wheel', 'siren-pole', 'pump-board', 'bell-rope', 'relief-tent', 'lock-wheel', 'motel-office', 'landing-mark', 'fuel-bowser', 'diner-door', 'strip-radio', 'wellhead-valve', 'trailer-door', 'flare-igniter', 'pump-panel', 'jail-cell', 'windpump-brake', 'rail-signal', 'powder-shed', 'pharmacy', 'butcher', 'radio-shop', 'office-desk', 'map-crate', 'security-door', 'mother', 'shelter-door', 'church',
+const STAND_SCENES = ['marina-pump', 'club-door', 'boat-winch', 'start-cannon', 'signal-levers', 'staging-tent', 'tank-valve', 'loco-horn', 'armoury-cage', 'command-post', 'boom-gate', 'car-alarm', 'cold-room', 'decon-tent', 'floodlight-gen', 'speaker-truck', 'field-radio', 'aid-post', 'gas-wheel', 'siren-pole', 'pump-board', 'bell-rope', 'relief-tent', 'lock-wheel', 'motel-office', 'landing-mark', 'fuel-bowser', 'diner-door', 'strip-radio', 'wellhead-valve', 'trailer-door', 'flare-igniter', 'pump-panel', 'jail-cell', 'windpump-brake', 'rail-signal', 'powder-shed', 'pharmacy', 'butcher', 'radio-shop', 'office-desk', 'map-crate', 'security-door', 'mother', 'shelter-door', 'church',
   'fuse-box', 'gas-valve', 'gate', 'chained-gate', 'barricade', 'phone-booth', 'survivor-talk', 'loading-dock',
   'fallen-tree', 'ranger-door', 'ranger-radio', 'logging-truck', 'signal-fire'];
 const FOG = 0x0a0e16; // a dark night blue, not black: the far streets fade into it
@@ -875,6 +875,54 @@ export class GameView {
           b.box(x, gy + 0.9, z, 1.4, 1.8, 0.5, 0x4a5a6a, 0x5a6a7a).box(x - 0.9, gy + 0.05, z + 0.6, 0.9, 0.05, 1.2, 0x4a5a6a);
           for (const [k, c] of [[0, 0xe8443a], [1, 0x3f8fe8], [2, 0xf2c230], [3, 0x4cc46a]] as const) b.box(x - 0.36 + k * 0.24, gy + 0.8, z + 0.27, 0.05, 0.6, 0.05, c);
           lamps(id, x + 0.5, z + 0.27, gy + 1.6);
+          itemAt = null;
+          break;
+        // ---- the lakeside
+        case 'marina-pump': // the marina's fuel pump at the jetty's foot: its hose coiled, the meter dead, the speedboat's red tank
+          b.box(x + 1.2, gy + 0.8, z - 1.6, 0.8, 1.6, 0.6, 0xc8c8c0, 0xd8d8d0).box(x + 1.2, gy + 1.3, z - 1.28, 0.5, 0.4, 0.04, 0x1a1c1e);
+          b.box(x + 1.2, gy + 1.7, z - 1.6, 0.9, 0.2, 0.7, 0xc82020);
+          b.disc(x + 0.5, z - 1.1, 0.4, gy + 0.05, 0x1a1a1a, 10, 0, 3);
+          b.box(x - 0.9, gy + 0.25, z - 0.8, 0.7, 0.5, 0.45, 0xc82020, 0xa81a1a).box(x - 0.9, gy + 0.55, z - 0.8, 0.2, 0.1, 0.1, 0x2a2a2a);
+          b.box(x - 1, gy + 0.08, z - 2.6, 5, 0.16, 2, 0x3a2c1e, 0x4a3828); // the jetty's end of the pontoon
+          lamps(id, x + 1.2, z - 1.25, gy + 1.35);
+          itemAt = null;
+          break;
+        case 'lifeguard-tower': // the lifeguard's tower on the beach: four legs, the ladder, the hut on top, the lifeguard down at the ladder's foot
+          for (const [ox, oz] of [[-1, -3], [1, -3], [-1, -1.2], [1, -1.2]] as const) b.box(x + ox, gy + 1.3, z + oz, 0.14, 2.6, 0.14, 0xd8d8d0);
+          b.box(x, gy + 2.7, z - 2.1, 2.4, 0.15, 2.2, 0xc8c0a8).box(x, gy + 3.5, z - 2.6, 2.4, 1.5, 1.2, 0xc82020, 0xd8d8d0);
+          for (let k = 0; k < 6; k++) b.box(x + 0.3, gy + 0.3 + k * 0.42, z - 0.9 + k * 0.05, 0.6, 0.06, 0.12, 0xd8d8d0);
+          b.box(x + 1.5, gy + 0.3, z - 0.3, 0.7, 0.6, 0.06, 0xd86a1a); // a rescue float against a leg
+          if (t.escort) person(id, t.escort.skin, 'Kneel', { x: x + 0.3, y: z - 0.3 }, 0.4, { leaves: true, scale: t.escort.scale });
+          itemAt = null;
+          break;
+        case 'club-door': // the sailing club's porch: its door ajar, a burgee on the pole, the steward waiting with a lamp
+          b.box(x, gy + 1.6, z - 2.4, 4.4, 3.2, 1, 0x4a3422, 0x3a2a1c).box(x, gy + 1.1, z - 1.88, 1, 2.1, 0.04, 0x0a0806);
+          b.box(x, gy + 0.15, z - 1.3, 4.4, 0.3, 1.2, 0x3a2c1e, 0x4a3828);
+          b.box(x + 2.6, gy + 2.2, z - 1, 0.08, 4.4, 0.08, 0xd8d8d0).box(x + 2.95, gy + 4.1, z - 1, 0.7, 0.4, 0.03, 0x1e3a8a);
+          person(id, 'humanMaleA', 'Talk', { x: x - 1.4, y: z - 1 }, -0.6);
+          lamps(id, x - 0.9, z - 1.84, gy + 2.3);
+          itemAt = null;
+          break;
+        case 'boat-winch': // the slipway: the speedboat on its trailer, the winch post at the top, its strap tight to the bow
+          b.box(x - 0.4, gy + 0.9, z - 3.2, 1.9, 0.9, 4.6, 0xd8d8d0, 0xe8e8e0).box(x - 0.4, gy + 1.45, z - 3.6, 1.7, 0.2, 2, 0x1a3a6a);
+          b.box(x - 0.4, gy + 0.35, z - 3.2, 1.6, 0.2, 5, 0x5a5c60);
+          for (const ox of [-1.1, 0.3]) b.disc(x + ox, z - 2.4, 0.35, gy + 0.35, 0x1a1a1a, 8, 0, 4);
+          b.box(x - 0.4, gy + 0.6, z - 0.4, 0.2, 1.2, 0.2, 0x5a5c60).box(x - 0.4, gy + 1, z - 0.3, 0.4, 0.25, 0.25, 0x3a3c40);
+          b.box(x - 0.4, gy + 0.95, z - 0.88, 0.06, 0.06, 0.9, 0xd8b020);
+          lamps(id, x - 0.4, z - 0.15, gy + 1.05);
+          itemAt = null;
+          break;
+        case 'campsite-tents': // the campsite: tents pitched round a dead fire, one flattened, a cool box spilled
+          for (const [ox, oz, c] of [[-2, -1.6, 0x3a6a3a], [1.8, -1.8, 0xc86a1a], [0.2, 1.6, 0x2a4a8a]] as const) b.gable(x + ox, z + oz, 1.8, 2.4, gy, 1.2, false, c, c);
+          b.disc(x, z, 0.5, gy + 0.03, 0x1a1410, 8, 0.3, 5).box(x + 0.6, gy + 0.2, z + 0.4, 0.6, 0.4, 0.4, 0x2a6ac8);
+          itemAt = null;
+          break;
+        case 'start-cannon': // the sailing club's starting cannon on the end of the club's jetty, the flags for the start
+          b.box(x - 0.2, gy + 0.08, z - 1.4, 4, 0.16, 3, 0x3a2c1e, 0x4a3828);
+          b.box(x, gy + 0.35, z - 1.4, 0.8, 0.4, 0.7, 0x3a2a1c);
+          { const mk = b.mark(); b.prism(x, gy + 0.75, z - 1.4, 0.16, 1.2, 8, 0x8a6a2a, 0xb8902a); b.tiltZ(mk, Math.PI / 2.4, x, gy + 0.75); }
+          b.box(x + 1.6, gy + 1.5, z - 2.4, 0.06, 3, 0.06, 0xd8d8d0).box(x + 1.9, gy + 2.7, z - 2.4, 0.6, 0.4, 0.03, 0xd8b020);
+          lamps(id, x, z - 1.05, gy + 0.6);
           itemAt = null;
           break;
         // ---- the freight yards
