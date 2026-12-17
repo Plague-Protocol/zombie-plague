@@ -72,6 +72,8 @@ const PALETTE: Partial<Record<Theme, Palette>> = {
   yards: { asphalt: 0x27272a, beyond: 0x1e1c1a, top: {}, wall: (t) => new Color().setHSL(0.03 + t * 0.04, 0.3, 0.26 + t * 0.1), burnt: 0.06 },
   // the lakeside: the forest floor down to the shore, the lake road's old tarmac, cabins and lodges of dark-stained timber
   lakeside: { asphalt: 0x1a1d13, beyond: 0x0f120c, top: {}, wall: (t) => new Color().setHSL(0.06 + t * 0.03, 0.3, 0.2 + t * 0.1), burnt: 0.06 },
+  // Pinecrest: lawns and pine needles under everything, the drives' clean tarmac, cream and white villas
+  pinecrest: { asphalt: 0x182014, beyond: 0x10150d, top: {}, wall: (t) => new Color().setHSL(0.1 + t * 0.03, 0.22, 0.6 + t * 0.12), burnt: 0.05 },
   ruins: { asphalt: 0x222222, beyond: 0x151413, top: { park: 0x2a2826, outskirts: 0x2a2725, residential: 0x2c2a28, industrial: 0x2a2a2a, downtown: 0x34332f }, burnt: 0.6 },
 };
 
@@ -87,8 +89,9 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
   const redZone = map.theme === 'redzone'; // the walled city centre: the square, the boulevards, the army's walls
   const yards = map.theme === 'yards'; // the fan of sidings and its trains, the depot, the container terminal
   const lakeside = map.theme === 'lakeside'; // the shore road, the marina and its jetties, cabins in the trees
-  const forest = woods || lakeside; // tall pines and oaks whose crowns open over you
-  const noGrid = woods || dust || drowned || burntMile || zero || redZone || yards || lakeside;
+  const estate = map.theme === 'pinecrest'; // the gated estate: the drive and its closes, villas, the clubhouse
+  const forest = woods || lakeside || estate; // tall pines and oaks whose crowns open over you
+  const noGrid = woods || dust || drowned || burntMile || zero || redZone || yards || lakeside || estate;
   const rng = createRng(seed ^ 0x51ed);
   const n = Math.ceil(map.size / CHUNK);
   const solids = Array.from({ length: n * n }, () => new MeshBuilder());
@@ -125,6 +128,24 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
       case 'dirt': fb.floor(d.x + 0.5, d.y + 0.5, d.x + d.w - 0.5, d.y + d.h - 0.5, 0.16, 0x2e2821); break;
       case 'plaza': fb.floor(d.x, d.y, d.x + d.w, d.y + d.h, 0.16, 0x3d3c39); break;
       case 'lot': fb.floor(d.x + 0.5, d.y + 0.5, d.x + d.w - 0.5, d.y + d.h - 0.5, 0.16, 0x26272a); break;
+      case 'turning': fb.disc(d.x + d.w / 2, d.y + d.h / 2, d.w / 2 + 0.5, 0.022, 0x6a6a66, 18).disc(d.x + d.w / 2, d.y + d.h / 2, d.w / 2, 0.03, 0x2a2b2d, 18); break; // a close's turning circle, kerbed
+      case 'court': { // a tennis court: green, its white lines, the net across the middle
+        fb.floor(d.x - 1, d.y - 1, d.x + d.w + 1, d.y + d.h + 1, 0.16, 0x3a4a3e).floor(d.x, d.y, d.x + d.w, d.y + d.h, 0.165, 0x2e5a44);
+        for (const [x0, z0, x1, z1] of [[d.x, d.y, d.x + d.w, d.y + 0.12], [d.x, d.y + d.h - 0.12, d.x + d.w, d.y + d.h], [d.x, d.y, d.x + 0.12, d.y + d.h], [d.x + d.w - 0.12, d.y, d.x + d.w, d.y + d.h], [d.x + 1.4, d.y, d.x + 1.52, d.y + d.h], [d.x + d.w - 1.52, d.y, d.x + d.w - 1.4, d.y + d.h], [d.x + d.w / 2 - 0.06, d.y + 5, d.x + d.w / 2 + 0.06, d.y + d.h - 5]] as const) fb.floor(x0, z0, x1, z1, 0.17, 0xd8d8d0);
+        for (const z of [d.y + 5, d.y + d.h - 5]) fb.floor(d.x + 1.4, z - 0.06, d.x + d.w - 1.4, z + 0.06, 0.17, 0xd8d8d0);
+        sb.box(d.x + d.w / 2, 0.5, d.y + d.h / 2, d.w + 0.6, 0.9, 0.06, 0x1a1a1a, 0xd8d8d0);
+        for (const x of [d.x - 0.3, d.x + d.w + 0.3]) sb.box(x, 0.55, d.y + d.h / 2, 0.1, 1.1, 0.1, 0x3a3c40);
+        break;
+      }
+      case 'green': { // a golf green: mown short and pale, a fringe round it, the flag in its hole
+        const cx = d.x + d.w / 2, cz = d.y + d.h / 2;
+        fb.disc(cx, cz, Math.max(d.w, d.h) / 2, 0.16, 0x22321d, 16, 0.3, int(rng, 1, 1e6)); // the fairway round it
+        fb.disc(cx, cz, Math.min(d.w, d.h) / 2 - 1, 0.165, 0x2f4a28, 14, 0.25, int(rng, 1, 1e6));
+        const fx = cx + range(rng, -d.w / 5, d.w / 5), fz = cz + range(rng, -d.h / 6, d.h / 6);
+        fb.disc(fx, fz, 0.18, 0.17, 0x0a0a0a, 8);
+        sb.box(fx, 1.3, fz, 0.06, 2.6, 0.06, 0xd8d8d0).box(fx + 0.4, 2.35, fz, 0.8, 0.5, 0.03, 0xc82020);
+        break;
+      }
       case 'pool': { // tiles round a still, dark pool
         fb.floor(d.x - 0.6, d.y - 0.6, d.x + d.w + 0.6, d.y + d.h + 0.6, 0.165, 0x8a8e90);
         fb.floor(d.x, d.y, d.x + d.w, d.y + d.h, 0.17, 0x1d4a5a);
@@ -470,6 +491,13 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
       for (const o of [-0.6, 0.6]) fb.ribbon(side(o), 0.12, 0.25, 0x8a8c90);
       continue;
     }
+    if (p.kind === 'drive') { // the estate's drives: smooth dark tarmac, granite kerbs, a white line at the give-ways
+      for (let k = 0; k < p.pts.length - 1; k++) {
+        const seg = p.pts.slice(k, k + 2), sf = F(seg[0]!.x, seg[0]!.y);
+        sf.ribbon(seg, p.w + 0.7, 0.022, 0x6a6a66).ribbon(seg, p.w, 0.03, 0x2a2b2d);
+      }
+      continue;
+    }
     if (p.kind === 'boulevard') { // a boulevard: two carriageways, their lane lines, a planted strip down the middle
       for (let k = 0; k < p.pts.length - 1; k++) {
         const seg = p.pts.slice(k, k + 2), sf = F(seg[0]!.x, seg[0]!.y);
@@ -576,9 +604,26 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
       }
       case 'tower': case 'building': if ((redZone || yards) && b.kind === 'building') cityFront(b, false); else if (lakeside && b.kind === 'building') lodge(b, false); else tower(b, 0.2, 0.12); break;
       case 'boathouse': boathouse(b); break;
+      case 'hedge': { // a clipped hedge, darker at its foot, uneven along the top
+        const along = b.w > b.h, len = along ? b.w : b.h, c = pick(rng, [0x1c3a1e, 0x1f4020, 0x224424]);
+        s.box(cx, b.height / 2, cz, b.w, b.height, b.h, c, new Color(c).offsetHSL(0, 0, 0.04).getHex());
+        for (let k = 1.5; k < len - 1; k += range(rng, 2, 4)) s.box(along ? b.x + k : cx, b.height + 0.1, along ? cz : b.y + k, along ? 1.2 : b.w * 0.9, 0.25, along ? b.h * 0.9 : 1.2, c);
+        break;
+      }
+      case 'gatehouse': { // the gatehouse: a little rendered lodge, its window lit, the barrier arm across the avenue; or a gate pier
+        if (b.w < 3) { s.box(cx, b.height / 2, cz, b.w, b.height, b.h, 0xb8ae98, 0xc8bea8).box(cx, b.height + 0.25, cz, b.w + 0.3, 0.3, b.h + 0.3, 0x8a8478); g.box(cx, b.height + 0.6, cz, 0.35, 0.4, 0.35, 0xffd890); break; }
+        s.box(cx, b.height / 2, cz, b.w, b.height, b.h, 0xc8bea8, 0xd8cebc);
+        s.gable(cx, cz, b.w + 0.8, b.h + 0.8, b.height, 1.4, true, 0x2a2d33, 0xb8ae98);
+        g.facade('x-', b.x - 0.03, b.y + 1, b.y + b.h - 1, 1.1, 2.3, 0xffd890);
+        s.box(b.x - 0.5, 0.6, b.y + b.h + 0.5, 0.5, 1.2, 0.5, 0x3a3c40);
+        for (let k = 0; k < 7; k++) s.box(b.x - 1.4 - k * 1.2, 1.05, b.y + b.h + 0.5, 1.2, 0.14, 0.14, k % 2 ? 0xd8d8d0 : 0xc82020); // the barrier, down
+        lights.push({ pos: new Vector3(b.x - 1, 2.6, cz), color: 0xffd890, kind: 'lamp', broken: false });
+        break;
+      }
       case 'shop': {
         if (redZone || yards) { cityFront(b, true); break; }
         if (lakeside) { lodge(b, true); break; }
+        if (estate) { villa(b, true); break; }
         tower(b, 0.08, 0.3);
         // awning and a lit window on the street side
         const awn = pick(rng, [0x7a2a24, 0x245a6a, 0x6a5a24, 0x3a3a44]);
@@ -588,7 +633,7 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         else s.disc(cx, b.y + b.h + 1, 1.2, 0.02, 0x5a6068, 8, 0.6, int(rng, 1, 1e6)); // the window is glass on the pavement
         break;
       }
-      case 'house': house(b); break;
+      case 'house': if (estate) villa(b, false); else house(b); break;
       case 'warehouse': {
         const base = new Color().setHSL(0.55 + b.tone * 0.1, 0.06, 0.2 + b.tone * 0.08);
         s.box(cx, b.height / 2, cz, b.w, b.height, b.h, base.getHex(), base.clone().offsetHSL(0, 0, -0.05).getHex());
@@ -650,7 +695,17 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         s.box(cx, 2.8, cz - 0.5, 0.12, 0.12, 1, 0x2a241e);
         break;
       }
-      case 'fence': s.box(cx, b.height / 2, cz, b.w, b.height, b.h, pal?.flatRoofs ? 0x8a6a48 : 0x5d6066, pal?.flatRoofs ? 0x9a7a58 : 0x6a6d73); break; // a mud wall in the desert
+      case 'fence': if (estate && b.height > 2.5) { // the tennis courts' wire: posts, the mesh between them
+          const along = b.w > b.h, len = along ? b.w : b.h;
+          for (let k = 0; k <= len; k += 3) s.box(along ? b.x + k : cx, b.height / 2, along ? cz : b.y + k, 0.1, b.height, 0.1, 0x2a2c30);
+          s.box(cx, b.height / 2, cz, along ? len : 0.03, b.height - 0.1, along ? 0.03 : len, 0x3a4048);
+          break;
+        } else if (estate) { // the estate's wall: rendered blockwork, a coping along the top, a pier every length
+          s.box(cx, b.height / 2, cz, b.w, b.height, b.h, 0xb8ae98, 0xc8bea8).box(cx, b.height + 0.08, cz, b.w + 0.1, 0.16, b.h + 0.3, 0x8a8478);
+          s.box(b.x + 0.3, b.height / 2 + 0.1, cz, 0.6, b.height + 0.2, b.h + 0.4, 0xa89e88, 0x8a8478);
+          break;
+        }
+        s.box(cx, b.height / 2, cz, b.w, b.height, b.h, pal?.flatRoofs ? 0x8a6a48 : 0x5d6066, pal?.flatRoofs ? 0x9a7a58 : 0x6a6d73); break; // a mud wall in the desert
       case 'cactus': { // a saguaro: the trunk, an arm or two turned up
         s.prism(cx, 1.6, cz, 0.32, 3.2, 7, 0x3a5a2a, 0x4a6a34);
         for (const side of [-1, 1]) {
@@ -1277,6 +1332,47 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
     if (chance(rng, 0.5)) g.box(cx + 1.1, 2.4, b.y + b.h + 0.12, 0.2, 0.28, 0.2, 0xffd890); // the porch lamp
     if (!shop) s.box(b.x + b.w * 0.75, H + 1.4, cz, 1, 3, 1, 0x4a4640, 0x2a2826); // the chimney
     else s.box(cx, 3.3, b.y + b.h + 0.1, b.w * 0.6, 0.6, 0.1, pick(rng, [0x1e3a5a, 0x6a2a20, 0x2a4a30])); // its board over the porch
+  }
+
+  /** A villa on the estate: two storeys of cream or white render on a plinth, a hipped slate roof (a gable here), tall
+   * windows with white frames, a porch on columns over the front door, a garage wing at one end, a chimney. The
+   * clubhouse (and the estate office) is the same in a bigger way, its name over the door. */
+  function villa(b: Building, club: boolean): void {
+    const cx = b.x + b.w / 2, cz = b.y + b.h / 2, H = b.height;
+    const s = S(cx, cz), g = G(cx, cz);
+    const burned = !club && next(rng) < 0.07;
+    const wall = burned ? new Color(0x2a2622) : pal!.wall!(b.tone), trim = burned ? 0x1a1816 : 0xe8e4da, dark = wall.clone().offsetHSL(0, 0, -0.08).getHex();
+    s.box(cx, 0.2, cz, b.w + 0.3, 0.4, b.h + 0.3, 0x5a5650);
+    s.box(cx, 0.4 + (H - 0.4) / 2, cz, b.w, H - 0.4, b.h, wall.getHex(), dark);
+    s.box(cx, H - 0.1, cz, b.w + 0.25, 0.25, b.h + 0.25, trim); // the eaves' band
+    if (burned) for (let k = 0; k < 5; k++) s.box(b.x + (k + 0.5) * (b.w / 5), H + 0.3, cz, 0.2, 0.2, b.h * range(rng, 0.4, 1), 0x0d0b0a);
+    else s.gable(cx, cz, b.w + 0.8, b.h + 0.8, H, Math.min(3.2, Math.min(b.w, b.h) * 0.36), b.w >= b.h, pick(rng, [0x2a2d33, 0x33302c, 0x2c3036]), dark);
+    if (!burned && !club) s.box(b.x + b.w * range(rng, 0.2, 0.8), H + 2.2, b.y + b.h * range(rng, 0.3, 0.7), 0.9, 2.6, 0.9, dark, 0x2a2826); // the chimney
+    const faces: Array<['x+' | 'x-' | 'z+' | 'z-', number, number, number]> = [
+      ['z+', b.y + b.h + 0.02, b.x, b.x + b.w], ['z-', b.y - 0.02, b.x, b.x + b.w], ['x+', b.x + b.w + 0.02, b.y, b.y + b.h], ['x-', b.x - 0.02, b.y, b.y + b.h],
+    ];
+    for (const [face, plane, a0, a1] of faces) {
+      const span = a1 - a0, cols = Math.max(1, Math.floor(span / 3)), step = span / cols, out = face[1] === '+' ? 0.01 : -0.01;
+      for (let f = 0; f < 2; f++) {
+        const y0 = 1.0 + f * (H - 0.6) / 2;
+        for (let c = 0; c < cols; c++) {
+          const w0 = a0 + c * step + step * 0.3, w1 = a0 + (c + 1) * step - step * 0.3;
+          s.facade(face, plane, w0 - 0.12, w1 + 0.12, y0 - 0.12, y0 + 1.72, trim);
+          if (!burned && chance(rng, club ? 0.45 : 0.12)) g.facade(face, plane + out, w0, w1, y0, y0 + 1.6, pick(rng, [0xffd9a0, 0xffe6b8]));
+          else s.facade(face, plane + out, w0, w1, y0, y0 + 1.6, burned ? 0x050505 : 0x101418);
+        }
+      }
+    }
+    // the porch over the front door, on the side to the road (`north`: north, or west if it is deeper than wide), a
+    // slab on two columns; the clubhouse's name board over it
+    const along = b.w >= b.h, sgn = b.north ? -1 : 1;
+    const plane = along ? (b.north ? b.y - 0.03 : b.y + b.h + 0.03) : (b.north ? b.x - 0.03 : b.x + b.w + 0.03);
+    const px = along ? cx : plane + sgn * 1, pz = along ? plane + sgn * 1 : cz;
+    s.box(px, H * 0.48, pz, along ? 4.2 : 2.2, 0.25, along ? 2.2 : 4.2, trim);
+    for (const o of [-1.8, 1.8]) s.prism(along ? px + o : px + sgn * 0.8, H * 0.24, along ? pz + sgn * 0.8 : pz + o, 0.16, H * 0.48, 8, trim);
+    const face = (along ? (b.north ? 'z-' : 'z+') : (b.north ? 'x-' : 'x+')) as 'x+' | 'x-' | 'z+' | 'z-';
+    s.facade(face, plane, (along ? cx : cz) - 0.7, (along ? cx : cz) + 0.7, 0.4, 2.6, burned ? 0x0a0908 : 0x2a1e18);
+    if (club) s.box(along ? cx : plane + sgn * 0.05, H * 0.62, along ? plane + sgn * 0.05 : cz, along ? b.w * 0.5 : 0.1, 0.6, along ? 0.1 : b.h * 0.5, 0x1e3a2a);
   }
 
   /** A boathouse at the water: board walls on stilts, a gable roof, its big doors open to the lake (south), the slip

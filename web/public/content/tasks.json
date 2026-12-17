@@ -1,5 +1,5 @@
 {
-  "version": 15,
+  "version": 16,
   "story": {
     "tier": [
       [],
@@ -215,6 +215,16 @@
         ],
         "done": [
           "Sam|The lake chart. The speedboat is marked: {way}. Let's go."
+        ]
+      },
+      "pinecrest": {
+        "objective": "Find the drainage plan in the estate office",
+        "short": "the drainage plan",
+        "brief": [
+          "Emergency Radio|The estate office by the gate keeps the drainage plan. The storm drains run down to the tunnel under the lab. It shows which manhole. Find it."
+        ],
+        "done": [
+          "Sam|The drainage plan. The way down is marked: {way}. Let's go."
         ]
       }
     }
@@ -2216,6 +2226,137 @@
           "Sam|That carried right across the water. Move, now."
         ]
       }
+    ],
+    [
+      {
+        "id": "drain-keys",
+        "kind": "collect",
+        "verb": "UNLOCK IT",
+        "scene": "drain-grille",
+        "themes": [
+          "pinecrest"
+        ],
+        "parts": {
+          "count": 3,
+          "item": "key",
+          "name": "keys",
+          "objective": "Find the water board's keys ({got}/{of})",
+          "fit": "Unlock the storm drain's grille",
+          "ready": "Sam|Three keys. Now the grille."
+        },
+        "objective": "Unlock the storm drain's grille",
+        "short": "the drain grille",
+        "brief": [
+          "Emergency Radio|The storm drains under the estate are locked at every grille. The water board's men dropped their keys when they ran. Three of them are lying in the estate. Find them."
+        ],
+        "done": [
+          "Sam|The grille's open. You can hear water running a long way down."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "housekeeper",
+        "kind": "hold",
+        "verb": "TALK",
+        "effect": "escort-start",
+        "scene": "pool-house",
+        "themes": [
+          "pinecrest"
+        ],
+        "escort": {
+          "name": "Mrs Okafor",
+          "skin": "humanFemaleA",
+          "behind": "Sam|Stay behind me, Mrs Okafor. Nearly there."
+        },
+        "objective": "Find the housekeeper hiding in a pool house",
+        "short": "the pool house",
+        "brief": [
+          "Emergency Radio|A housekeeper has been hiding in a pool house since the residents left her behind. The ones holding out in the clubhouse will take her in. Bring her."
+        ],
+        "done": [
+          "Mrs Okafor|They took the cars and went. Nobody even knocked on my door.",
+          "Sam|The clubhouse is still holding out. Let's get you there."
+        ]
+      },
+      {
+        "id": "clubhouse",
+        "kind": "hold",
+        "verb": "BRING IN",
+        "effect": "escort-end",
+        "needsEscort": true,
+        "scene": "clubhouse-door",
+        "objective": "Take the housekeeper to the clubhouse (she follows you)",
+        "short": "the clubhouse",
+        "brief": [
+          "Sam|The clubhouse. Keep her close."
+        ],
+        "done": [
+          "Club Secretary|Get her inside. Here, take this. Nobody here knows how to use it.",
+          "Sam|Bar the doors behind you."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "club-generator",
+        "kind": "hold",
+        "verb": "START IT",
+        "seconds": 4,
+        "scene": "club-generator",
+        "themes": [
+          "pinecrest"
+        ],
+        "objective": "Start the clubhouse's generator",
+        "short": "the generator",
+        "brief": [
+          "Emergency Radio|The clubhouse has a standby generator round the back. Get it going and the estate's lights come back on. You'll need them to see the roads."
+        ],
+        "done": [
+          "Sam|Every streetlight on the drive just came on. So did every one of them."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "tennis-courts",
+        "kind": "clear",
+        "clear": 6,
+        "verb": "FIGHT",
+        "scene": "tennis-net",
+        "themes": [
+          "pinecrest"
+        ],
+        "objective": "Kill the infected on the tennis courts",
+        "short": "the tennis courts",
+        "brief": [
+          "Emergency Radio|There are infected penned in on the tennis courts, and the gate's come off its hinges. They're getting out into the estate. Put them down."
+        ],
+        "done": [
+          "Sam|That's the courts clear."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "burglar-alarm",
+        "kind": "hold",
+        "verb": "SET IT OFF",
+        "seconds": 2,
+        "effect": "lure",
+        "scene": "alarm-box",
+        "themes": [
+          "pinecrest"
+        ],
+        "objective": "Set off a villa's burglar alarm",
+        "short": "the burglar alarm",
+        "brief": [
+          "Emergency Radio|Every house here has an alarm on the wall. Set one off and they'll all go to it, not to you."
+        ],
+        "done": [
+          "Sam|That'll ring till the battery dies. Move, now."
+        ]
+      }
     ]
   ],
   "optional": [
@@ -2263,6 +2404,9 @@
         },
         "lakeside": {
           "objective": "Extra: get fuel from the cars on the lake road (costs time)"
+        },
+        "pinecrest": {
+          "objective": "Extra: get fuel from the cars on the drives (costs time)"
         }
       }
     },
@@ -2324,6 +2468,9 @@
         },
         "lakeside": {
           "objective": "Extra: help the survivor in the cabin (costs time)"
+        },
+        "pinecrest": {
+          "objective": "Extra: help the survivor in the villa (costs time)"
         }
       }
     }
@@ -2463,7 +2610,7 @@
         {
           "card": "CHAPTER THREE",
           "sub": "Pinecrest Estate. Find the way down to the tunnel.",
-          "theme": "estate",
+          "theme": "pinecrest",
           "exit": "manhole",
           "way": "the open manhole in the road",
           "steps": 2,

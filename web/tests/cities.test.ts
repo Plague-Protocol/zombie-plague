@@ -70,7 +70,11 @@ describe('cities', () => {
     expect(kinds('redwater', 1).has('boathouse') && kinds('redwater', 1).has('water') && kinds('redwater', 1).has('tree') && kinds('redwater', 1).has('house')).toBe(true);
     expect(chapterOf('redwater', 1, 7).map.decor.filter((d) => d.kind === 'pier').length).toBeGreaterThan(3);
     expect(chapterOf('redwater', 1, 7).map.exits!.length).toBeGreaterThan(3);
+    // Pinecrest: villas behind hedges, pools, the drive and its closes' turning circles, the gatehouse, the clubhouse's courts
     expect(chapterOf('redwater', 2, 7).map.decor.some((d) => d.kind === 'pool')).toBe(true); // the estate
+    expect(kinds('redwater', 2).has('house') && kinds('redwater', 2).has('hedge') && kinds('redwater', 2).has('gatehouse')).toBe(true);
+    expect(chapterOf('redwater', 2, 7).map.decor.filter((d) => d.kind === 'turning').length).toBeGreaterThan(3);
+    expect(chapterOf('redwater', 2, 7).map.paths?.some((p) => p.kind === 'drive')).toBe(true);
     // Dustwater: a highway town of false fronts in the desert (cactus, mesas), pump jacks and tanks on the oil field,
     // salt and boulders on the flats
     expect(kinds('dustwater', 0).has('front') && kinds('dustwater', 0).has('cactus') && kinds('dustwater', 0).has('mesa')).toBe(true);
@@ -87,7 +91,7 @@ describe('cities', () => {
     expect(kinds('ashmoor', 2).has('ruin') && kinds('ashmoor', 2).has('tent') && kinds('ashmoor', 2).has('heap') && kinds('ashmoor', 2).has('lab')).toBe(true);
     expect(chapterOf('ashmoor', 2, 7).map.decor.some((d) => d.kind === 'helipad') && chapterOf('ashmoor', 2, 7).map.exits?.length === 1).toBe(true);
     // every one still has houses to search and somewhere to go in
-    for (const [city, ch] of [['redwater', 1], ['kessington', 0], ['kessington', 1], ['dustwater', 0], ['dustwater', 1], ['dustwater', 2], ['ashmoor', 0], ['ashmoor', 1], ['ashmoor', 2]] as const) {
+    for (const [city, ch] of [['redwater', 1], ['redwater', 2], ['kessington', 0], ['kessington', 1], ['dustwater', 0], ['dustwater', 1], ['dustwater', 2], ['ashmoor', 0], ['ashmoor', 1], ['ashmoor', 2]] as const) {
       const g = chapterOf(city, ch, 7);
       expect(g.houses.length, `${city} ${ch + 1} houses`).toBeGreaterThan(2);
       expect(g.map.interiors.length, `${city} ${ch + 1} interiors`).toBeGreaterThan(0);

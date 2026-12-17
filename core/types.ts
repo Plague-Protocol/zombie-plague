@@ -37,6 +37,8 @@ export type ObstacleKind =
   | 'boxcar' | 'tankcar' | 'hopper' | 'flatcar' | 'loco' | 'signalbox' | 'engineshed'
   /** The lake: a boathouse at the water's edge, its doors to the lake (south). */
   | 'boathouse'
+  /** Pinecrest Estate: a clipped hedge between gardens, the gatehouse at the estate's gate (a small one: a gate pillar). */
+  | 'hedge' | 'gatehouse'
   /** A walk-in building's walls, and the counters and shelving inside it. */
   | 'wall' | 'counter';
 
@@ -64,7 +66,9 @@ export type Theme = 'downtown' | 'docks' | 'edge' | 'woods' | 'dusttown' | 'well
   /** Kessington's freight yards rebuilt (content v14 on): the fan of sidings and their trains, the depot, the terminal. */
   | 'yards'
   /** Redwater's lake rebuilt (content v15 on): the lake and its shore, the road round it, the pines above. */
-  | 'lakeside';
+  | 'lakeside'
+  /** Redwater's estate rebuilt (content v16 on): Pinecrest, the gated estate, its drive, closes and villas. */
+  | 'pinecrest';
 
 export interface Block {
   i: number;
@@ -105,7 +109,9 @@ export interface Decor {
     | 'pitch'
     /** The freight yards: the depot's turntable, a gantry crane over the container stacks, the footbridge over the tracks,
      * a signal gantry across them (the last three overhead: you walk under them). */
-    | 'turntable' | 'gantry' | 'footbridge' | 'signals';
+    | 'turntable' | 'gantry' | 'footbridge' | 'signals'
+    /** Pinecrest Estate: a tennis court, a golf green (its flag in it), a close's turning circle. */
+    | 'court' | 'green' | 'turning';
   x: number;
   y: number;
   w: number;
@@ -128,7 +134,7 @@ export interface Building {
   height: number; // visual only
   tone: number; // visual only, 0..1
   /** A false front on Main Street's south side: its front faces north (the rest face south). A drowned quarter terrace:
-   * faces north, or if it is deeper than wide (it lines a street running north) west. Visual only. */
+   * faces north, or if it is deeper than wide (it lines a street running north) west. A Pinecrest villa: its front (the porch, the door) the same way. Visual only. */
   north?: boolean;
 }
 
@@ -191,7 +197,7 @@ export interface MapData {
   gridCell: number;
   gridN: number;
   /** The woods: trails instead of streets, each a line of points (`w` wide; a logging track is wider, for trucks). */
-  paths?: Array<{ pts: Vec2[]; w: number; track: boolean; /** The dust town: the highway, a dirt street or track, the dry wash. */ kind?: 'road' | 'dirt' | 'wash' | 'street' | 'lane' | 'avenue' | 'boulevard' | 'rail' }>; // the drowned quarter: an old tarmac street with its pavements, a cobbled lane
+  paths?: Array<{ pts: Vec2[]; w: number; track: boolean; /** The dust town: the highway, a dirt street or track, the dry wash. */ kind?: 'road' | 'dirt' | 'wash' | 'street' | 'lane' | 'avenue' | 'boulevard' | 'rail' | 'drive' }>; // the drowned quarter: an old tarmac street with its pavements, a cobbled lane
 }
 
 import type { Archetype, Effect, PuzzleKind, Skin } from './content';

@@ -26,7 +26,7 @@ const ELEVATION = (52 * Math.PI) / 180; // camera pitch: steeper than isometric 
 const YAW = Math.PI / 4; // fixed yaw (matches the control mapping)
 const POOL_LIGHTS = Math.max(0, Math.min(6, Number(params.get('lights') ?? 3))); // real lights at nearby lamps/fires
 /** Steps you stand up to work, the thing at chest height: a counter, a desk, a door, a panel, a wheel, a gate, a phone, a talk. The rest is low down, and you kneel to it. */
-const STAND_SCENES = ['marina-pump', 'club-door', 'boat-winch', 'start-cannon', 'signal-levers', 'staging-tent', 'tank-valve', 'loco-horn', 'armoury-cage', 'command-post', 'boom-gate', 'car-alarm', 'cold-room', 'decon-tent', 'floodlight-gen', 'speaker-truck', 'field-radio', 'aid-post', 'gas-wheel', 'siren-pole', 'pump-board', 'bell-rope', 'relief-tent', 'lock-wheel', 'motel-office', 'landing-mark', 'fuel-bowser', 'diner-door', 'strip-radio', 'wellhead-valve', 'trailer-door', 'flare-igniter', 'pump-panel', 'jail-cell', 'windpump-brake', 'rail-signal', 'powder-shed', 'pharmacy', 'butcher', 'radio-shop', 'office-desk', 'map-crate', 'security-door', 'mother', 'shelter-door', 'church',
+const STAND_SCENES = ['drain-grille', 'clubhouse-door', 'club-generator', 'alarm-box', 'marina-pump', 'club-door', 'boat-winch', 'start-cannon', 'signal-levers', 'staging-tent', 'tank-valve', 'loco-horn', 'armoury-cage', 'command-post', 'boom-gate', 'car-alarm', 'cold-room', 'decon-tent', 'floodlight-gen', 'speaker-truck', 'field-radio', 'aid-post', 'gas-wheel', 'siren-pole', 'pump-board', 'bell-rope', 'relief-tent', 'lock-wheel', 'motel-office', 'landing-mark', 'fuel-bowser', 'diner-door', 'strip-radio', 'wellhead-valve', 'trailer-door', 'flare-igniter', 'pump-panel', 'jail-cell', 'windpump-brake', 'rail-signal', 'powder-shed', 'pharmacy', 'butcher', 'radio-shop', 'office-desk', 'map-crate', 'security-door', 'mother', 'shelter-door', 'church',
   'fuse-box', 'gas-valve', 'gate', 'chained-gate', 'barricade', 'phone-booth', 'survivor-talk', 'loading-dock',
   'fallen-tree', 'ranger-door', 'ranger-radio', 'logging-truck', 'signal-fire'];
 const FOG = 0x0a0e16; // a dark night blue, not black: the far streets fade into it
@@ -875,6 +875,50 @@ export class GameView {
           b.box(x, gy + 0.9, z, 1.4, 1.8, 0.5, 0x4a5a6a, 0x5a6a7a).box(x - 0.9, gy + 0.05, z + 0.6, 0.9, 0.05, 1.2, 0x4a5a6a);
           for (const [k, c] of [[0, 0xe8443a], [1, 0x3f8fe8], [2, 0xf2c230], [3, 0x4cc46a]] as const) b.box(x - 0.36 + k * 0.24, gy + 0.8, z + 0.27, 0.05, 0.6, 0.05, c);
           lamps(id, x + 0.5, z + 0.27, gy + 1.6);
+          itemAt = null;
+          break;
+        // ---- Pinecrest Estate
+        case 'drain-grille': // a storm drain's grille in the kerb: its steel bars, the padlocked hasp, water running below
+          b.box(x, gy + 0.02, z - 1.2, 2.4, 0.04, 1.4, 0x0a0c0e);
+          for (let k = 0; k < 7; k++) b.box(x - 1.05 + k * 0.35, gy + 0.06, z - 1.2, 0.08, 0.06, 1.4, 0x4a4c50);
+          b.box(x, gy + 0.06, z - 1.95, 2.6, 0.12, 0.12, 0x6a6a66).box(x + 1.1, gy + 0.18, z - 0.5, 0.2, 0.25, 0.1, 0xc8a030);
+          lamps(id, x + 1.1, z - 0.4, gy + 0.3);
+          itemAt = null;
+          break;
+        case 'pool-house': // a pool house at the end of the garden: its louvred door ajar, loungers, the housekeeper crouched inside
+          b.box(x - 0.6, gy + 1.3, z - 2.6, 4.2, 2.6, 2.4, 0xd8d0c0, 0xe8e0d0).gable(x - 0.6, z - 2.6, 4.6, 2.8, gy + 2.6, 1, true, 0x2a2d33, 0xd8d0c0);
+          b.box(x + 0.6, gy + 1.1, z - 1.38, 1, 2.1, 0.04, 0x0a0a0b);
+          for (const ox of [-2.2, -1.2]) b.box(x + ox, gy + 0.25, z - 0.4, 0.7, 0.12, 1.8, 0xe8e4da).box(x + ox, gy + 0.45, z - 1.15, 0.7, 0.4, 0.12, 0xe8e4da);
+          b.box(x + 1.4, gy + 0.03, z + 1.2, 3, 0.04, 1.6, 0x1d4a5a);
+          if (t.escort) person(id, t.escort.skin, 'Kneel', { x: x + 0.6, y: z - 1.9 }, 0.4, { leaves: true, scale: t.escort.scale });
+          itemAt = null;
+          break;
+        case 'clubhouse-door': // the clubhouse's doors barred from inside but for one, chairs stacked against the glass, the secretary
+          b.box(x, gy + 1.6, z - 2.4, 5, 3.2, 1, 0xd8d0c0, 0xe8e0d0).box(x, gy + 1.15, z - 1.88, 1.2, 2.3, 0.04, 0x0a0a0b);
+          for (const ox of [-1.8, 1.8]) b.prism(x + ox, gy + 1.5, z - 1.5, 0.16, 3, 8, 0xe8e4da);
+          b.box(x, gy + 3.1, z - 1.4, 4.2, 0.2, 1.2, 0xe8e4da).box(x, gy + 3.55, z - 1.86, 2.4, 0.5, 0.06, 0x1e3a2a);
+          person(id, 'humanMaleA', 'Talk', { x: x - 1.2, y: z - 1 }, -0.6);
+          lamps(id, x + 0.9, z - 1.84, gy + 2.3);
+          itemAt = null;
+          break;
+        case 'club-generator': // the standby generator in its green housing behind the clubhouse, the panel open, the pull cord
+          b.box(x - 0.6, gy + 0.75, z - 1.6, 2.6, 1.5, 1.3, 0x2a4a34, 0x3a5a44).box(x + 0.5, gy + 1, z - 0.93, 0.6, 0.7, 0.04, 0x1a1a1a);
+          b.box(x + 0.5, gy + 1.1, z - 0.9, 0.1, 0.1, 0.06, 0xc82020).box(x - 1.8, gy + 0.4, z - 1, 0.6, 0.8, 0.4, 0xc82020);
+          lamps(id, x + 0.5, z - 0.88, gy + 1.2);
+          itemAt = null;
+          break;
+        case 'tennis-net': // the courts' gate off its hinges, lying in the wire, a racket and the balls left on the court
+          for (let k = 0; k < 4; k++) b.box(x - 2.4 + k * 1.6, gy + 1.3, z - 2.2, 0.1, 2.6, 0.1, 0x2a2c30);
+          b.box(x - 0.8, gy + 1.3, z - 2.2, 4.8, 2.5, 0.03, 0x3a4048);
+          { const mk = b.mark(); b.box(x + 1.4, gy + 0.08, z - 0.8, 1.4, 2.4, 0.06, 0x3a4048); b.tiltZ(mk, Math.PI / 2, x + 1.4, gy + 0.08); }
+          for (const [ox, oz] of [[-0.6, 0.4], [0.2, 1.1], [-1.4, 1.4]] as const) b.prism(x + ox, gy + 0.06, z + oz, 0.06, 0.12, 6, 0xd8e830);
+          itemAt = null;
+          break;
+        case 'alarm-box': // a villa's wall, the alarm's blue box high on it, a ladder up the wall to it
+          b.box(x, gy + 2, z - 2.2, 5, 4, 0.6, 0xd8d0c0, 0xe8e0d0).box(x + 0.6, gy + 3.2, z - 1.86, 0.6, 0.6, 0.12, 0x2a4ac8);
+          for (const ox of [0.15, 1.05]) b.box(x + ox, gy + 1.5, z - 1.75, 0.08, 3, 0.08, 0x8a8c90); // a ladder up to it
+          for (let k = 0; k < 7; k++) b.box(x + 0.6, gy + 0.3 + k * 0.42, z - 1.75, 0.9, 0.06, 0.06, 0x8a8c90);
+          lamps(id, x + 0.6, z - 1.78, gy + 3.2);
           itemAt = null;
           break;
         // ---- the lakeside
