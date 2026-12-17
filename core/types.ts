@@ -27,6 +27,10 @@ export type ObstacleKind =
   | 'gasholder' | 'tram' | 'dozer' | 'engine'
   /** Ground zero: a mound of the towers' rubble, a steel girder lying in it. */
   | 'heap' | 'girder'
+  /** The red zone: a run of the army's concrete T-walls, the town hall and its clock tower, a multistorey car park, the
+   * square's statue, a stadium's stand (rising away from the pitch: to the north, or the west if it is deeper than
+   * wide; to the south or east if `north` is set). */
+  | 'twall' | 'townhall' | 'carpark' | 'statue' | 'stand'
   /** A walk-in building's walls, and the counters and shelving inside it. */
   | 'wall' | 'counter';
 
@@ -48,7 +52,9 @@ export type Theme = 'downtown' | 'docks' | 'edge' | 'woods' | 'dusttown' | 'well
   /** Ashmoor's burnt mile rebuilt (content v11 on): the Mile up from the river to the army line, burnt streets either side. */
   | 'burnt'
   /** Ashmoor's ground zero rebuilt (content v12 on): the rubble field where the towers fell, the Institute, the last camp. */
-  | 'zero';
+  | 'zero'
+  /** Kessington's red zone rebuilt (content v13 on): the city centre the army walled off and lost, its square, its sectors. */
+  | 'redzone';
 
 export interface Block {
   i: number;
@@ -84,7 +90,9 @@ export interface Decor {
     /** The burnt mile: the firebreak bulldozed bare in front of the army line. */
     | 'scraped'
     /** Ground zero: the helicopter's pad in the last camp. */
-    | 'helipad';
+    | 'helipad'
+    /** The red zone: the stadium's pitch, its lines. */
+    | 'pitch';
   x: number;
   y: number;
   w: number;
@@ -170,7 +178,7 @@ export interface MapData {
   gridCell: number;
   gridN: number;
   /** The woods: trails instead of streets, each a line of points (`w` wide; a logging track is wider, for trucks). */
-  paths?: Array<{ pts: Vec2[]; w: number; track: boolean; /** The dust town: the highway, a dirt street or track, the dry wash. */ kind?: 'road' | 'dirt' | 'wash' | 'street' | 'lane' | 'avenue' }>; // the drowned quarter: an old tarmac street with its pavements, a cobbled lane
+  paths?: Array<{ pts: Vec2[]; w: number; track: boolean; /** The dust town: the highway, a dirt street or track, the dry wash. */ kind?: 'road' | 'dirt' | 'wash' | 'street' | 'lane' | 'avenue' | 'boulevard' }>; // the drowned quarter: an old tarmac street with its pavements, a cobbled lane
 }
 
 import type { Archetype, Effect, PuzzleKind, Skin } from './content';

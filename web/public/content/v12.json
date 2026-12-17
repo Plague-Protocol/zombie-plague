@@ -1,0 +1,2327 @@
+{
+  "version": 12,
+  "story": {
+    "tier": [
+      [],
+      [
+        "Sam|My hands are cold. The medicine is wearing off. I need to hurry.",
+        "Emergency Radio|Warning: more of them are coming out now, and some of them run."
+      ],
+      [
+        "Sam|Almost out of time. I can hear them whispering. Move!"
+      ]
+    ],
+    "vehicle": {
+      "car": [
+        "Sam|A car with the keys in. Faster than running, but the engine is loud: they will all come.",
+        "Sam|If they grab on, drive fast to shake them off. If the car is falling apart, get out."
+      ],
+      "bike": [
+        "Sam|A motorbike. Fast, but nothing protects me on it. Don't stop near them."
+      ]
+    },
+    "endings": {
+      "won": {
+        "title": "EVACUATED",
+        "text": "The soldiers check your bite. A medic gives you the cure, and the helicopter lifts off. Below, Port Halden goes dark. You made it."
+      },
+      "caught": {
+        "title": "TAKEN",
+        "text": "They got you. Too many, too close. Next time, stay away from groups, keep moving, and use the car or the roofs to get away."
+      },
+      "time": {
+        "title": "TURNED",
+        "text": "Your clock ran out within sight of the way out. The infection took over, and you became one of them. Next time, move faster: a car helps, and the green doses add time."
+      },
+      "sealed": {
+        "title": "TURNED",
+        "text": "Your clock ran out. The infection took over, and you became one of them. Next time, follow the yellow arrow, skip the extras, and pick up the green doses for more time."
+      },
+      "infected": {
+        "title": "INFECTED",
+        "text": "Someone you were bringing to safety was bitten. Keep the people who follow you close, and fight off anything that comes near them."
+      },
+      "carrier": {
+        "title": "CARRIER",
+        "text": "One of the people you brought in was secretly bitten, and they turned inside. Next time, stand next to anyone who coughs and press CHECK before you take them in."
+      }
+    },
+    "pa": [
+      "Loudspeaker|Attention. This city is under quarantine. Stay indoors. Do not go near the infected.",
+      "Loudspeaker|A red X on a door means infected inside. A white ring means the house is safe.",
+      "Loudspeaker|If you have been bitten, go to a quarantine post. Do not go home to your family.",
+      "Loudspeaker|Do not touch the dead. Some of them are not dead.",
+      "Loudspeaker|Some of the infected have changed. If you see one, keep away and report it."
+    ],
+    "hints": {
+      "light": [
+        "Sam|Light off. They won't notice me until they're close. But I can't see much either."
+      ],
+      "cough": [
+        "Sam|Someone is coughing. They might be bitten. I should stand next to them and press CHECK."
+      ],
+      "dormant": [
+        "Sam|That body wasn't dead. Careful: some of the ones lying down get up."
+      ],
+      "scream": [
+        "Sam|That screamer called the others. Next time, shoot it first, or go around it with my light off."
+      ],
+      "stalker": [
+        "Sam|A stalker. It can't move while my light is on it. Keep the light on it and back away, or kill it."
+      ],
+      "mark": [
+        "Sam|A red X on a door: infected inside, but often supplies too. A white ring: safe."
+      ],
+      "fallen": [
+        "Sam|This block has fallen. The air is bad here, and they see me better."
+      ],
+      "husk": [
+        "Sam|That one is wearing my clothes. It's me, from last time. If I put it down, I get back what I was carrying."
+      ],
+      "omen": [
+        "Sam|It's gone quiet. Something is coming."
+      ],
+      "crawler": [
+        "Sam|Half of one, crawling. If it grabs my leg I'll be slow. Shoot it first."
+      ],
+      "lasher": [
+        "Sam|That one has tentacles. They reach far and pull me in. Keep my distance."
+      ],
+      "halved": [
+        "Sam|I shot its legs off. The top half is still coming."
+      ]
+    }
+  },
+  "map": {
+    "id": "map",
+    "kind": "hold",
+    "verb": "TAKE MAP",
+    "effect": "reveal-exit",
+    "scene": "map-crate",
+    "item": "map",
+    "objective": "Find the map in the police car",
+    "short": "the map",
+    "brief": [
+      "Emergency Radio|A police car near here has a map of this area. The map shows the way out. Find it."
+    ],
+    "done": [
+      "Sam|The map. The way out is marked: {way}. Let's go."
+    ],
+    "final": {
+      "objective": "Find the evacuation map in the police car",
+      "brief": [
+        "Emergency Radio|A police car near here has the evacuation map. It shows where the helicopter will land."
+      ],
+      "done": [
+        "Sam|Got it. The landing spot is marked. Let's go."
+      ]
+    },
+    "themed": {
+      "woods": {
+        "objective": "Find the trail map in the ranger's truck",
+        "short": "the trail map",
+        "brief": [
+          "Emergency Radio|A ranger's truck near here has a trail map. It shows the way out of the woods. Find it."
+        ],
+        "done": [
+          "Sam|The trail map. The way out is marked: {way}. Let's go."
+        ]
+      },
+      "dusttown": {
+        "objective": "Find the county map in the sheriff's truck",
+        "short": "the county map",
+        "brief": [
+          "Emergency Radio|The sheriff's truck near here has a county map. It shows the way out to the oil field. Find it."
+        ],
+        "done": [
+          "Sam|The county map. The way out is marked: {way}. Let's go."
+        ]
+      },
+      "wellfield": {
+        "objective": "Find the lease map in the foreman's pickup",
+        "short": "the lease map",
+        "brief": [
+          "Emergency Radio|The foreman's pickup near here has a lease map of the field. It shows the hatch into the pipeline. Find it."
+        ],
+        "done": [
+          "Sam|The lease map. The way out is marked: {way}. Let's go."
+        ]
+      },
+      "saltpan": {
+        "objective": "Find the evacuation map in the trucker's cab",
+        "short": "the evacuation map",
+        "brief": [
+          "Emergency Radio|A truck stranded on the salt has the evacuation map in its cab. It shows where the helicopter will land. Find it."
+        ],
+        "done": [
+          "Sam|Got it. The landing spot is marked. Let's go."
+        ]
+      },
+      "drowned": {
+        "objective": "Find the river chart in the water bailiff's van",
+        "short": "the river chart",
+        "brief": [
+          "Emergency Radio|The water bailiff's van near here has a chart of the river. It shows where the boat is tied up. Find it."
+        ],
+        "done": [
+          "Sam|The river chart. The way out is marked: {way}. Let's go."
+        ]
+      },
+      "burnt": {
+        "objective": "Find the sector map on the dead soldier",
+        "short": "the sector map",
+        "brief": [
+          "Emergency Radio|A soldier died near here with a sector map in his pocket. It shows the gate in the army line. Find it."
+        ],
+        "done": [
+          "Sam|The sector map. The way out is marked: {way}. Let's go."
+        ]
+      },
+      "zero": {
+        "objective": "Find the landing map at the old checkpoint",
+        "short": "the landing map",
+        "brief": [
+          "Emergency Radio|The old checkpoint near here has a map of the landing zone. It shows where the helicopter will land. Find it."
+        ],
+        "done": [
+          "Sam|The landing map. The helicopter is marked: {way}. Let's go."
+        ]
+      }
+    }
+  },
+  "groups": [
+    [
+      {
+        "id": "key",
+        "kind": "hold",
+        "verb": "TAKE KEY",
+        "scene": "fallen-woman",
+        "item": "key",
+        "objective": "Take the gate key from the dead medic",
+        "short": "the gate key",
+        "brief": [
+          "Emergency Radio|The way out is locked. A medic had the key, but she didn't make it. Take the key from her."
+        ],
+        "done": [
+          "Sam|Got the key. Thank you. I'm sorry."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "power",
+        "kind": "hold",
+        "verb": "START",
+        "scene": "generator",
+        "objective": "Start the generator",
+        "short": "the generator",
+        "brief": [
+          "Emergency Radio|The power is out, and the gate needs it. Start the generator by hand."
+        ],
+        "done": [
+          "Sam|It's running. The lights are on. But they all heard that."
+        ]
+      },
+      {
+        "id": "gate",
+        "kind": "hold",
+        "verb": "OPEN",
+        "scene": "gate",
+        "door": true,
+        "objective": "Open the gate",
+        "short": "the gate",
+        "brief": [
+          "Sam|The power is on. Now open the gate."
+        ],
+        "done": [
+          "Sam|It's open. Loud. Move!"
+        ]
+      }
+    ],
+    [
+      {
+        "id": "keycard",
+        "kind": "hold",
+        "verb": "TAKE CARD",
+        "scene": "fallen-soldier",
+        "item": "keycard",
+        "objective": "Take the keycard from the dead soldier",
+        "short": "the keycard",
+        "brief": [
+          "Emergency Radio|The army checkpoint needs a keycard. A soldier nearby had one. Take it."
+        ],
+        "done": [
+          "Sam|Got his keycard. Rest easy, soldier."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "radio",
+        "kind": "hold",
+        "verb": "TUNE IN",
+        "scene": "radio-shop",
+        "objective": "Use the radio in the shop to call the helicopter",
+        "short": "the radio",
+        "brief": [
+          "Emergency Radio|The helicopter only picks up people who call in first. There's a working radio in the corner shop. Use it."
+        ],
+        "done": [
+          "Sam|This is Sam. I'm on my way. Please wait for me.",
+          "Evac|We hear you, Sam. Move fast."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "insulin",
+        "kind": "hold",
+        "verb": "TAKE",
+        "scene": "pharmacy",
+        "item": "insulin",
+        "objective": "Take the insulin from the pharmacy",
+        "short": "the insulin",
+        "brief": [
+          "Emergency Radio|A girl in the laundromat needs insulin, her medicine. The pharmacy nearby has some. Take it to her."
+        ],
+        "done": [
+          "Sam|Got the insulin. Now to the girl."
+        ]
+      },
+      {
+        "id": "deliver",
+        "kind": "hold",
+        "verb": "GIVE",
+        "scene": "laundromat",
+        "objective": "Give the insulin to the girl in the laundromat",
+        "short": "the girl",
+        "brief": [
+          "Sam|The laundromat. Get the insulin to her."
+        ],
+        "done": [
+          "Joel|You came! Thank you. Here, sweetheart.",
+          "Joel|The main road is full of them. Use the side streets."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "fuses",
+        "kind": "collect",
+        "verb": "FIT FUSES",
+        "scene": "fuse-box",
+        "parts": {
+          "count": 3,
+          "item": "fuse",
+          "name": "fuse",
+          "objective": "Find the fuses ({got}/{of})",
+          "fit": "Put the fuses in the fuse box",
+          "ready": "Sam|All three. Now the fuse box."
+        },
+        "objective": "Find the three fuses",
+        "short": "the fuses",
+        "brief": [
+          "Emergency Radio|The fuse box for the tunnel door is empty. Find three fuses in the vans nearby, then put them in the box."
+        ],
+        "done": [
+          "Sam|All three fuses in. The door has power now."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "flare",
+        "kind": "hold",
+        "verb": "LIGHT",
+        "effect": "lure",
+        "scene": "flare",
+        "item": "flare",
+        "objective": "Light the flare at the crossroads",
+        "short": "the flare",
+        "brief": [
+          "Emergency Radio|Light a flare at the crossroads so the helicopters can see it. Then run: the light pulls them in."
+        ],
+        "done": [
+          "Sam|They're all going to the light, not to me. Go!"
+        ]
+      }
+    ],
+    [
+      {
+        "id": "barricade",
+        "kind": "hold",
+        "verb": "BREAK",
+        "seconds": 3.5,
+        "effect": "horde",
+        "scene": "barricade",
+        "objective": "Break through the barricade",
+        "short": "the barricade",
+        "brief": [
+          "Sam|A barricade blocks the street. I have to break through. It will take a while, and it will be loud."
+        ],
+        "done": [
+          "Sam|It's down, and they all heard it. Run!"
+        ]
+      }
+    ],
+    [
+      {
+        "id": "survivor",
+        "kind": "hold",
+        "verb": "TALK",
+        "effect": "escort-start",
+        "scene": "crashed-bus",
+        "escort": {
+          "name": "Nora",
+          "skin": "humanFemaleA",
+          "behind": "Sam|Where's Nora? I have to wait for her."
+        },
+        "objective": "Find Nora in the crashed bus",
+        "short": "Nora",
+        "brief": [
+          "Emergency Radio|This is Nora, a nurse. I'm stuck in the crashed bus. Please come and get me."
+        ],
+        "done": [
+          "Nora|You came! I'll stay right behind you. Don't go too fast."
+        ]
+      },
+      {
+        "id": "shelter",
+        "kind": "hold",
+        "verb": "GO IN",
+        "effect": "escort-end",
+        "needsEscort": true,
+        "scene": "church",
+        "objective": "Take Nora to the church shelter (she follows you)",
+        "short": "the shelter",
+        "brief": [
+          "Sam|The church is a shelter. Take Nora there, and keep her close."
+        ],
+        "done": [
+          "Nora|We made it. Thank you. Now go."
+        ],
+        "door": true
+      }
+    ],
+    [
+      {
+        "id": "mast",
+        "kind": "collect",
+        "verb": "FIT",
+        "seconds": 2,
+        "scene": "radio-mast",
+        "parts": {
+          "count": 3,
+          "item": "battery",
+          "name": "battery",
+          "objective": "Find car batteries ({got}/{of})",
+          "fit": "Bring the batteries to the radio mast",
+          "ready": "Sam|Three batteries. Now the mast."
+        },
+        "objective": "Bring three car batteries to the radio mast",
+        "short": "the radio mast",
+        "brief": [
+          "Emergency Radio|The radio mast is dead, so people can't hear where to go. Find three car batteries and bring them to the mast."
+        ],
+        "done": [
+          "Sam|The mast is on. People can hear the radio again.",
+          "Emergency Radio|Radio back on. Whoever did that: thank you."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "transit",
+        "kind": "puzzle",
+        "puzzle": "tiles",
+        "verb": "PIECE IT",
+        "scene": "office-desk",
+        "parts": {
+          "count": 4,
+          "item": "map-piece",
+          "name": "map piece",
+          "objective": "Find the map pieces ({got}/{of})",
+          "fit": "Put the map together at the desk",
+          "ready": "Sam|That's every piece. Now the desk."
+        },
+        "objective": "Find the pieces of the torn map",
+        "short": "the transit map",
+        "brief": [
+          "Sam|A transit map, torn into pieces. It shows the tunnels. Find every piece, then put it back together at the desk."
+        ],
+        "done": [
+          "Sam|There. Now I can see the tunnels."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "guard-note",
+        "kind": "hold",
+        "verb": "SEARCH",
+        "scene": "fallen-guard",
+        "item": "note",
+        "objective": "Search the dead guard for the door code",
+        "short": "the guard",
+        "brief": [
+          "Emergency Radio|The security door needs a code. The guard had it written down. Search him."
+        ],
+        "done": [
+          "Sam|A note in his pocket: the code is {code}."
+        ]
+      },
+      {
+        "id": "keypad",
+        "kind": "puzzle",
+        "puzzle": "keypad",
+        "verb": "ENTER CODE",
+        "scene": "security-door",
+        "objective": "Type the code into the security door",
+        "short": "the security door",
+        "brief": [
+          "Sam|Now the door. The code is {code}."
+        ],
+        "done": [
+          "Sam|Green light. It's open."
+        ],
+        "door": true
+      }
+    ],
+    [
+      {
+        "id": "rewire",
+        "kind": "puzzle",
+        "puzzle": "wires",
+        "verb": "REWIRE",
+        "scene": "junction-box",
+        "objective": "Fix the wires in the street box",
+        "short": "the junction box",
+        "brief": [
+          "Emergency Radio|The street lights are cut. Join the wires of the same colour in the street box, and the lights come back on."
+        ],
+        "done": [
+          "Sam|The lights are back. They don't like the light."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "antibiotics",
+        "kind": "hold",
+        "verb": "TAKE",
+        "scene": "ambulance",
+        "item": "antibiotics",
+        "objective": "Take the medicine from the ambulance",
+        "short": "the antibiotics",
+        "brief": [
+          "Emergency Radio|A medic needs medicine for a hurt soldier. There's an empty ambulance with some inside. Take it to her."
+        ],
+        "done": [
+          "Sam|Got the medicine. Now to the medic."
+        ]
+      },
+      {
+        "id": "medic",
+        "kind": "hold",
+        "verb": "GIVE",
+        "scene": "field-medic",
+        "objective": "Give the medicine to the medic",
+        "short": "the medic",
+        "brief": [
+          "Sam|The medic. Quick."
+        ],
+        "done": [
+          "Ama|That's it! You might have saved his life.",
+          "Ama|Go. And keep off the main street: it's full of runners."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "lost-boy",
+        "kind": "hold",
+        "verb": "TALK",
+        "effect": "escort-start",
+        "scene": "phone-booth",
+        "escort": {
+          "name": "Leo",
+          "skin": "humanMaleA",
+          "scale": 0.68,
+          "behind": "Sam|Where's Leo? Leo! Stay with me."
+        },
+        "objective": "Find Leo, the boy hiding in the phone booth",
+        "short": "the boy",
+        "brief": [
+          "Emergency Radio|A mother at the bakery has lost her son, Leo. She thinks he's hiding in a phone booth nearby. Find him and bring him home."
+        ],
+        "done": [
+          "Leo|Mum said not to come out for anyone.",
+          "Sam|Your mum sent me, Leo. Stay close. We're going home."
+        ]
+      },
+      {
+        "id": "mother",
+        "kind": "hold",
+        "verb": "REUNITE",
+        "effect": "escort-end",
+        "needsEscort": true,
+        "scene": "mother",
+        "objective": "Take Leo home to the bakery (he follows you)",
+        "short": "Leo's mother",
+        "brief": [
+          "Sam|The bakery. Keep Leo close."
+        ],
+        "done": [
+          "Rosa|Leo! Thank you! Take this bread, it's all we have.",
+          "Sam|Lock the door behind you."
+        ],
+        "door": true
+      }
+    ],
+    [
+      {
+        "id": "dock",
+        "kind": "clear",
+        "clear": 5,
+        "verb": "FIGHT",
+        "scene": "loading-dock",
+        "objective": "Kill the infected at the loading dock",
+        "short": "the loading dock",
+        "brief": [
+          "Emergency Radio|The only way on is through the loading dock, and it's full of infected. Kill every one of them."
+        ],
+        "done": [
+          "Sam|That's the last one. Keep moving."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "bait",
+        "kind": "hold",
+        "verb": "TAKE",
+        "scene": "butcher",
+        "item": "bait",
+        "objective": "Take the meat from the butcher's",
+        "short": "the meat",
+        "brief": [
+          "Sam|The crossroads ahead is full of them. They go for the smell of meat. The butcher's will have some."
+        ],
+        "done": [
+          "Sam|Got the meat. Now to the crossroads."
+        ]
+      },
+      {
+        "id": "drop-bait",
+        "kind": "hold",
+        "verb": "DROP",
+        "effect": "lure",
+        "scene": "crossroads",
+        "item": "bait",
+        "objective": "Drop the meat in the middle of the crossroads",
+        "short": "the crossroads",
+        "brief": [
+          "Sam|Drop it in the middle, then get away."
+        ],
+        "done": [
+          "Sam|They're all going for the meat, not for me."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "cutters",
+        "kind": "hold",
+        "verb": "TAKE",
+        "scene": "hardware-van",
+        "item": "cutters",
+        "objective": "Take the bolt cutters from the van",
+        "short": "the bolt cutters",
+        "brief": [
+          "Sam|The alley gate is chained shut. There's a hardware van on the corner. It will have bolt cutters."
+        ],
+        "done": [
+          "Sam|Bolt cutters. Now the chain."
+        ]
+      },
+      {
+        "id": "chain",
+        "kind": "hold",
+        "verb": "CUT",
+        "seconds": 2.5,
+        "scene": "chained-gate",
+        "door": true,
+        "objective": "Cut the chain on the alley gate",
+        "short": "the chain",
+        "brief": [
+          "Sam|The gate. Cut the chain."
+        ],
+        "done": [
+          "Sam|It's open. Quietly now."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "water",
+        "kind": "collect",
+        "verb": "HAND OVER",
+        "scene": "shelter-door",
+        "parts": {
+          "count": 3,
+          "item": "water",
+          "name": "water jug",
+          "objective": "Find water jugs ({got}/{of})",
+          "fit": "Bring the water to the shelter door",
+          "ready": "Sam|Three jugs. Now the shelter."
+        },
+        "objective": "Find three water jugs for the shelter",
+        "short": "the water",
+        "brief": [
+          "Emergency Radio|The school shelter has no water. Find three water jugs in the shops and bring them to the shelter door."
+        ],
+        "done": [
+          "Grace|Water! Thank you. The children haven't had any all day.",
+          "Grace|The army went east, toward the tunnels."
+        ],
+        "door": true
+      }
+    ],
+    [
+      {
+        "id": "phone",
+        "kind": "puzzle",
+        "puzzle": "keypad",
+        "verb": "DIAL",
+        "scene": "phone-booth",
+        "objective": "Call the evac line from the phone booth: {code}",
+        "short": "the evac line",
+        "brief": [
+          "Emergency Radio|Call the evac line from a phone booth to get on the list. The number is {code}."
+        ],
+        "done": [
+          "Evac|Evac line. Sam? Got you. You're on the list."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "gas-main",
+        "kind": "hold",
+        "verb": "SHUT OFF",
+        "seconds": 3,
+        "scene": "gas-valve",
+        "objective": "Turn off the gas before the fire reaches it",
+        "short": "the gas main",
+        "brief": [
+          "Emergency Radio|A fire is spreading toward the gas pipe. If it gets there, the whole block blows up. Turn off the gas valve."
+        ],
+        "done": [
+          "Sam|Done. The gas is off."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "family",
+        "kind": "hold",
+        "verb": "TALK",
+        "effect": "escort-start",
+        "scene": "crashed-bus",
+        "escort": {
+          "name": "Dan",
+          "skin": "humanMaleA",
+          "scale": 1,
+          "behind": "Sam|Wait. The family has to be right behind me.",
+          "party": [
+            {
+              "name": "Rose",
+              "skin": "humanFemaleA"
+            },
+            {
+              "name": "Toby",
+              "skin": "humanMaleA",
+              "scale": 0.7
+            }
+          ]
+        },
+        "objective": "Find the family hiding behind the minibus",
+        "short": "the family",
+        "brief": [
+          "Emergency Radio|A family of three is hiding behind a minibus near the market. They can't get out alone. Go and get them."
+        ],
+        "done": [
+          "Dan|You came! Rose, Toby, stay close to them.",
+          "Sam|Stay right behind me, all of you. If one of them touches you, it's over."
+        ]
+      },
+      {
+        "id": "family-shelter",
+        "kind": "hold",
+        "verb": "GET IN",
+        "effect": "escort-end",
+        "needsEscort": true,
+        "scene": "shelter-door",
+        "objective": "Take all three to the shelter (they follow you)",
+        "short": "the shelter",
+        "brief": [
+          "Sam|The shelter. All three of them, and nobody bitten."
+        ],
+        "done": [
+          "Rose|Inside, Toby. Dan, lock the door.",
+          "Dan|We won't forget you. Go."
+        ],
+        "door": true
+      }
+    ],
+    [
+      {
+        "id": "axe",
+        "kind": "hold",
+        "verb": "TAKE AXE",
+        "scene": "woodpile",
+        "item": "axe",
+        "themes": [
+          "woods"
+        ],
+        "objective": "Take the axe from the woodpile",
+        "short": "the axe",
+        "brief": [
+          "Emergency Radio|A tree has come down across the trail to the gate. There's an axe in a chopping block at a woodpile near here. Get it."
+        ],
+        "done": [
+          "Sam|Got the axe. Heavy. Good."
+        ]
+      },
+      {
+        "id": "chop",
+        "kind": "hold",
+        "verb": "CHOP",
+        "seconds": 4,
+        "scene": "fallen-tree",
+        "objective": "Chop through the tree across the trail",
+        "short": "the fallen tree",
+        "brief": [
+          "Sam|Now the tree. This is going to be loud."
+        ],
+        "done": [
+          "Sam|I'm through. That was loud. Keep moving."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "signal",
+        "kind": "collect",
+        "verb": "LIGHT IT",
+        "scene": "signal-fire",
+        "themes": [
+          "woods"
+        ],
+        "parts": {
+          "count": 3,
+          "item": "kindling",
+          "name": "dry wood",
+          "objective": "Find dry wood ({got}/{of})",
+          "fit": "Light the signal fire",
+          "ready": "Sam|That's enough dry wood. Now the fire pit."
+        },
+        "objective": "Build a signal fire for the search plane",
+        "short": "the signal fire",
+        "brief": [
+          "Emergency Radio|A search plane is flying over the woods tonight. Build a fire in the old fire pit so it can see you. You need dry wood: three bundles from the camps."
+        ],
+        "done": [
+          "Sam|It's burning. The plane will see that. So will everything down here."
+        ],
+        "effect": "lure"
+      }
+    ],
+    [
+      {
+        "id": "hiker",
+        "kind": "hold",
+        "verb": "TALK",
+        "effect": "escort-start",
+        "scene": "hunting-blind",
+        "themes": [
+          "woods"
+        ],
+        "escort": {
+          "name": "Mara",
+          "skin": "humanFemaleA",
+          "behind": "Sam|Mara! Stay behind me. Keep up."
+        },
+        "objective": "Find Mara, the hiker hiding in the hunting blind",
+        "short": "the hiker",
+        "brief": [
+          "Emergency Radio|A hiker called us from a hunting blind in the woods. Her name is Mara. She has hurt her ankle. Find her."
+        ],
+        "done": [
+          "Mara|You're real. I thought I was the last one out here.",
+          "Sam|You're not. There's a ranger's cabin close by. Come on."
+        ]
+      },
+      {
+        "id": "ranger",
+        "kind": "hold",
+        "verb": "BRING IN",
+        "effect": "escort-end",
+        "needsEscort": true,
+        "scene": "ranger-door",
+        "door": true,
+        "objective": "Take Mara to the ranger's cabin (she follows you)",
+        "short": "the ranger's cabin",
+        "brief": [
+          "Sam|The ranger's cabin. Keep Mara close."
+        ],
+        "done": [
+          "Ranger Hale|Get her inside. Take these shells, it's all I can spare.",
+          "Sam|Bar the door behind us."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "ranger-radio",
+        "kind": "hold",
+        "verb": "RADIO",
+        "scene": "ranger-radio",
+        "themes": [
+          "woods"
+        ],
+        "objective": "Use the ranger's radio to call the gate crew",
+        "short": "the ranger's radio",
+        "brief": [
+          "Emergency Radio|The logging gate is locked from the far side. A crew is still there. There's a ranger's radio on the trail: call them."
+        ],
+        "done": [
+          "Gate Crew|We hear you. We'll open the gate when you get here, but only for a few seconds."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "hunters",
+        "kind": "clear",
+        "clear": 5,
+        "verb": "FIGHT",
+        "scene": "hunters-camp",
+        "themes": [
+          "woods"
+        ],
+        "objective": "Kill the infected in the hunters' camp",
+        "short": "the hunters' camp",
+        "brief": [
+          "Emergency Radio|The trail to the gate goes through the hunters' camp, and the camp is overrun. Clear it."
+        ],
+        "done": [
+          "Sam|That's the last one. They were hunters. They had guns, and it didn't save them."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "logging-fuel",
+        "kind": "hold",
+        "verb": "TAKE",
+        "scene": "logging-truck",
+        "item": "fuel",
+        "themes": [
+          "woods"
+        ],
+        "objective": "Take the fuel can from the logging truck",
+        "short": "the fuel can",
+        "brief": [
+          "Emergency Radio|The logging gate runs on a generator, and it's dry. A logging truck near here carries fuel. Get some."
+        ],
+        "done": [
+          "Sam|A full can. Now the generator."
+        ]
+      },
+      {
+        "id": "gate-generator",
+        "kind": "hold",
+        "verb": "FILL",
+        "scene": "generator",
+        "objective": "Fuel the generator and start it",
+        "short": "the generator",
+        "brief": [
+          "Sam|Fill it, start it, and the gate has power."
+        ],
+        "done": [
+          "Sam|It's running. And it's loud. They'll be coming."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "sheriff-keys",
+        "kind": "hold",
+        "verb": "TAKE KEYS",
+        "scene": "fallen-sheriff",
+        "item": "key",
+        "themes": [
+          "dusttown"
+        ],
+        "objective": "Take the cell keys from the sheriff",
+        "short": "the sheriff's keys",
+        "brief": [
+          "Emergency Radio|Someone is locked in a cell at the sheriff's office. The sheriff had the keys. He's lying outside his office. Get them."
+        ],
+        "done": [
+          "Sam|Sorry, Sheriff. I need these more than you do now."
+        ]
+      },
+      {
+        "id": "jail",
+        "kind": "hold",
+        "verb": "OPEN CELL",
+        "seconds": 3,
+        "effect": "escort-start",
+        "scene": "jail-cell",
+        "door": true,
+        "escort": {
+          "name": "Deputy Ruiz",
+          "skin": "humanFemaleA",
+          "behind": "Sam|Ruiz, stay behind me. Keep up."
+        },
+        "objective": "Open the cell and get the deputy out",
+        "short": "the jail",
+        "brief": [
+          "Sam|The jail. Whoever is in there has been waiting a long time."
+        ],
+        "done": [
+          "Deputy Ruiz|I locked myself in when they came. Three days. The preacher at the chapel said he'd keep a light on.",
+          "Sam|Then that's where we're going."
+        ]
+      },
+      {
+        "id": "chapel",
+        "kind": "hold",
+        "verb": "BRING IN",
+        "effect": "escort-end",
+        "needsEscort": true,
+        "scene": "church",
+        "door": true,
+        "objective": "Take Deputy Ruiz to the chapel (she follows you)",
+        "short": "the chapel",
+        "brief": [
+          "Sam|The chapel. Keep Ruiz close."
+        ],
+        "done": [
+          "Preacher|Inside, quickly. Take these shells. The Lord provides, and so did the sheriff.",
+          "Sam|Bar the door."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "windpump",
+        "kind": "hold",
+        "verb": "FREE IT",
+        "seconds": 5,
+        "scene": "windpump-brake",
+        "themes": [
+          "dusttown"
+        ],
+        "objective": "Free the jammed wind pump so the water tank fills",
+        "short": "the wind pump",
+        "brief": [
+          "Emergency Radio|There are people hiding at the rail depot with no water. The wind pump that fills the town's tank is jammed. Free its brake."
+        ],
+        "done": [
+          "Sam|It's turning. Water's coming. That creak carries a long way out here."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "dynamite",
+        "kind": "hold",
+        "verb": "TAKE IT",
+        "scene": "powder-shed",
+        "item": "dynamite",
+        "themes": [
+          "dusttown"
+        ],
+        "objective": "Take the dynamite from the supply yard's powder shed",
+        "short": "the dynamite",
+        "brief": [
+          "Emergency Radio|Rocks came down across the road out to the oil field. The supply yard keeps dynamite for the wells. Get some."
+        ],
+        "done": [
+          "Sam|Dynamite. Old, and sweating. Carefully."
+        ]
+      },
+      {
+        "id": "rockslide",
+        "kind": "hold",
+        "verb": "LIGHT FUSE",
+        "seconds": 3,
+        "effect": "horde",
+        "scene": "rockslide",
+        "objective": "Blow the rocks blocking the road",
+        "short": "the rockslide",
+        "brief": [
+          "Sam|The rockslide. Set it, light it, and run."
+        ],
+        "done": [
+          "Sam|The road's open. Every one of them heard that."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "corral",
+        "kind": "clear",
+        "clear": 5,
+        "verb": "FIGHT",
+        "scene": "corral",
+        "themes": [
+          "dusttown"
+        ],
+        "objective": "Kill the infected in the ranch's corral",
+        "short": "the corral",
+        "brief": [
+          "Emergency Radio|The rancher's family is shut in the barn, and the infected are in the corral outside it. Clear the corral so they can run."
+        ],
+        "done": [
+          "Sam|That's the last of them. Go, now, while it's quiet."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "rail-flares",
+        "kind": "collect",
+        "verb": "SET FLARES",
+        "scene": "rail-signal",
+        "effect": "lure",
+        "themes": [
+          "dusttown"
+        ],
+        "parts": {
+          "count": 3,
+          "item": "flare",
+          "name": "road flares",
+          "objective": "Find road flares ({got}/{of})",
+          "fit": "Set the flares on the line",
+          "ready": "Sam|Three flares. Now the line at the depot."
+        },
+        "objective": "Set flares on the railway so the freight train stops",
+        "short": "the rail signal",
+        "brief": [
+          "Emergency Radio|A freight train comes through Dustwater tonight. Set flares on the line at the depot so the driver knows there are people here. Find three road flares."
+        ],
+        "done": [
+          "Sam|They're burning. The driver will see them. So will everything else."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "blowout",
+        "kind": "hold",
+        "verb": "SHUT IT",
+        "seconds": 5,
+        "scene": "wellhead-valve",
+        "themes": [
+          "wellfield"
+        ],
+        "objective": "Shut in the well that is blowing gas",
+        "short": "the leaking well",
+        "brief": [
+          "Emergency Radio|A well on the field is blowing gas. One spark and the whole field goes up, the pipeline with it. Close the master valve on the wellhead."
+        ],
+        "done": [
+          "Sam|It's shut. That hiss was getting into my head."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "driller",
+        "kind": "hold",
+        "verb": "TALK",
+        "effect": "escort-start",
+        "scene": "rig-floor",
+        "themes": [
+          "wellfield"
+        ],
+        "escort": {
+          "name": "Okafor",
+          "skin": "humanMaleA",
+          "behind": "Sam|Okafor, stay behind me. Keep up."
+        },
+        "objective": "Get the driller down off the rig",
+        "short": "the drilling rig",
+        "brief": [
+          "Emergency Radio|A driller called us from the floor of a drilling rig. His name is Okafor. He's been up there two days. Get him down."
+        ],
+        "done": [
+          "Okafor|I watched my whole crew turn from up there.",
+          "Sam|There are people holding out in the crew camp. Come on."
+        ]
+      },
+      {
+        "id": "crew-trailer",
+        "kind": "hold",
+        "verb": "BRING IN",
+        "effect": "escort-end",
+        "needsEscort": true,
+        "scene": "trailer-door",
+        "door": true,
+        "objective": "Take Okafor to the crew camp (he follows you)",
+        "short": "the crew camp",
+        "brief": [
+          "Sam|The crew camp. Keep Okafor close."
+        ],
+        "done": [
+          "Foreman Diaz|Okafor! Get in. Here, take this ammo. We were saving it for the walk out.",
+          "Sam|Lock the door."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "flare-stack",
+        "kind": "collect",
+        "verb": "LIGHT IT",
+        "scene": "flare-igniter",
+        "effect": "lure",
+        "themes": [
+          "wellfield"
+        ],
+        "parts": {
+          "count": 3,
+          "item": "battery",
+          "name": "batteries",
+          "objective": "Find batteries for the igniter ({got}/{of})",
+          "fit": "Relight the flare stack",
+          "ready": "Sam|Three batteries. Now the igniter at the gas plant."
+        },
+        "objective": "Relight the gas plant's flare stack before the gas builds up",
+        "short": "the flare stack",
+        "brief": [
+          "Emergency Radio|The flare stack at the gas plant has gone out. The gas has nowhere to go, and the plant could blow. Its igniter needs batteries: find three."
+        ],
+        "done": [
+          "Sam|It caught. Look at that flame. Every one of them for a mile is looking at it too."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "tank-battery",
+        "kind": "clear",
+        "clear": 5,
+        "verb": "FIGHT",
+        "scene": "tank-battery",
+        "themes": [
+          "wellfield"
+        ],
+        "objective": "Kill the infected at the tank battery",
+        "short": "the tank battery",
+        "brief": [
+          "Emergency Radio|The road to the pump station goes past the tank battery, and the infected are all over it. Clear it. And don't shoot the tanks."
+        ],
+        "done": [
+          "Sam|That's the last of them. Nobody shot a tank. Good."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "pump-panel",
+        "kind": "puzzle",
+        "puzzle": "wires",
+        "verb": "REWIRE",
+        "scene": "pump-panel",
+        "themes": [
+          "wellfield"
+        ],
+        "objective": "Rewire the pump station's control panel",
+        "short": "the pump station",
+        "brief": [
+          "Emergency Radio|The pipeline's hatch at the pump station only opens with the pumps running. Their control panel has been torn apart. Join the wires of the same colour."
+        ],
+        "done": [
+          "Sam|The pumps are running. Loud. But the hatch will open."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "flare-gun",
+        "kind": "hold",
+        "verb": "TAKE IT",
+        "scene": "motel-office",
+        "item": "flare",
+        "themes": [
+          "saltpan"
+        ],
+        "objective": "Take the flare gun from the motel office",
+        "short": "the flare gun",
+        "brief": [
+          "Emergency Radio|The pilot needs to see where to land. There's a flare gun in the motel office, behind the desk. Get it."
+        ],
+        "done": [
+          "Sam|A flare gun and four shells. That'll be seen from the moon."
+        ],
+        "door": true
+      },
+      {
+        "id": "mark-lz",
+        "kind": "hold",
+        "verb": "FIRE IT",
+        "seconds": 2,
+        "effect": "lure",
+        "scene": "landing-mark",
+        "objective": "Fire a flare over the landing zone",
+        "short": "the landing zone",
+        "brief": [
+          "Sam|The landing zone. A flare, right overhead."
+        ],
+        "done": [
+          "Sam|Red light over the whole salt. The pilot will see it. So will everything out there."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "avgas",
+        "kind": "collect",
+        "verb": "FILL IT",
+        "scene": "fuel-bowser",
+        "themes": [
+          "saltpan"
+        ],
+        "parts": {
+          "count": 3,
+          "item": "fuel",
+          "name": "cans of aviation fuel",
+          "objective": "Find cans of aviation fuel ({got}/{of})",
+          "fit": "Fill the fuel bowser",
+          "ready": "Sam|Three cans. Now the bowser at the airstrip."
+        },
+        "objective": "Fill the fuel bowser for the helicopter",
+        "short": "the fuel bowser",
+        "brief": [
+          "Emergency Radio|The helicopter is flying on fumes. It needs fuel to get back to the ship. Fill the bowser at the airstrip: find three cans of aviation fuel."
+        ],
+        "done": [
+          "Sam|The bowser's full. Nobody is getting stranded out here."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "mechanic",
+        "kind": "hold",
+        "verb": "TALK",
+        "effect": "escort-start",
+        "scene": "timing-tower",
+        "themes": [
+          "saltpan"
+        ],
+        "escort": {
+          "name": "Juno",
+          "skin": "humanFemaleA",
+          "behind": "Sam|Juno, stay behind me. Keep up."
+        },
+        "objective": "Find the mechanic hiding under the timing tower",
+        "short": "the timing tower",
+        "brief": [
+          "Emergency Radio|A mechanic from the speed trials is hiding under the timing tower. Her name is Juno. Bring her in."
+        ],
+        "done": [
+          "Juno|They came out of the racers' camp at sunset. I've been under here since.",
+          "Sam|There are people holding the diner. Let's go."
+        ]
+      },
+      {
+        "id": "diner",
+        "kind": "hold",
+        "verb": "BRING IN",
+        "effect": "escort-end",
+        "needsEscort": true,
+        "scene": "diner-door",
+        "door": true,
+        "objective": "Take Juno to the diner (she follows you)",
+        "short": "the diner",
+        "brief": [
+          "Sam|The diner. Keep Juno close."
+        ],
+        "done": [
+          "Cook|In, in! There's coffee, and there's shells. Take the shells.",
+          "Sam|Get the shutters down."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "salt-works",
+        "kind": "clear",
+        "clear": 5,
+        "verb": "FIGHT",
+        "scene": "salt-works",
+        "themes": [
+          "saltpan"
+        ],
+        "objective": "Kill the infected at the salt works",
+        "short": "the salt works",
+        "brief": [
+          "Emergency Radio|The infected are gathering at the salt works, and the helicopter's path comes right over it. Clear them before it gets here."
+        ],
+        "done": [
+          "Sam|That's the last one. White salt, and them all over it."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "strip-radio",
+        "kind": "hold",
+        "verb": "CALL IN",
+        "seconds": 4,
+        "scene": "strip-radio",
+        "themes": [
+          "saltpan"
+        ],
+        "objective": "Call the pilot on the airstrip's radio",
+        "short": "the airstrip radio",
+        "brief": [
+          "Emergency Radio|The pilot can't hear you on this set. The airstrip's hut has a proper radio. Use it to talk her in."
+        ],
+        "done": [
+          "Pilot|I hear you, Dustwater. Ten minutes. Be there."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "pump-fuses",
+        "kind": "collect",
+        "verb": "FIT THEM",
+        "scene": "pump-board",
+        "themes": [
+          "drowned"
+        ],
+        "parts": {
+          "count": 3,
+          "item": "fuse",
+          "name": "fuses",
+          "objective": "Find fuses for the flood pumps ({got}/{of})",
+          "fit": "Fit the fuses in the pumping station's board",
+          "ready": "Sam|Three fuses. Now the pumping station."
+        },
+        "objective": "Get the flood pumps running",
+        "short": "the pump board",
+        "brief": [
+          "Emergency Radio|The pumping station can still drain the low streets, but its fuses are gone. Find three, and fit them in its board."
+        ],
+        "done": [
+          "Sam|The pumps are running. You can hear the water going down the drains."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "church-bell",
+        "kind": "hold",
+        "verb": "RING IT",
+        "seconds": 2,
+        "effect": "lure",
+        "scene": "bell-rope",
+        "themes": [
+          "drowned"
+        ],
+        "objective": "Ring the church bell to draw them off",
+        "short": "the church bell",
+        "brief": [
+          "Emergency Radio|St Brennan's bell can be heard all over the quarter. Ring it, and they will go to it, not to you."
+        ],
+        "done": [
+          "Sam|Every one of them heard that. Get away from here, fast."
+        ],
+        "door": true
+      }
+    ],
+    [
+      {
+        "id": "ferryman",
+        "kind": "hold",
+        "verb": "TALK",
+        "effect": "escort-start",
+        "scene": "boat-shed",
+        "themes": [
+          "drowned"
+        ],
+        "escort": {
+          "name": "Tobias",
+          "skin": "humanMaleA",
+          "behind": "Sam|Tobias, stay behind me. Keep up."
+        },
+        "objective": "Find the ferryman hiding in the boatyard",
+        "short": "the boatyard",
+        "brief": [
+          "Emergency Radio|The ferryman, Tobias, is hiding in a boat shed. He knows the river. Bring him in."
+        ],
+        "done": [
+          "Tobias|I tied up the ferry when it started. I have been in here since.",
+          "Sam|The army has a relief centre at the school. Let's go."
+        ]
+      },
+      {
+        "id": "relief-tent",
+        "kind": "hold",
+        "verb": "BRING IN",
+        "effect": "escort-end",
+        "needsEscort": true,
+        "scene": "relief-tent",
+        "objective": "Take Tobias to the relief centre (he follows you)",
+        "short": "the relief centre",
+        "brief": [
+          "Sam|The relief centre. Keep Tobias close."
+        ],
+        "done": [
+          "Medic|In here, both of you. Arms out. No bites? Good. Take this, it's ammunition, we can't use it.",
+          "Sam|Look after him."
+        ],
+        "door": true
+      }
+    ],
+    [
+      {
+        "id": "market-hall",
+        "kind": "clear",
+        "clear": 5,
+        "verb": "FIGHT",
+        "scene": "market-stalls",
+        "themes": [
+          "drowned"
+        ],
+        "objective": "Kill the infected at the market hall",
+        "short": "the market hall",
+        "brief": [
+          "Emergency Radio|The infected came up out of the water into the market hall. Clear them, so the boats can get people out that way."
+        ],
+        "done": [
+          "Sam|That's the last one. Nothing moving but the water."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "canal-lock",
+        "kind": "hold",
+        "verb": "CLOSE IT",
+        "seconds": 4,
+        "scene": "lock-wheel",
+        "themes": [
+          "drowned"
+        ],
+        "objective": "Close the canal lock gates",
+        "short": "the canal lock",
+        "brief": [
+          "Emergency Radio|The canal lock is open, and the river keeps coming into the streets through it. Wind the gates shut."
+        ],
+        "done": [
+          "Sam|The gates are shut. The water will stop coming in now."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "field-radio",
+        "kind": "collect",
+        "verb": "CALL IN",
+        "scene": "field-radio",
+        "themes": [
+          "burnt"
+        ],
+        "parts": {
+          "count": 3,
+          "item": "battery",
+          "name": "batteries",
+          "objective": "Find batteries for the field radio ({got}/{of})",
+          "fit": "Call the army line on the field radio",
+          "ready": "Sam|Three batteries. Now the radio."
+        },
+        "objective": "Call the army line on the field radio",
+        "short": "the field radio",
+        "brief": [
+          "Emergency Radio|A signaller fell by the tram stop with his field radio. Its batteries are dead. Find three, and call the line: they need to know you are coming with the cure."
+        ],
+        "done": [
+          "Soldier|Line here. We hear you. Come up the Mile, and keep your hands where we can see them."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "firefighter",
+        "kind": "hold",
+        "verb": "TALK",
+        "effect": "escort-start",
+        "scene": "fire-engine",
+        "themes": [
+          "burnt"
+        ],
+        "escort": {
+          "name": "Kemi",
+          "skin": "humanFemaleA",
+          "behind": "Sam|Kemi, stay behind me. Keep up."
+        },
+        "objective": "Find the firefighter hiding under the fire engine",
+        "short": "the fire engine",
+        "brief": [
+          "Emergency Radio|A firefighter called Kemi is hiding under one of the burnt fire engines. She was the last of her crew. Bring her in."
+        ],
+        "done": [
+          "Kemi|We fought it for two days. Then they came out of the smoke.",
+          "Sam|The army has a first-aid post up the Mile. Let's go."
+        ]
+      },
+      {
+        "id": "aid-post",
+        "kind": "hold",
+        "verb": "BRING IN",
+        "effect": "escort-end",
+        "needsEscort": true,
+        "scene": "aid-post",
+        "objective": "Take Kemi to the first-aid post (she follows you)",
+        "short": "the first-aid post",
+        "brief": [
+          "Sam|The first-aid post. Keep Kemi close."
+        ],
+        "done": [
+          "Medic|Sit her down here. Burns, smoke, no bites. She'll live. Here, take these shells, we have plenty.",
+          "Sam|Look after her."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "gas-holder",
+        "kind": "hold",
+        "verb": "SHUT IT",
+        "seconds": 5,
+        "scene": "gas-wheel",
+        "themes": [
+          "burnt"
+        ],
+        "objective": "Shut off the gas at the gasworks",
+        "short": "the gasworks valve",
+        "brief": [
+          "Emergency Radio|The gas is still feeding the fires in the streets. The main valve is at the gasworks. Wind it shut."
+        ],
+        "done": [
+          "Sam|Shut. The fires will go out now. It will be darker, though."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "burnt-tram",
+        "kind": "clear",
+        "clear": 5,
+        "verb": "FIGHT",
+        "scene": "tram-door",
+        "themes": [
+          "burnt"
+        ],
+        "objective": "Kill the infected round the burnt tram",
+        "short": "the burnt tram",
+        "brief": [
+          "Emergency Radio|There are infected all round the burnt tram, in the middle of the Mile. Everyone going up to the line has to pass it. Clear them."
+        ],
+        "done": [
+          "Sam|That's the last one. The way up the Mile is open."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "fire-siren",
+        "kind": "hold",
+        "verb": "SOUND IT",
+        "seconds": 2,
+        "effect": "lure",
+        "scene": "siren-pole",
+        "themes": [
+          "burnt"
+        ],
+        "objective": "Sound the fire station's siren to draw them off",
+        "short": "the siren",
+        "brief": [
+          "Emergency Radio|The fire station's siren still works on its battery. Sound it, and they will go to it, not to you."
+        ],
+        "done": [
+          "Sam|Every one of them heard that. Get away from here, fast."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "cold-room",
+        "kind": "collect",
+        "verb": "OPEN IT",
+        "scene": "cold-room",
+        "themes": [
+          "zero"
+        ],
+        "parts": {
+          "count": 3,
+          "item": "keycard",
+          "name": "keycards",
+          "objective": "Find the Institute's keycards ({got}/{of})",
+          "fit": "Open the Institute's cold room",
+          "ready": "Sam|Three keycards. Now the cold room."
+        },
+        "objective": "Get the first samples out of the Institute's cold room",
+        "short": "the cold room",
+        "brief": [
+          "Emergency Radio|The first samples of the virus are still in the Institute's cold room. With them the ship can make the cure ten times faster. The door takes three keycards. The staff who had them died nearby."
+        ],
+        "done": [
+          "Sam|The first samples. Still frozen. This is where all of it started, in a box this size."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "scientist",
+        "kind": "hold",
+        "verb": "TALK",
+        "effect": "escort-start",
+        "scene": "ward-tent",
+        "themes": [
+          "zero"
+        ],
+        "escort": {
+          "name": "Dr Ilori",
+          "skin": "humanFemaleA",
+          "behind": "Sam|Doctor, stay behind me. Keep up."
+        },
+        "objective": "Find Dr Ilori hiding in the quarantine ward",
+        "short": "the quarantine ward",
+        "brief": [
+          "Emergency Radio|Dr Ilori worked at the Institute. She knows what went wrong here, and the ship needs her. She is hiding in the quarantine ward."
+        ],
+        "done": [
+          "Dr Ilori|I was here the first night. We thought the ward would hold it.",
+          "Sam|There is a decontamination tent near here. Let's go."
+        ]
+      },
+      {
+        "id": "decon-tent",
+        "kind": "hold",
+        "verb": "BRING IN",
+        "effect": "escort-end",
+        "needsEscort": true,
+        "scene": "decon-tent",
+        "objective": "Take Dr Ilori to the decontamination tent (she follows you)",
+        "short": "the decontamination tent",
+        "brief": [
+          "Sam|The decontamination tent. Keep the doctor close."
+        ],
+        "done": [
+          "Soldier|Through the shower, both of you. Doctor, they are waiting for you on the ship. Here, take the rest of our ammunition.",
+          "Sam|Look after her."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "floodlights",
+        "kind": "hold",
+        "verb": "START IT",
+        "seconds": 4,
+        "scene": "floodlight-gen",
+        "themes": [
+          "zero"
+        ],
+        "objective": "Get the checkpoint's floodlights back on",
+        "short": "the floodlights",
+        "brief": [
+          "Emergency Radio|The pilot will not fly into the dark over ground zero. Start the generator at the old checkpoint, and put its floodlights on."
+        ],
+        "done": [
+          "Sam|Lights. The pilot will see the way in now. And everything here will see me."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "quarantine-ward",
+        "kind": "clear",
+        "clear": 6,
+        "verb": "FIGHT",
+        "scene": "ward-cots",
+        "themes": [
+          "zero"
+        ],
+        "objective": "Kill the infected in the quarantine ward",
+        "short": "the quarantine ward",
+        "brief": [
+          "Emergency Radio|The first ones are still in the quarantine ward, where it started. Clear them out, so the ward can be burned."
+        ],
+        "done": [
+          "Sam|That's the last of them. The first ones. It ends here."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "loudspeakers",
+        "kind": "hold",
+        "verb": "PLAY IT",
+        "seconds": 2,
+        "effect": "lure",
+        "scene": "speaker-truck",
+        "themes": [
+          "zero"
+        ],
+        "objective": "Play the evacuation message on the army truck's loudspeakers",
+        "short": "the loudspeakers",
+        "brief": [
+          "Emergency Radio|An army truck near here has loudspeakers on its roof. Play the evacuation message on them, and they will go to it, not to you."
+        ],
+        "done": [
+          "Sam|Every one of them heard that. Get away from here, fast."
+        ]
+      }
+    ]
+  ],
+  "optional": [
+    {
+      "id": "fuel",
+      "kind": "hold",
+      "verb": "SIPHON",
+      "scene": "jerrycans",
+      "item": "fuel",
+      "timeCost": 12,
+      "reward": "speed",
+      "objective": "Extra: get fuel from the wrecks (costs time)",
+      "short": "fuel",
+      "brief": [],
+      "done": [
+        "Sam|Fuel, and a snack from the glovebox. I can run faster now."
+      ],
+      "themed": {
+        "woods": {
+          "objective": "Extra: get fuel from the trucks (costs time)"
+        },
+        "dusttown": {
+          "objective": "Extra: get fuel from the pickups (costs time)"
+        },
+        "wellfield": {
+          "objective": "Extra: get fuel from the crew trucks (costs time)"
+        },
+        "saltpan": {
+          "objective": "Extra: get fuel from the stranded cars (costs time)"
+        },
+        "drowned": {
+          "objective": "Extra: get fuel from the drowned cars (costs time)"
+        },
+        "burnt": {
+          "objective": "Extra: get fuel from the cars that did not burn (costs time)"
+        },
+        "zero": {
+          "objective": "Extra: get fuel from the army trucks (costs time)"
+        }
+      }
+    },
+    {
+      "id": "medkit",
+      "kind": "hold",
+      "verb": "GATHER",
+      "scene": "medkit",
+      "item": "medkit",
+      "timeCost": 10,
+      "reward": "calm",
+      "objective": "Extra: pick up medical supplies (costs time)",
+      "short": "medical supplies",
+      "brief": [],
+      "done": [
+        "Sam|Bandages, and something that smells bad to them. They'll come slower now."
+      ]
+    },
+    {
+      "id": "rescue",
+      "kind": "hold",
+      "verb": "HELP",
+      "scene": "survivor-talk",
+      "timeCost": 15,
+      "reward": "funds",
+      "objective": "Extra: help the survivor in the shop (costs time)",
+      "short": "the survivor",
+      "brief": [],
+      "done": [
+        "Ana|Thank you for coming back for me. Take my money. Buy something that shoots."
+      ],
+      "themed": {
+        "woods": {
+          "objective": "Extra: help the survivor at the campsite (costs time)"
+        },
+        "dusttown": {
+          "objective": "Extra: help the survivor in the motel (costs time)"
+        },
+        "wellfield": {
+          "objective": "Extra: help the survivor in the trailer (costs time)"
+        },
+        "saltpan": {
+          "objective": "Extra: help the survivor in the motel (costs time)"
+        },
+        "drowned": {
+          "objective": "Extra: help the survivor in the pub (costs time)"
+        },
+        "burnt": {
+          "objective": "Extra: help the survivor in the cellar (costs time)"
+        },
+        "zero": {
+          "objective": "Extra: help the survivor in the subway entrance (costs time)"
+        }
+      }
+    }
+  ],
+  "cities": [
+    {
+      "id": "halden",
+      "name": "Port Halden",
+      "blurb": "Where it started. A harbour city: downtown, the docks, the edge of town.",
+      "intro": {
+        "card": "PORT HALDEN",
+        "sub": "Night one",
+        "lines": [
+          "Narrator|A sickness has spread through Port Halden. The sick turned into the infected, and the infected bite.",
+          "Narrator|An hour ago, one of them bit Sam on the arm. Now Sam is infected too.",
+          "Emergency Radio|The army has the cure. A helicopter takes it out tonight, from the far side of the city.",
+          "Sam|I have three doses of medicine. Each one holds the infection back while I cross one part of the city.",
+          "Sam|The clock at the top is my infection. When it reaches zero, I turn into one of them. Every bite makes it jump.",
+          "Sam|So, in each part of the city: do the jobs on the yellow arrow, find the map, and take the way out."
+        ]
+      },
+      "chapters": [
+        {
+          "card": "CHAPTER ONE",
+          "sub": "Downtown. Find the way to the subway.",
+          "theme": "downtown",
+          "exit": "subway",
+          "way": "the subway entrance",
+          "light": {
+            "fog": "#0a0e16",
+            "sky": "#5a6c94",
+            "ground": "#262018",
+            "moon": "#a8bcff",
+            "lamp": "#ffcf8a",
+            "haze": 1
+          }
+        },
+        {
+          "card": "CHAPTER TWO",
+          "sub": "The docks. Find the way through the army gate.",
+          "theme": "docks",
+          "exit": "gate",
+          "way": "the gate in the army barricade",
+          "light": {
+            "fog": "#161009",
+            "sky": "#7a6450",
+            "ground": "#2a1d12",
+            "moon": "#d8b898",
+            "lamp": "#ff9838",
+            "haze": 0.85
+          }
+        },
+        {
+          "card": "CHAPTER THREE",
+          "sub": "The edge of town. Get to the helicopter.",
+          "theme": "edge",
+          "exit": "heli",
+          "way": "the landing zone",
+          "light": {
+            "fog": "#0b1418",
+            "sky": "#4f6e80",
+            "ground": "#1a2016",
+            "moon": "#bcd8ff",
+            "lamp": "#dcebff",
+            "haze": 0.8
+          }
+        }
+      ],
+      "arrive": {
+        "other": [
+          "Sam|Second dose. The docks now: cranes, containers, trains. Follow the yellow arrow."
+        ],
+        "final": [
+          "Sam|My last dose. The helicopter is on the far side of this area. I have to reach it.",
+          "Emergency Radio|The helicopter is loading now. This is the last chance to get out."
+        ]
+      },
+      "won": {
+        "title": "EVACUATED",
+        "text": "The soldiers check your bite. A medic gives you the cure, and the helicopter lifts off. Below, Port Halden goes dark. You made it."
+      }
+    },
+    {
+      "id": "redwater",
+      "threat": 1,
+      "name": "Redwater",
+      "blurb": "A town in the pines. Woods, the lake, a gated estate, and the lab where the cure is.",
+      "intro": {
+        "card": "REDWATER",
+        "sub": "Night two",
+        "lines": [
+          "Narrator|The helicopter out of Port Halden never made it. It came down in the forest outside Redwater.",
+          "Narrator|Sam got out of the wreck alive. The cure on board did not: the cases broke in the crash. The bite is burning again.",
+          "Emergency Radio|Redwater Research is the lab past the lake. The cure was made there, and there is more of it. A helicopter will land on the lab roof.",
+          "Sam|Four parts of town between me and that lab: the woods, the lake, the estate, and the lab itself.",
+          "Sam|Same as before. Do the jobs, find the map, take the way out. Don't let the clock run out."
+        ]
+      },
+      "chapters": [
+        {
+          "card": "CHAPTER ONE",
+          "sub": "The woods. Find the way to the logging gate.",
+          "theme": "woods",
+          "exit": "gate",
+          "way": "the logging gate",
+          "steps": 1,
+          "depth": 0,
+          "light": {
+            "fog": "#0a120c",
+            "sky": "#4a6a54",
+            "ground": "#18200f",
+            "moon": "#b8d8b0",
+            "lamp": "#ffd08a",
+            "haze": 0.85
+          }
+        },
+        {
+          "card": "CHAPTER TWO",
+          "sub": "The lake. Find the speedboat.",
+          "theme": "lake",
+          "exit": "boat",
+          "way": "the speedboat at the end of a jetty",
+          "steps": 2,
+          "depth": 1,
+          "arrive": [
+            "Sam|Through the gate, and down to the lake. There's a speedboat somewhere on the jetties. Find the map, then the boat."
+          ],
+          "light": {
+            "fog": "#0a1218",
+            "sky": "#4e6c86",
+            "ground": "#172018",
+            "moon": "#c0d8ff",
+            "lamp": "#ffe0a0",
+            "haze": 0.9
+          }
+        },
+        {
+          "card": "CHAPTER THREE",
+          "sub": "Pinecrest Estate. Find the way down to the tunnel.",
+          "theme": "estate",
+          "exit": "manhole",
+          "way": "the open manhole in the road",
+          "steps": 2,
+          "depth": 1,
+          "arrive": [
+            "Sam|Across the lake. This is the rich side of town: big houses behind fences. A tunnel runs from here to the lab. The way in is a manhole."
+          ],
+          "light": {
+            "fog": "#100e14",
+            "sky": "#5e5a7a",
+            "ground": "#1c1a14",
+            "moon": "#d0c8ff",
+            "lamp": "#ffd9a8",
+            "haze": 0.95
+          }
+        },
+        {
+          "card": "CHAPTER FOUR",
+          "sub": "Redwater Research. Get the cure to the helicopter.",
+          "theme": "lab",
+          "exit": "heli",
+          "way": "the helicopter pad",
+          "steps": 3,
+          "depth": 1,
+          "arrive": [
+            "Sam|Last dose. Up out of the tunnel, and there it is: Redwater Research. Get the cure, then the helicopter.",
+            "Emergency Radio|Helicopter on its way to the lab. It will not wait long."
+          ],
+          "light": {
+            "fog": "#0a0f14",
+            "sky": "#4a6070",
+            "ground": "#1a1e22",
+            "moon": "#cfe6ff",
+            "lamp": "#bfe0ff",
+            "haze": 0.8
+          }
+        }
+      ],
+      "arrive": {
+        "other": [
+          "Sam|Another dose. Keep going. Follow the yellow arrow."
+        ],
+        "final": [
+          "Sam|Last dose. The helicopter is close."
+        ]
+      },
+      "won": {
+        "title": "CURE SECURED",
+        "text": "You run onto the pad with the cure case. The helicopter takes you and the cure away, and the lab lights go out behind you. You made it."
+      }
+    },
+    {
+      "id": "kessington",
+      "threat": 2,
+      "name": "Kessington",
+      "blurb": "A city the army walled in. The red zone, then the freight yards.",
+      "intro": {
+        "card": "KESSINGTON",
+        "sub": "Night three",
+        "lines": [
+          "Narrator|Sam got the cure out of Redwater. The helicopter flew it to Kessington, the last city the army still held.",
+          "Narrator|That night the walls of Kessington broke. The army sealed the city centre with everyone still inside. Sam too.",
+          "Emergency Radio|This is Kessington Command. The cure must reach the hospital ship. One helicopter leaves the freight yards at dawn.",
+          "Sam|Two parts of the city: the red zone the army lost, then the freight yards. A short way, but a hard one.",
+          "Sam|Do the jobs, find the map, get out. And keep the cure safe."
+        ]
+      },
+      "chapters": [
+        {
+          "card": "CHAPTER ONE",
+          "sub": "The red zone. Find the way into the sewers.",
+          "theme": "blockade",
+          "exit": "manhole",
+          "way": "the open manhole in the road",
+          "steps": 3,
+          "depth": 0,
+          "light": {
+            "fog": "#14100c",
+            "sky": "#6a5848",
+            "ground": "#221a12",
+            "moon": "#e0c0a0",
+            "lamp": "#ffb060",
+            "haze": 0.9
+          }
+        },
+        {
+          "card": "CHAPTER TWO",
+          "sub": "The freight yards. Get to the helicopter.",
+          "theme": "rail",
+          "exit": "heli",
+          "way": "the helicopter",
+          "steps": 2,
+          "depth": 1,
+          "arrive": [
+            "Sam|Out of the sewer, into the freight yards. Last dose. The helicopter leaves at dawn: I have to be on it.",
+            "Emergency Radio|Helicopter warming up in the yards. Anyone with the cure, get here now."
+          ],
+          "light": {
+            "fog": "#120e0a",
+            "sky": "#6a5c50",
+            "ground": "#1e1812",
+            "moon": "#d8c0a8",
+            "lamp": "#ff9a48",
+            "haze": 0.85
+          }
+        }
+      ],
+      "arrive": {
+        "other": [
+          "Sam|Another dose. Keep moving."
+        ],
+        "final": [
+          "Sam|Last dose. Get to the helicopter."
+        ]
+      },
+      "won": {
+        "title": "DAWN",
+        "text": "The helicopter rises over the freight yards as the sun comes up. The cure is safe, and so are you. Kessington will be saved. You made it."
+      }
+    },
+    {
+      "id": "dustwater",
+      "threat": 3,
+      "name": "Dustwater",
+      "blurb": "An oil town in the desert. The dust town, the oil field, then the salt flats.",
+      "intro": {
+        "card": "DUSTWATER",
+        "sub": "Night four",
+        "lines": [
+          "Narrator|The helicopter left Kessington with the cure. Over the desert its fuel ran out.",
+          "Narrator|It came down hard outside Dustwater, an oil town nobody had heard from in a week.",
+          "Emergency Radio|Any survivors near Dustwater: a rescue helicopter can set down on the salt flats past the oil field. One helicopter. At dawn.",
+          "Sam|The pilot didn't make it. The cure did. Three parts of this town between me and that helicopter.",
+          "Sam|The dust town first. Do the jobs, find the map, get through the gate."
+        ]
+      },
+      "chapters": [
+        {
+          "card": "CHAPTER ONE",
+          "sub": "The dust town. Find the way out to the oil field.",
+          "theme": "dusttown",
+          "exit": "gate",
+          "way": "the gate on the highway",
+          "steps": 2,
+          "depth": 1,
+          "light": {
+            "fog": "#1c140c",
+            "sky": "#8a6a48",
+            "ground": "#3a2a18",
+            "moon": "#ffd8a8",
+            "lamp": "#ffb060",
+            "haze": 1.1
+          }
+        },
+        {
+          "card": "CHAPTER TWO",
+          "sub": "The oil field. Find the way into the pipeline.",
+          "theme": "wellfield",
+          "exit": "manhole",
+          "way": "the open hatch into the pipeline",
+          "steps": 2,
+          "depth": 2,
+          "arrive": [
+            "Sam|The oil field. Pump jacks still nodding, nobody working them. There's a pipeline under the sand that runs to the flats.",
+            "Emergency Radio|The helicopter is on its way. Do not light a fire near the tanks."
+          ],
+          "light": {
+            "fog": "#1a100a",
+            "sky": "#7a4a2a",
+            "ground": "#2a1a10",
+            "moon": "#ffc890",
+            "lamp": "#ff9040",
+            "haze": 1.0
+          }
+        },
+        {
+          "card": "CHAPTER THREE",
+          "sub": "The salt flats. Get to the helicopter.",
+          "theme": "saltpan",
+          "exit": "heli",
+          "way": "the helicopter",
+          "steps": 2,
+          "depth": 1,
+          "arrive": [
+            "Sam|Out of the pipe and onto the salt. White ground for miles, and nowhere to hide on it.",
+            "Emergency Radio|Helicopter down by the motel. It will not wait long."
+          ],
+          "light": {
+            "fog": "#1e1e22",
+            "sky": "#8a8a9a",
+            "ground": "#3a3a3a",
+            "moon": "#e8eeff",
+            "lamp": "#ffe0b0",
+            "haze": 1.25
+          }
+        }
+      ],
+      "arrive": {
+        "other": [
+          "Sam|Another dose. Keep moving."
+        ],
+        "final": [
+          "Sam|Last dose. Get to the helicopter."
+        ]
+      },
+      "won": {
+        "title": "LIFT OFF",
+        "text": "The helicopter rises off the salt flats with the cure on board, its shadow running over the white ground. Next stop, the hospital ship. You made it."
+      }
+    },
+    {
+      "id": "ashmoor",
+      "threat": 4,
+      "name": "Ashmoor",
+      "blurb": "Where the plague began. The drowned quarter, the burnt mile, then ground zero.",
+      "intro": {
+        "card": "ASHMOOR",
+        "sub": "Night five",
+        "lines": [
+          "Narrator|The hospital ship waits off Ashmoor, the city where the plague began. It is the only place that can make more of the cure.",
+          "Narrator|The helicopter could not land in the smoke. Sam jumped into the floodwater of the old quarter with the cure case.",
+          "Emergency Radio|Ship's boat to Ashmoor: we will take the cure from the last army camp at ground zero. Get it there.",
+          "Sam|The river came up through the streets. Past that, the part that burned. Then the place it all started.",
+          "Sam|Last city. Do the jobs, find the map, get out."
+        ]
+      },
+      "chapters": [
+        {
+          "card": "CHAPTER ONE",
+          "sub": "The drowned quarter. Find the boat.",
+          "theme": "drowned",
+          "exit": "boat",
+          "way": "the boat at the end of a jetty",
+          "steps": 2,
+          "depth": 2,
+          "light": {
+            "fog": "#0c1416",
+            "sky": "#4a6470",
+            "ground": "#1a2220",
+            "moon": "#c4dcd8",
+            "lamp": "#ffd890",
+            "haze": 1.0
+          }
+        },
+        {
+          "card": "CHAPTER TWO",
+          "sub": "The burnt mile. Find the gate in the army line.",
+          "theme": "burnt",
+          "exit": "gate",
+          "way": "the gate in the army line",
+          "steps": 3,
+          "depth": 2,
+          "arrive": [
+            "Sam|Off the boat, into the ash. The whole district burned. Nothing here but them, and the gate at the far end.",
+            "Emergency Radio|The army line still holds round ground zero. They will open the gate for anyone carrying the cure."
+          ],
+          "light": {
+            "fog": "#16100c",
+            "sky": "#6a4434",
+            "ground": "#201612",
+            "moon": "#f0b898",
+            "lamp": "#ff8a4a",
+            "haze": 1.0
+          }
+        },
+        {
+          "card": "CHAPTER THREE",
+          "sub": "Ground zero. Get to the helicopter.",
+          "theme": "zero",
+          "exit": "heli",
+          "way": "the helicopter",
+          "steps": 2,
+          "depth": 3,
+          "arrive": [
+            "Sam|Ground zero. The towers came down here. Last dose, last city.",
+            "Emergency Radio|Helicopter at the last camp. It flies the cure to the ship, and anyone with it."
+          ],
+          "light": {
+            "fog": "#141212",
+            "sky": "#5a4a48",
+            "ground": "#221c1c",
+            "moon": "#e8ccc4",
+            "lamp": "#ff7a4a",
+            "haze": 1.0
+          }
+        }
+      ],
+      "arrive": {
+        "other": [
+          "Sam|Another dose. Keep going."
+        ],
+        "final": [
+          "Sam|Last dose. Get to the helicopter."
+        ]
+      },
+      "won": {
+        "title": "THE CURE",
+        "text": "The helicopter lands on the hospital ship's deck as the sun comes up. They take the case from your hands, and then they give you the first dose they make. Ashmoor is where it began. It is where it ends. You made it."
+      }
+    }
+  ]
+}

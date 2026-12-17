@@ -26,7 +26,7 @@ const ELEVATION = (52 * Math.PI) / 180; // camera pitch: steeper than isometric 
 const YAW = Math.PI / 4; // fixed yaw (matches the control mapping)
 const POOL_LIGHTS = Math.max(0, Math.min(6, Number(params.get('lights') ?? 3))); // real lights at nearby lamps/fires
 /** Steps you stand up to work, the thing at chest height: a counter, a desk, a door, a panel, a wheel, a gate, a phone, a talk. The rest is low down, and you kneel to it. */
-const STAND_SCENES = ['cold-room', 'decon-tent', 'floodlight-gen', 'speaker-truck', 'field-radio', 'aid-post', 'gas-wheel', 'siren-pole', 'pump-board', 'bell-rope', 'relief-tent', 'lock-wheel', 'motel-office', 'landing-mark', 'fuel-bowser', 'diner-door', 'strip-radio', 'wellhead-valve', 'trailer-door', 'flare-igniter', 'pump-panel', 'jail-cell', 'windpump-brake', 'rail-signal', 'powder-shed', 'pharmacy', 'butcher', 'radio-shop', 'office-desk', 'map-crate', 'security-door', 'mother', 'shelter-door', 'church',
+const STAND_SCENES = ['armoury-cage', 'command-post', 'boom-gate', 'car-alarm', 'cold-room', 'decon-tent', 'floodlight-gen', 'speaker-truck', 'field-radio', 'aid-post', 'gas-wheel', 'siren-pole', 'pump-board', 'bell-rope', 'relief-tent', 'lock-wheel', 'motel-office', 'landing-mark', 'fuel-bowser', 'diner-door', 'strip-radio', 'wellhead-valve', 'trailer-door', 'flare-igniter', 'pump-panel', 'jail-cell', 'windpump-brake', 'rail-signal', 'powder-shed', 'pharmacy', 'butcher', 'radio-shop', 'office-desk', 'map-crate', 'security-door', 'mother', 'shelter-door', 'church',
   'fuse-box', 'gas-valve', 'gate', 'chained-gate', 'barricade', 'phone-booth', 'survivor-talk', 'loading-dock',
   'fallen-tree', 'ranger-door', 'ranger-radio', 'logging-truck', 'signal-fire'];
 const FOG = 0x0a0e16; // a dark night blue, not black: the far streets fade into it
@@ -875,6 +875,53 @@ export class GameView {
           b.box(x, gy + 0.9, z, 1.4, 1.8, 0.5, 0x4a5a6a, 0x5a6a7a).box(x - 0.9, gy + 0.05, z + 0.6, 0.9, 0.05, 1.2, 0x4a5a6a);
           for (const [k, c] of [[0, 0xe8443a], [1, 0x3f8fe8], [2, 0xf2c230], [3, 0x4cc46a]] as const) b.box(x - 0.36 + k * 0.24, gy + 0.8, z + 0.27, 0.05, 0.6, 0.05, c);
           lamps(id, x + 0.5, z + 0.27, gy + 1.6);
+          itemAt = null;
+          break;
+        // ---- the red zone
+        case 'armoury-cage': // the army's armoury: a steel mesh cage against a wall, ammunition boxes stacked in it, the padlock
+          b.box(x, gy + 1.3, z - 1.6, 3.4, 2.6, 0.08, 0x5a5c60).box(x - 1.7, gy + 1.3, z - 0.9, 0.08, 2.6, 1.4, 0x5a5c60).box(x + 1.7, gy + 1.3, z - 0.9, 0.08, 2.6, 1.4, 0x5a5c60);
+          for (let k = 0; k < 6; k++) b.box(x - 1.5 + k * 0.6, gy + 1.3, z - 0.2, 0.05, 2.6, 0.05, 0x7a7c80);
+          b.box(x, gy + 2.6, z - 0.2, 3.4, 0.08, 0.08, 0x7a7c80).box(x, gy + 0.05, z - 0.2, 3.4, 0.08, 0.08, 0x7a7c80);
+          for (const [ox, oy] of [[-0.9, 0.2], [-0.2, 0.2], [0.6, 0.2], [-0.5, 0.6]] as const) b.box(x + ox, gy + oy, z - 1, 0.65, 0.38, 0.4, 0x3f4628, 0x4a5230);
+          b.box(x + 0.4, gy + 1.1, z - 0.12, 0.2, 0.25, 0.08, 0xc8a030);
+          lamps(id, x + 0.4, z - 0.05, gy + 1.15);
+          itemAt = null;
+          break;
+        case 'stand-tunnel': // the players' tunnel under a stand: its concrete mouth, the dark inside, the nurse crouched in it
+          b.box(x - 2.2, gy + 1.5, z - 2, 1, 3, 2.4, 0x6a6a66).box(x + 1.2, gy + 1.5, z - 2, 1, 3, 2.4, 0x6a6a66).box(x - 0.5, gy + 3.2, z - 2, 4.4, 0.4, 2.4, 0x6a6a66, 0x7a2222);
+          b.box(x - 0.5, gy + 1.5, z - 3.1, 2.4, 3, 0.1, 0x0a0a0b);
+          b.box(x + 0.4, gy + 0.3, z - 0.6, 0.9, 0.6, 2, 0xd8d8d0).box(x + 0.4, gy + 0.65, z - 1.5, 0.9, 0.1, 0.3, 0xc82020); // a stretcher
+          if (t.escort) person(id, t.escort.skin, 'Kneel', { x: x - 0.8, y: z - 2.2 }, 0.4, { leaves: true, scale: t.escort.scale });
+          itemAt = null;
+          break;
+        case 'command-post': // the command post: a ring of sandbags, a table with the radio and the maps, a soldier still at it
+          for (const [ox, oz, w, d] of [[0, -2.4, 4.4, 0.7], [-2.2, -1.2, 0.7, 2.4], [2.2, -1.2, 0.7, 2.4]] as const) b.box(x + ox, gy + 0.55, z + oz, w, 1.1, d, 0x6e6046, 0x7d6e52);
+          b.box(x - 0.6, gy + 0.75, z - 1.4, 1.8, 0.08, 0.9, 0x5a4a34).box(x - 0.6, gy + 0.37, z - 1.4, 1.6, 0.74, 0.08, 0x3a2a1c);
+          b.box(x - 1, gy + 0.95, z - 1.4, 0.5, 0.35, 0.3, 0x3a4a2a).box(x - 0.2, gy + 0.8, z - 1.4, 0.7, 0.02, 0.5, 0xd8d0b0);
+          person(id, 'humanMaleA', 'Talk', { x: x + 1.2, y: z - 0.6 }, -0.6);
+          lamps(id, x - 1, z - 1.2, gy + 1.15);
+          itemAt = null;
+          break;
+        case 'boom-gate': // the checkpoint's barrier: its post and counterweight, the striped arm down, the hand winch, the booth
+          b.box(x - 1.4, gy + 0.6, z - 0.8, 0.5, 1.2, 0.5, 0xd8d8d0).box(x - 1.9, gy + 1.0, z - 0.8, 0.6, 0.5, 0.5, 0x3a3a3c);
+          for (let k = 0; k < 6; k++) b.box(x - 0.9 + k * 0.6, gy + 1.0, z - 0.8, 0.6, 0.14, 0.14, k % 2 ? 0xd8d8d0 : 0xc82020);
+          b.box(x - 1.4, gy + 0.8, z - 0.45, 0.3, 0.3, 0.2, 0x5a5c60).box(x - 1.25, gy + 0.8, z - 0.3, 0.05, 0.05, 0.4, 0x8a8c90);
+          b.box(x + 2.6, gy + 1.2, z - 2, 1.6, 2.4, 1.6, 0x4a5230, 0x3f4628).box(x + 2.6, gy + 1.6, z - 1.19, 1, 0.6, 0.04, 0x14171c);
+          lamps(id, x - 1.4, z - 0.32, gy + 0.85);
+          itemAt = null;
+          break;
+        case 'mall-doors': // the shopping centre's doors: glass smashed out of their frames, trolleys on their sides, bags dropped
+          b.box(x, gy + 1.4, z - 2, 4.2, 0.12, 0.12, 0x9a9ca0).box(x, gy + 2.8, z - 2, 4.4, 0.2, 0.3, 0x9a9ca0);
+          for (const ox of [-2.1, -0.7, 0.7, 2.1]) b.box(x + ox, gy + 1.4, z - 2, 0.12, 2.8, 0.12, 0x9a9ca0);
+          for (const [ox, oz] of [[-1.4, -0.4], [1.2, 0.6]] as const) b.box(x + ox, gy + 0.3, z + oz, 0.9, 0.6, 1.3, 0x8a8c90).box(x + ox, gy + 0.02, z + oz + 0.8, 0.6, 0.04, 0.04, 0x2a2a2a);
+          b.box(x + 0.2, gy + 0.2, z - 0.8, 0.5, 0.4, 0.3, 0xd8c8a0).box(x - 0.4, gy + 0.15, z + 1.2, 0.4, 0.3, 0.3, 0xc82a20);
+          itemAt = null;
+          break;
+        case 'car-alarm': // a car on the deck, its bonnet up, a box wired into it, its hazard lights going
+          b.box(x - 1.6, gy + 0.6, z - 1.2, 1.9, 0.9, 4.2, 0x2a4a6a, 0x3a5a7a).box(x - 1.6, gy + 1.3, z - 1.4, 1.7, 0.6, 2.2, 0x1a2a3a);
+          b.box(x - 1.6, gy + 1.5, z + 0.6, 1.7, 0.08, 1.2, 0x2a4a6a);
+          b.box(x - 0.4, gy + 0.9, z + 0.6, 0.4, 0.3, 0.3, 0x2a2a2a).box(x - 0.6, gy + 0.85, z + 0.4, 0.05, 0.05, 0.5, 0xc82020);
+          lamps(id, x - 0.75, z + 0.95, gy + 0.8);
           itemAt = null;
           break;
         // ---- ground zero
