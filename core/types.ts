@@ -31,6 +31,10 @@ export type ObstacleKind =
    * square's statue, a stadium's stand (rising away from the pitch: to the north, or the west if it is deeper than
    * wide; to the south or east if `north` is set). */
   | 'twall' | 'townhall' | 'carpark' | 'statue' | 'stand'
+  /** The freight yards: wagons standing on the sidings (a boxcar, a tank wagon, a hopper, a flat wagon, with a container
+   * on it if it is taller than 2), a locomotive, the yard's control tower, the depot's engine shed (its doors face south,
+   * or north if `north` is set). */
+  | 'boxcar' | 'tankcar' | 'hopper' | 'flatcar' | 'loco' | 'signalbox' | 'engineshed'
   /** A walk-in building's walls, and the counters and shelving inside it. */
   | 'wall' | 'counter';
 
@@ -54,7 +58,9 @@ export type Theme = 'downtown' | 'docks' | 'edge' | 'woods' | 'dusttown' | 'well
   /** Ashmoor's ground zero rebuilt (content v12 on): the rubble field where the towers fell, the Institute, the last camp. */
   | 'zero'
   /** Kessington's red zone rebuilt (content v13 on): the city centre the army walled off and lost, its square, its sectors. */
-  | 'redzone';
+  | 'redzone'
+  /** Kessington's freight yards rebuilt (content v14 on): the fan of sidings and their trains, the depot, the terminal. */
+  | 'yards';
 
 export interface Block {
   i: number;
@@ -92,7 +98,10 @@ export interface Decor {
     /** Ground zero: the helicopter's pad in the last camp. */
     | 'helipad'
     /** The red zone: the stadium's pitch, its lines. */
-    | 'pitch';
+    | 'pitch'
+    /** The freight yards: the depot's turntable, a gantry crane over the container stacks, the footbridge over the tracks,
+     * a signal gantry across them (the last three overhead: you walk under them). */
+    | 'turntable' | 'gantry' | 'footbridge' | 'signals';
   x: number;
   y: number;
   w: number;
@@ -178,7 +187,7 @@ export interface MapData {
   gridCell: number;
   gridN: number;
   /** The woods: trails instead of streets, each a line of points (`w` wide; a logging track is wider, for trucks). */
-  paths?: Array<{ pts: Vec2[]; w: number; track: boolean; /** The dust town: the highway, a dirt street or track, the dry wash. */ kind?: 'road' | 'dirt' | 'wash' | 'street' | 'lane' | 'avenue' | 'boulevard' }>; // the drowned quarter: an old tarmac street with its pavements, a cobbled lane
+  paths?: Array<{ pts: Vec2[]; w: number; track: boolean; /** The dust town: the highway, a dirt street or track, the dry wash. */ kind?: 'road' | 'dirt' | 'wash' | 'street' | 'lane' | 'avenue' | 'boulevard' | 'rail' }>; // the drowned quarter: an old tarmac street with its pavements, a cobbled lane
 }
 
 import type { Archetype, Effect, PuzzleKind, Skin } from './content';

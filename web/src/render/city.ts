@@ -68,6 +68,8 @@ const PALETTE: Partial<Record<Theme, Palette>> = {
   zero: { asphalt: 0x242424, beyond: 0x2a2826, top: {}, wall: (t) => new Color().setHSL(0.08, 0.05, 0.3 + t * 0.1), burnt: 0.35 },
   // the red zone: an old city centre, its tarmac and grey flags, red brick and sandstone four and five storeys high
   redzone: { asphalt: 0x26272a, beyond: 0x1e1f21, top: {}, wall: (t) => new Color().setHSL(0.04 + t * 0.06, 0.28, 0.3 + t * 0.12), burnt: 0.06 },
+  // the freight yards: ballast and oily tarmac, soot-dark brick warehouses and terraces
+  yards: { asphalt: 0x27272a, beyond: 0x1e1c1a, top: {}, wall: (t) => new Color().setHSL(0.03 + t * 0.04, 0.3, 0.26 + t * 0.1), burnt: 0.06 },
   ruins: { asphalt: 0x222222, beyond: 0x151413, top: { park: 0x2a2826, outskirts: 0x2a2725, residential: 0x2c2a28, industrial: 0x2a2a2a, downtown: 0x34332f }, burnt: 0.6 },
 };
 
@@ -81,7 +83,8 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
   const burntMile = map.theme === 'burnt'; // the Mile, the side streets of shells, the army line
   const zero = map.theme === 'zero'; // the rubble field, the ring road round it, the last camp
   const redZone = map.theme === 'redzone'; // the walled city centre: the square, the boulevards, the army's walls
-  const noGrid = woods || dust || drowned || burntMile || zero || redZone;
+  const yards = map.theme === 'yards'; // the fan of sidings and its trains, the depot, the container terminal
+  const noGrid = woods || dust || drowned || burntMile || zero || redZone || yards;
   const rng = createRng(seed ^ 0x51ed);
   const n = Math.ceil(map.size / CHUNK);
   const solids = Array.from({ length: n * n }, () => new MeshBuilder());
@@ -316,6 +319,43 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         for (let k = 0; k < 4; k++) sb.box(x + 0.6 + k * 0.22, 0.05, z + 0.2, 0.08, 0.06, 0.9, 0xd0c8b2);
         break;
       }
+      case 'turntable': { // the depot's turntable: a round pit lined with brick, the bridge across it, its rails
+        const cx = d.x + d.w / 2, cz = d.y + d.h / 2, r = d.w / 2;
+        fb.disc(cx, cz, r + 0.4, 0.168, 0x5a4a3c, 20).disc(cx, cz, r, 0.17, 0x16140f, 20);
+        sb.box(cx, 0.35, cz, 2.6, 0.5, d.h - 0.6, 0x2a2826, 0x3a3836);
+        for (const o of [-0.6, 0.6]) sb.box(cx + o, 0.65, cz, 0.12, 0.1, d.h - 0.6, 0x8a8c90);
+        break;
+      }
+      case 'gantry': { // a gantry crane over a block of stacks: four legs on rails, the girder across, its trolley
+        const H = 13, legs = [[d.x, d.y], [d.x + d.w, d.y], [d.x, d.y + d.h], [d.x + d.w, d.y + d.h]] as const;
+        for (const [lx, lz] of legs) sb.box(lx, H / 2, lz, 0.8, H, 0.8, 0xb8902a, 0xc8a03a);
+        for (const lx of [d.x, d.x + d.w]) sb.box(lx, H + 0.6, d.y + d.h / 2, 1, 1.2, d.h + 0.8, 0xb8902a, 0xc8a03a).box(lx, 0.5, d.y + d.h / 2, 1.2, 1, d.h, 0x8a6a1a);
+        for (const lz of [d.y, d.y + d.h]) sb.box(d.x + d.w / 2, H + 1.4, lz, d.w + 0.8, 1, 0.8, 0xb8902a, 0xc8a03a);
+        const tx = d.x + range(rng, 3, d.w - 3);
+        sb.box(tx, H + 2.2, d.y + d.h / 2, 3, 1.2, d.h * 0.4, 0x5a5c60).box(tx, H - 3, d.y + d.h / 2, 0.08, 6, 0.08, 0x2a2a2a);
+        G(d.x, d.y).box(d.x, H + 1.3, d.y, 0.3, 0.3, 0.3, 0xff3a2a);
+        break;
+      }
+      case 'footbridge': { // the footbridge over the yard: brick stair towers either end, a lattice deck between them
+        const cx = d.x + d.w / 2, H = 6.4;
+        for (const z of [d.y + 1.3, d.y + d.h - 1.3]) sb.box(cx, H / 2 + 0.6, z, 3, H + 1.2, 2.6, 0x4a3026, 0x3a3a3c);
+        sb.box(cx, H + 0.3, d.y + d.h / 2, 2.4, 0.3, d.h - 2.6, 0x3a3c40, 0x4a4c50);
+        for (const ox of [-1.15, 1.15]) {
+          sb.box(cx + ox, H + 1.6, d.y + d.h / 2, 0.12, 0.12, d.h - 2.6, 0x3a3c40);
+          for (let z = d.y + 3; z < d.y + d.h - 2.6; z += 1.6) sb.box(cx + ox, H + 0.95, z, 0.08, 1.3, 0.08, 0x3a3c40);
+        }
+        break;
+      }
+      case 'signals': { // a signal gantry across the tracks: a lattice beam on two posts, the lamps hung under it
+        const cx = d.x + d.w / 2;
+        for (const z of [d.y, d.y + d.h]) sb.box(cx, 3.6, z, 0.4, 7.2, 0.4, 0x3a3c40);
+        sb.box(cx, 7.1, d.y + d.h / 2, 0.6, 0.5, d.h, 0x3a3c40);
+        for (let z = d.y + 3; z < d.y + d.h - 1; z += 5.2) {
+          sb.box(cx + 0.35, 6.2, z, 0.3, 1.2, 0.5, 0x1a1a1a);
+          G(cx, z).box(cx + 0.52, 6.5, z, 0.05, 0.22, 0.22, chance(rng, 0.5) ? 0xff2a1a : 0x2aff6a);
+        }
+        break;
+      }
       case 'pitch': { // the football pitch: grass gone long, its white lines, the centre circle, the goalmouths
         fb.floor(d.x - 1, d.y - 1, d.x + d.w + 1, d.y + d.h + 1, 0.17, 0x22361f);
         for (let k = 0; k * 2.4 < d.w; k++) if (k % 2) fb.floor(d.x + k * 2.4, d.y, Math.min(d.x + d.w, d.x + k * 2.4 + 2.4), d.y + d.h, 0.172, 0x263c22); // mown stripes
@@ -419,6 +459,13 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
       for (const o of [-0.75, 0.75]) fb.ribbon(side(o), 0.14, 0.04, 0x6a6660);
       continue;
     }
+    if (p.kind === 'rail') { // a ladder of points: ballast, sleepers, the two rails
+      const a = p.pts[0]!, b = p.pts[p.pts.length - 1]!, l = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / l, uz = (b.y - a.y) / l;
+      fb.ribbon(p.pts, 2.4, 0.165, 0x2c2723);
+      for (let t = 0.6; t < l; t += 1.1) fb.ribbon([{ x: a.x + ux * t - uz * 1.1, y: a.y + uz * t + ux * 1.1 }, { x: a.x + ux * t + uz * 1.1, y: a.y + uz * t - ux * 1.1 }], 0.35, 0.17, 0x3a2a1e);
+      for (const o of [-0.6, 0.6]) fb.ribbon(side(o), 0.12, 0.25, 0x8a8c90);
+      continue;
+    }
     if (p.kind === 'boulevard') { // a boulevard: two carriageways, their lane lines, a planted strip down the middle
       for (let k = 0; k < p.pts.length - 1; k++) {
         const seg = p.pts.slice(k, k + 2), sf = F(seg[0]!.x, seg[0]!.y);
@@ -517,9 +564,9 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         if (!woods) s.box(cx, -0.2, b.y - 0.15, b.w, 0.7, 0.3, 0x3a3c40); // the quay edge (a river has a bank)
         break;
       }
-      case 'tower': case 'building': if (redZone && b.kind === 'building') cityFront(b, false); else tower(b, 0.2, 0.12); break;
+      case 'tower': case 'building': if ((redZone || yards) && b.kind === 'building') cityFront(b, false); else tower(b, 0.2, 0.12); break;
       case 'shop': {
-        if (redZone) { cityFront(b, true); break; }
+        if (redZone || yards) { cityFront(b, true); break; }
         tower(b, 0.08, 0.3);
         // awning and a lit window on the street side
         const awn = pick(rng, [0x7a2a24, 0x245a6a, 0x6a5a24, 0x3a3a44]);
@@ -544,7 +591,7 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
       case 'container': {
         const col = CONTAINER_COLORS[Math.floor(b.tone * CONTAINER_COLORS.length)]!;
         const dark = new Color(col).multiplyScalar(0.55).getHex();
-        const tiers = b.height > 3 ? 2 : 1;
+        const tiers = b.height > 6 ? 3 : b.height > 3 ? 2 : 1;
         for (let t = 0; t < tiers; t++) {
           const c2 = t === 0 ? col : CONTAINER_COLORS[(Math.floor(b.tone * 7) + 2) % CONTAINER_COLORS.length]!;
           s.box(cx, t * 2.7 + 1.35, cz, b.w, 2.6, b.h, c2, new Color(c2).multiplyScalar(0.8).getHex());
@@ -755,6 +802,59 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         }
         s.facade('x-', b.x - 0.02, cz - 0.8, cz + 0.8, 0.1, 3.2, 0x2a1d14); // the west door, in the tower
         lights.push({ pos: new Vector3(tx, b.height + 4.6, cz + tw / 2 + 1), color: 0xf0e0b0, kind: 'lamp', broken: false });
+        break;
+      }
+      case 'boxcar': case 'tankcar': case 'hopper': case 'flatcar': case 'loco': { // wagons standing on the sidings
+        const along = b.w > b.h, L = along ? b.w : b.h, W = along ? b.h : b.w;
+        const bx = (l: number, h: number, w: number, y: number, o: number, c: number, t = c) => along ? s.box(cx + o, y, cz, l, h, w, c, t) : s.box(cx, y, cz + o, w, h, l, c, t);
+        bx(L - 1.2, 0.5, W - 0.6, 0.55, 0, 0x1a1a1a); // the underframe, the bogies
+        for (const o of [-L / 2 + 1.6, L / 2 - 1.6]) bx(2, 0.7, W - 0.4, 0.4, o, 0x141414);
+        const c = new Color(b.kind === 'loco' ? pick(rng, [0xb8902a, 0x2a4a7a, 0x8a2a22]) : pick(rng, [0x6a3424, 0x4a3a2e, 0x3a4a3a, 0x5a5048, 0x2a3a4a])).multiplyScalar(0.8 + b.tone * 0.3).getHex();
+        const dark = new Color(c).multiplyScalar(0.75).getHex();
+        if (b.kind === 'boxcar') {
+          bx(L, b.height - 0.9, W, 0.9 + (b.height - 0.9) / 2, 0, c, dark);
+          if (along) for (const sd of [1, -1]) s.facade(sd > 0 ? 'z+' : 'z-', cz + sd * (W / 2 + 0.02), cx - 1.2, cx + 1.2, 1.0, b.height - 0.2, dark);
+          else for (const sd of [1, -1]) s.facade(sd > 0 ? 'x+' : 'x-', cx + sd * (W / 2 + 0.02), cz - 1.2, cz + 1.2, 1.0, b.height - 0.2, dark);
+          if (chance(rng, 0.3)) bx(L * 0.6, 0.05, W * 0.6, b.height + 0.03, 0, 0x2a2a2a); // a tarp over a hole in the roof
+        } else if (b.kind === 'tankcar') {
+          if (along) { const mk = s.mark(); s.prism(cx, 2.1, cz, W / 2 - 0.15, L - 0.8, 10, c, dark); s.tiltZ(mk, Math.PI / 2, cx, 2.1); } // the barrel, lying along the wagon
+          else bx(L - 0.8, W - 0.3, W - 0.3, 2.1, 0, c, dark);
+          bx(1.2, 0.5, 1.2, b.height - 0.1, 0, dark); // the dome
+          bx(0.1, 0.4, W + 0.1, 2.1, -L * 0.3, 0xd8c8a0); // a hazard band
+        } else if (b.kind === 'hopper') {
+          bx(L, b.height - 1.6, W, 1.6 + (b.height - 1.6) / 2, 0, c, 0x2a2622);
+          for (const o of [-L / 4, L / 4]) bx(L / 3, 0.8, W - 0.8, 1.0, o, dark);
+        } else if (b.kind === 'flatcar') {
+          bx(L, 0.35, W, 1.05, 0, 0x3a3a3c);
+          if (b.height > 2) { const cc = CONTAINER_COLORS[Math.floor(b.tone * CONTAINER_COLORS.length)]!; bx(L - 0.6, 2.6, W - 0.2, 2.55, 0, cc, new Color(cc).multiplyScalar(0.8).getHex()); }
+        } else { // a locomotive: the long hood, the cab at one end, its lights
+          bx(L * 0.62, 2.6, W - 0.6, 2.2, -L * 0.15, c, dark);
+          bx(L * 0.24, 3.3, W, 2.55, L * 0.32, c, dark);
+          bx(L * 0.24 - 0.4, 0.8, W + 0.04, 3.2, L * 0.32, 0x141a20); // the cab's windows
+          bx(0.3, 0.3, W * 0.8, 1.3, -L / 2 + 0.1, 0xd8b020); // the stripe on its nose
+          if (chance(rng, 0.4)) G(cx, cz).box(along ? cx - L / 2 - 0.02 : cx, 2.8, along ? cz : cz - L / 2 - 0.02, along ? 0.05 : 0.4, 0.3, along ? 0.4 : 0.05, 0xfff0c0);
+        }
+        break;
+      }
+      case 'signalbox': { // the yard's control tower: a brick shaft, the glazed cab on top looking over the yard, lit
+        s.box(cx, (b.height - 3.4) / 2, cz, b.w - 1.6, b.height - 3.4, b.h - 1.6, 0x4a2e24, 0x3a3a3c);
+        s.box(cx, b.height - 1.7, cz, b.w, 3.4, b.h, 0x2a3036, 0x2a2c30);
+        for (const [face, plane, a0, a1] of [['z+', b.y + b.h + 0.02, b.x + 0.3, b.x + b.w - 0.3], ['z-', b.y - 0.02, b.x + 0.3, b.x + b.w - 0.3], ['x+', b.x + b.w + 0.02, b.y + 0.3, b.y + b.h - 0.3], ['x-', b.x - 0.02, b.y + 0.3, b.y + b.h - 0.3]] as const) g.facade(face, plane, a0, a1, b.height - 2.9, b.height - 0.9, 0xd8c890);
+        s.box(cx, b.height + 0.25, cz, b.w + 0.6, 0.5, b.h + 0.6, 0x2a2a2a);
+        for (let y = 1.2; y < b.height - 4; y += 3) s.facade('z+', b.y + b.h - 0.78, cx - 0.5, cx + 0.5, y, y + 1.4, 0x14171c);
+        lights.push({ pos: new Vector3(cx, b.height - 2, cz), color: 0xffd890, kind: 'lamp', broken: false });
+        break;
+      }
+      case 'engineshed': { // the engine shed: soot-black brick, a roof of smoke vents, four arched doors to the tracks
+        const front = b.north ? b.y - 0.02 : b.y + b.h + 0.02, face = b.north ? 'z-' : 'z+';
+        s.box(cx, b.height / 2, cz, b.w, b.height, b.h, 0x3a2620, 0x2a2a2c);
+        for (let k = 0; k < 4; k++) {
+          const dx = b.x + 3 + k * 8;
+          s.facade(face, front, dx - 2.2, dx + 2.2, 0, 5.6, 0x0a0a0b);
+          s.facade(face, front + (b.north ? -0.01 : 0.01), dx - 2.5, dx + 2.5, 5.6, 6.1, 0x6a5a48);
+          s.box(dx, b.height + 0.35, cz, 2.4, 0.7, b.h - 3, 0x2a2a2c, 0x161616); // the smoke vents along the roof
+        }
+        for (let z = b.y + 2; z < b.y + b.h - 2; z += 3) { s.facade('x+', b.x + b.w + 0.02, z, z + 1.4, 3, 6, 0x14171c); s.facade('x-', b.x - 0.02, z, z + 1.4, 3, 6, 0x14171c); }
         break;
       }
       case 'twall': { // the army's T-walls: tall concrete slabs side by side on their feet, a red band, stencils; or one pushed over

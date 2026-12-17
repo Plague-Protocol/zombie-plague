@@ -1,5 +1,5 @@
 {
-  "version": 13,
+  "version": 14,
   "story": {
     "tier": [
       [],
@@ -195,6 +195,16 @@
         ],
         "done": [
           "Sam|The sewer plan. The way down is marked: {way}. Let's go."
+        ]
+      },
+      "yards": {
+        "objective": "Find the yard plan in the control tower",
+        "short": "the yard plan",
+        "brief": [
+          "Emergency Radio|The control tower has the yard plan. It shows where the army set the helicopter down. Find it."
+        ],
+        "done": [
+          "Sam|The yard plan. The helicopter is marked: {way}. Let's go."
         ]
       }
     }
@@ -1934,6 +1944,137 @@
           "Sam|Every alarm on the level is going. Move, now."
         ]
       }
+    ],
+    [
+      {
+        "id": "signal-box",
+        "kind": "collect",
+        "verb": "FIT THEM",
+        "scene": "signal-levers",
+        "themes": [
+          "yards"
+        ],
+        "parts": {
+          "count": 3,
+          "item": "fuse",
+          "name": "fuses",
+          "objective": "Find the signal box's fuses ({got}/{of})",
+          "fit": "Put the fuses in the signal box",
+          "ready": "Sam|Three fuses. Now the signal box."
+        },
+        "objective": "Get the signal box working",
+        "short": "the signal box",
+        "brief": [
+          "Emergency Radio|The yard's lights are on the signal box's circuit, and its fuses were pulled when the staff left. The pilot needs those lights to see the yard. Three spare fuses are in the yard somewhere."
+        ],
+        "done": [
+          "Sam|The board's lit up. Every lamp in the yard just came on."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "co-pilot",
+        "kind": "hold",
+        "verb": "TALK",
+        "effect": "escort-start",
+        "scene": "loco-cab",
+        "themes": [
+          "yards"
+        ],
+        "escort": {
+          "name": "Flight Officer Ama",
+          "skin": "humanFemaleA",
+          "behind": "Sam|Stay behind me, Ama. We're nearly there."
+        },
+        "objective": "Find the co-pilot hiding in a locomotive's cab",
+        "short": "the locomotive",
+        "brief": [
+          "Emergency Radio|The helicopter's co-pilot went for fuel and never came back. She is hiding in a locomotive's cab. The helicopter can't fly without her."
+        ],
+        "done": [
+          "Flight Officer Ama|I locked myself in when they came over the tracks. I could hear them on the roof all night.",
+          "Sam|The army has a tent by the helicopter. Let's go."
+        ]
+      },
+      {
+        "id": "army-tent",
+        "kind": "hold",
+        "verb": "BRING IN",
+        "effect": "escort-end",
+        "needsEscort": true,
+        "scene": "staging-tent",
+        "objective": "Take the co-pilot to the army's tent (she follows you)",
+        "short": "the army's tent",
+        "brief": [
+          "Sam|The army's tent. Keep her close."
+        ],
+        "done": [
+          "Soldier|Ama! Get her to the helicopter. You, take this, it's the last of our ammunition.",
+          "Sam|Tell the pilot to wait for me."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "tank-valve",
+        "kind": "hold",
+        "verb": "SHUT IT",
+        "seconds": 4,
+        "scene": "tank-valve",
+        "themes": [
+          "yards"
+        ],
+        "objective": "Shut the valve on the leaking tank wagon",
+        "short": "the tank wagon",
+        "brief": [
+          "Emergency Radio|A tank wagon in the yard is leaking fuel across the tracks. One spark and the yard goes up, the helicopter with it. Shut its valve by hand."
+        ],
+        "done": [
+          "Sam|Shut. The whole yard stinks of it. Nobody light anything."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "goods-shed",
+        "kind": "clear",
+        "clear": 6,
+        "verb": "FIGHT",
+        "scene": "goods-shed",
+        "themes": [
+          "yards"
+        ],
+        "objective": "Kill the infected at the goods shed",
+        "short": "the goods shed",
+        "brief": [
+          "Emergency Radio|Yard workers barricaded themselves in the goods shed. The infected are at its doors. Clear them."
+        ],
+        "done": [
+          "Sam|That's the doors clear. Get out while you can."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "loco-horn",
+        "kind": "hold",
+        "verb": "SOUND IT",
+        "seconds": 2,
+        "effect": "lure",
+        "scene": "loco-horn",
+        "themes": [
+          "yards"
+        ],
+        "objective": "Sound a shunting engine's horn",
+        "short": "the engine's horn",
+        "brief": [
+          "Emergency Radio|There's a shunting engine near here with power still in it. Lean on its horn and every one of them in the yard will go to it."
+        ],
+        "done": [
+          "Sam|They heard that in the city. Move, now."
+        ]
+      }
     ]
   ],
   "optional": [
@@ -1975,6 +2116,9 @@
         },
         "redzone": {
           "objective": "Extra: get fuel from the abandoned cars (costs time)"
+        },
+        "yards": {
+          "objective": "Extra: get fuel from the lorries (costs time)"
         }
       }
     },
@@ -2030,6 +2174,9 @@
         },
         "redzone": {
           "objective": "Extra: help the survivor in the office block (costs time)"
+        },
+        "yards": {
+          "objective": "Extra: help the survivor in the crew room (costs time)"
         }
       }
     }
@@ -2258,7 +2405,7 @@
         {
           "card": "CHAPTER TWO",
           "sub": "The freight yards. Get to the helicopter.",
-          "theme": "rail",
+          "theme": "yards",
           "exit": "heli",
           "way": "the helicopter",
           "steps": 2,
@@ -2268,12 +2415,12 @@
             "Emergency Radio|Helicopter warming up in the yards. Anyone with the cure, get here now."
           ],
           "light": {
-            "fog": "#120e0a",
-            "sky": "#6a5c50",
-            "ground": "#1e1812",
-            "moon": "#d8c0a8",
-            "lamp": "#ff9a48",
-            "haze": 0.85
+            "fog": "#14100c",
+            "sky": "#726050",
+            "ground": "#241c16",
+            "moon": "#e0c4a8",
+            "lamp": "#ffa050",
+            "haze": 0.9
           }
         }
       ],
