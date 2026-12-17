@@ -98,6 +98,7 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
   const estate = map.theme === 'pinecrest'; // the gated estate: the drive and its closes, villas, the clubhouse
   const campus = map.theme === 'research'; // the research campus behind its fence, the quad, the landing ground
   const midtown = map.theme === 'midtown'; // Port Halden's downtown: the towers, the El, the park, the harbour
+  const kess = redZone || yards; // Kessington: an old brick city, its streets cobbled, cast-iron lamps
   const docks = map.theme === 'harbour'; // Port Halden's docks: the piers and basins, the ships, the cranes, the army's wall
   const forest = woods || lakeside || estate || campus; // tall pines and oaks whose crowns open over you
   const noGrid = woods || dust || drowned || burntMile || zero || redZone || yards || lakeside || estate || campus || midtown || docks;
@@ -538,6 +539,30 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
   for (const p of map.paths ?? []) {
     const mid = p.pts[Math.floor(p.pts.length / 2)]!, fb = F(mid.x, mid.y);
     const side = (o: number) => p.pts.map((q, k) => { const a = p.pts[Math.max(0, k - 1)]!, b = p.pts[Math.min(p.pts.length - 1, k + 1)]!, l = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: q.x - ((b.y - a.y) / l) * o, y: q.y + ((b.x - a.x) / l) * o }; });
+    if (p.kind === 'street' && kess) { // Kessington: granite setts gone dark with the soot, a gutter each side, narrow flags
+      for (let k = 0; k < p.pts.length - 1; k++) {
+        const seg = p.pts.slice(k, k + 2), sf = F(seg[0]!.x, seg[0]!.y);
+        sf.ribbon(seg, p.w + 3.0, 0.02, 0x403d38).ribbon(seg, p.w + 0.5, 0.025, 0x5e5a52).ribbon(seg, p.w, 0.03, 0x2e2a26);
+        const a = seg[0]!, b = seg[1]!, l = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / l, uz = (b.y - a.y) / l;
+        for (let t = 0.4; t < l; t += 1.3) { // the courses of setts, across the street
+          const x = a.x + ux * t, z = a.y + uz * t;
+          sf.ribbon([{ x: x - uz * (p.w / 2 - 0.2), y: z + ux * (p.w / 2 - 0.2) }, { x: x + uz * (p.w / 2 - 0.2), y: z - ux * (p.w / 2 - 0.2) }], 0.12, 0.034, 0x24211e);
+        }
+        if (chance(rng, 0.3)) sf.disc(a.x + ux * range(rng, 0, l), a.y + uz * range(rng, 0, l), range(rng, 0.6, 1.4), 0.036, 0x1a2024, 7, 0.5, int(rng, 1, 1e6)); // a puddle
+      }
+      for (const o of [-(p.w / 2 - 0.5), p.w / 2 - 0.5]) fb.ribbon(side(o), 0.35, 0.035, 0x23201c);
+      continue;
+    }
+    if (p.kind === 'street' && midtown) { // Port Halden: smooth tarmac, a white line down the middle, yellow lines at the kerbs
+      for (let k = 0; k < p.pts.length - 1; k++) {
+        const seg = p.pts.slice(k, k + 2), sf = F(seg[0]!.x, seg[0]!.y);
+        sf.ribbon(seg, p.w + 3.4, 0.02, 0x55554f).ribbon(seg, p.w + 0.4, 0.025, 0x77756e).ribbon(seg, p.w, 0.03, 0x1d1f21);
+        const a = seg[0]!, b = seg[1]!, l = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / l, uz = (b.y - a.y) / l;
+        for (let t = 0.5; t < l - 1; t += 4) sf.ribbon([{ x: a.x + ux * t, y: a.y + uz * t }, { x: a.x + ux * (t + 2), y: a.y + uz * (t + 2) }], 0.16, 0.035, 0x9a9a92);
+      }
+      for (const o of [-(p.w / 2 - 0.4), p.w / 2 - 0.4]) fb.ribbon(side(o), 0.12, 0.035, 0x8a7a2a);
+      continue;
+    }
     if (p.kind === 'street') { // an old street: pavements of grey flags, tarmac patched and potholed, the centre line nearly gone
       for (let k = 0; k < p.pts.length - 1; k++) {
         const seg = p.pts.slice(k, k + 2), sf = F(seg[0]!.x, seg[0]!.y);
@@ -569,6 +594,16 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         const seg = p.pts.slice(k, k + 2), sf = F(seg[0]!.x, seg[0]!.y);
         sf.ribbon(seg, p.w + 0.7, 0.022, 0x6a6a66).ribbon(seg, p.w, 0.03, 0x2a2b2d);
       }
+      continue;
+    }
+    if (p.kind === 'boulevard' && kess) { // Kessington's boulevards: setts, a stone refuge down the middle for the plane
+      // trees, the tram lines either side of it
+      for (let k = 0; k < p.pts.length - 1; k++) {
+        const seg = p.pts.slice(k, k + 2), sf = F(seg[0]!.x, seg[0]!.y);
+        sf.ribbon(seg, p.w + 3.4, 0.02, 0x403d38).ribbon(seg, p.w + 0.5, 0.025, 0x5e5a52).ribbon(seg, p.w, 0.03, 0x2e2a26);
+        sf.ribbon(seg, 2.9, 0.05, 0x5e5a52).ribbon(seg, 2.4, 0.07, 0x45413a);
+      }
+      for (const o of [-3.9, -2.5, 2.5, 3.9]) fb.ribbon(side(o), 0.13, 0.04, 0x6a6660);
       continue;
     }
     if (p.kind === 'boulevard') { // a boulevard: two carriageways, their lane lines, a planted strip down the middle
@@ -709,7 +744,7 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         if (!woods) s.box(cx, -0.2, b.y - 0.15, b.w, 0.7, 0.3, 0x3a3c40); // the quay edge (a river has a bank)
         break;
       }
-      case 'tower': case 'building': if (midtown && b.kind === 'tower') glassTower(b); else if ((redZone || yards || midtown || docks) && b.kind === 'building') cityFront(b, false); else if (lakeside && b.kind === 'building') lodge(b, false); else tower(b, 0.2, 0.12); break;
+      case 'tower': case 'building': if (midtown && b.kind === 'tower') glassTower(b); else if (kess && b.kind === 'tower') { if (b.height >= 28) councilBlock(b); else cityFront(b, false); } else if ((redZone || yards || midtown || docks) && b.kind === 'building') cityFront(b, false); else if (lakeside && b.kind === 'building') lodge(b, false); else tower(b, 0.2, 0.12); break;
       case 'boathouse': boathouse(b); break;
       case 'pillar': // a column of the El: riveted steel, flared at its foot, a brace up under the deck
         s.box(cx, b.height / 2, cz, b.w, b.height, b.h, 0x4a3a2e, 0x3a2e26).box(cx, 0.3, cz, b.w + 0.5, 0.6, b.h + 0.5, 0x5a5854);
@@ -1725,14 +1760,49 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
     }
   }
 
+  /** Kessington's council tower block: grey concrete panels, a balcony slab along each floor with the washing still on
+   * some, the stair and lift core up one end, a few windows lit, the roof's water tank. */
+  function councilBlock(b: Building): void {
+    const cx = b.x + b.w / 2, cz = b.y + b.h / 2, s = S(cx, cz), g = G(cx, cz);
+    const c = new Color().setHSL(0.08, 0.04, 0.36 + b.tone * 0.1);
+    s.box(cx, b.height / 2, cz, b.w, b.height, b.h, c.getHex(), 0x3a3b3d);
+    const alongX = b.w >= b.h, len = alongX ? b.w : b.h;
+    s.box(alongX ? b.x - 1 : cx, b.height / 2 + 1, alongX ? cz : b.y - 1, alongX ? 2 : b.w * 0.4, b.height + 2, alongX ? b.h * 0.4 : 2, c.clone().multiplyScalar(0.85).getHex(), 0x3a3b3d); // the core
+    const face = alongX ? 'z+' : 'x+', plane = alongX ? b.y + b.h : b.x + b.w, a0 = alongX ? b.x : b.y;
+    for (let y = 3; y < b.height - 1; y += 2.8) {
+      if (alongX) s.box(cx, y - 0.1, b.y + b.h + 0.5, b.w, 0.2, 1, 0x6a6864); else s.box(b.x + b.w + 0.5, y - 0.1, cz, 1, 0.2, b.h, 0x6a6864); // the balcony slab
+      for (let u = a0 + 0.8; u < a0 + len - 1.2; u += 2.2) {
+        if (chance(rng, 0.08)) g.facade(face, plane + 0.01, u, u + 1.2, y + 0.5, y + 1.9, pick(rng, [0xffd27a, 0xe8e0c8, 0x9ab0d0]));
+        else s.facade(face, plane, u, u + 1.2, y + 0.5, y + 1.9, chance(rng, 0.15) ? 0x070809 : 0x161a20);
+        if (chance(rng, 0.05)) s.facade(face, plane + 0.9, u, u + 1.4, y + 0.6, y + 1.1, pick(rng, [0xc8c0b0, 0x8a3a2a, 0x3a5a8a])); // washing
+      }
+    }
+    for (const [f, pl] of (alongX ? [['z-', b.y]] : [['x-', b.x]]) as Array<['z-' | 'x-', number]>) for (let y = 3; y < b.height - 1; y += 2.8) for (let u = a0 + 1; u < a0 + len - 1.2; u += 2.6) s.facade(f, pl - 0.01, u, u + 0.9, y + 0.6, y + 1.6, 0x161a20);
+    s.box(cx, b.height + 1, cz, Math.min(4, b.w * 0.5), 2, Math.min(3, b.h * 0.5), 0x4a4a48);
+  }
+
   function cityFront(b: Building, shop: boolean): void {
     const cx = b.x + b.w / 2, cz = b.y + b.h / 2;
     const s = S(cx, cz), g = G(cx, cz);
-    const brick = b.tone < 0.6;
-    const wall = brick ? new Color().setHSL(0.025 + b.tone * 0.03, 0.42, 0.26 + b.tone * 0.1) : new Color().setHSL(0.1, 0.2, 0.42 + (b.tone - 0.6) * 0.3);
-    const trim = brick ? 0xa89a84 : new Color(wall).multiplyScalar(0.82).getHex();
+    // Kessington: soot-dark red brick, white sashes, stone bands, slate roofs; Port Halden's downtown: pale stone, wide
+    // windows between stone piers, flat roofs; the docks: either
+    const brick = kess || (!midtown && b.tone < 0.6);
+    const wall = kess ? new Color().setHSL(0.015 + b.tone * 0.035, 0.45, 0.22 + b.tone * 0.1)
+      : midtown ? new Color().setHSL(0.1 + b.tone * 0.03, 0.14, 0.5 + b.tone * 0.14)
+      : brick ? new Color().setHSL(0.025 + b.tone * 0.03, 0.42, 0.26 + b.tone * 0.1) : new Color().setHSL(0.1, 0.2, 0.42 + (b.tone - 0.6) * 0.3);
+    const trim = kess ? 0xb8ae98 : brick ? 0xa89a84 : new Color(wall).multiplyScalar(0.82).getHex();
     s.box(cx, b.height / 2, cz, b.w, b.height, b.h, wall.getHex(), 0x2e2f31);
-    s.box(cx, b.height + 0.35, cz, b.w + 0.3, 0.7, b.h + 0.3, trim, 0x3a3b3d); // the cornice and the parapet over it
+    const pitched = kess && !shop && b.height < 16 && Math.min(b.w, b.h) < 14;
+    if (pitched) { // a slate roof, its ridge along the longer side, a dormer or two
+      const alongX = b.w >= b.h;
+      s.gable(cx, cz, b.w + 0.5, b.h + 0.5, b.height, Math.min(3.2, Math.min(b.w, b.h) * 0.32), alongX, 0x2a2d33, wall.getHex());
+      for (let k = int(rng, 0, 2); k > 0; k--) {
+        const u = range(rng, 0.25, 0.75), dx = alongX ? b.x + b.w * u : cx + b.w * 0.2, dz = alongX ? cz + b.h * 0.2 : b.y + b.h * u;
+        s.box(dx, b.height + 0.9, dz, 1.2, 1.2, 1.2, 0x2a2d33);
+        g.facade(alongX ? 'z+' : 'x+', alongX ? dz + 0.61 : dx + 0.61, (alongX ? dx : dz) - 0.35, (alongX ? dx : dz) + 0.35, b.height + 0.5, b.height + 1.2, chance(rng, 0.2) ? 0xffd27a : 0x14171c);
+      }
+    } else s.box(cx, b.height + 0.35, cz, b.w + 0.3, 0.7, b.h + 0.3, trim, 0x3a3b3d); // the cornice and the parapet over it
+    if (midtown && !shop && b.w > 7 && b.h > 7) s.box(cx + range(rng, -1, 1), b.height + 1.4, cz + range(rng, -1, 1), b.w * 0.35, 1.4, b.h * 0.3, 0x5a5c5e, 0x6a6c6e); // the plant room on the roof
     const faces: Array<['x+' | 'x-' | 'z+' | 'z-', number, number, number]> = [
       ['z+', b.y + b.h + 0.02, b.x, b.x + b.w], ['z-', b.y - 0.02, b.x, b.x + b.w],
       ['x+', b.x + b.w + 0.02, b.y, b.y + b.h], ['x-', b.x - 0.02, b.y, b.y + b.h],
@@ -1747,21 +1817,25 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
       if (r < 0.4) s.facade(face, plane, a0 + 0.6, a1 - 0.6, 0.5, 2.8, 0x5a5c60); // the shutter down
       else if (r < 0.55) g.facade(face, plane + out, a0 + 0.6, a1 - 0.6, 0.5, 2.8, 0xd8b878); // still lit inside
       else { s.facade(face, plane, a0 + 0.6, a1 - 0.6, 0.5, 2.8, 0x101317); if (r > 0.85) s.disc(face[0] === 'z' ? cx : plane + (face[1] === '+' ? 1 : -1), face[0] === 'z' ? plane + (face[1] === '+' ? 1 : -1) : cz, 1, 0.02, 0x5a6068, 8, 0.6, int(rng, 1, 1e6)); }
-      const cols = Math.max(1, Math.floor(span / 2.2)), step = span / cols;
+      const cols = Math.max(1, Math.floor(span / (midtown ? 2.6 : 2.2))), step = span / cols;
       for (let f = 0; f < floors; f++) {
         const y0 = 4.5 + f * 3;
+        if (kess) s.facade(face, plane + out * 0.3, a0, a1, y0 - 0.5, y0 - 0.3, trim); // a stone band at each floor
         for (let c = 0; c < cols; c++) {
-          const w0 = a0 + c * step + step * 0.3, w1 = w0 + step * 0.4;
-          if (chance(rng, 0.06)) g.facade(face, plane + out, w0, w1, y0, y0 + 1.8, pick(rng, [0xffd27a, 0xffc36a]));
-          else s.facade(face, plane, w0, w1, y0, y0 + 1.8, chance(rng, 0.12) ? 0x070809 : 0x161a20);
-          s.facade(face, plane + out * 0.5, w0 - 0.12, w1 + 0.12, y0 - 0.15, y0, trim); // the sill
+          const ww = midtown ? 0.7 : kess ? 0.36 : 0.4, w0 = a0 + c * step + step * (1 - ww) / 2, w1 = w0 + step * ww, wy1 = y0 + (kess ? 2.1 : 1.8);
+          if (kess) s.facade(face, plane + out * 0.4, w0 - 0.1, w1 + 0.1, y0 - 0.08, wy1 + 0.1, 0xd8d4c8); // the white sash frame
+          if (chance(rng, 0.06)) g.facade(face, plane + out, w0, w1, y0, wy1, pick(rng, [0xffd27a, 0xffc36a]));
+          else s.facade(face, plane + out * (kess ? 0.6 : 0), w0, w1, y0, wy1, chance(rng, 0.12) ? 0x070809 : midtown ? 0x1a2230 : 0x161a20);
+          if (kess) s.facade(face, plane + out * 0.8, w0, w1, (y0 + wy1) / 2 - 0.05, (y0 + wy1) / 2 + 0.05, 0xd8d4c8); // the meeting rail
+          else s.facade(face, plane + out * 0.5, w0 - 0.12, w1 + 0.12, y0 - 0.15, y0, trim); // the sill
         }
       }
     }
-    for (let k = shop ? 0 : int(rng, 1, 3); k > 0; k--) { // chimney stacks, their pots
+    for (let k = shop || midtown ? 0 : int(rng, 1, 3); k > 0; k--) { // chimney stacks, their pots
       const x = b.x + range(rng, 0.8, b.w - 0.8), z = b.y + range(rng, 0.8, b.h - 0.8);
-      s.box(x, b.height + 1.1, z, 1.2, 2.2, 0.7, wall.clone().multiplyScalar(0.85).getHex(), 0x2a2a2a);
-      s.prism(x - 0.25, b.height + 2.4, z, 0.14, 0.5, 6, 0x8a5a3a).prism(x + 0.25, b.height + 2.4, z, 0.14, 0.5, 6, 0x8a5a3a);
+      const ch = pitched ? 2.2 : 0;
+      s.box(x, b.height + 1.1 + ch / 2, z, 1.2, 2.2 + ch, 0.7, wall.clone().multiplyScalar(0.85).getHex(), 0x2a2a2a);
+      s.prism(x - 0.25, b.height + 2.4 + ch, z, 0.14, 0.5, 6, 0x8a5a3a).prism(x + 0.25, b.height + 2.4 + ch, z, 0.14, 0.5, 6, 0x8a5a3a);
     }
     if (shop) { const awn = pick(rng, [0x7a2a24, 0x245a6a, 0x6a5a24, 0x3a3a44]); s.box(cx, 2.9, b.y + b.h + 0.6, b.w * 0.8, 0.15, 1.2, awn); }
   }
@@ -1925,6 +1999,26 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
   function lamp(b: Building): void {
     const cx = b.x + b.w / 2, cz = b.y + b.h / 2;
     const s = S(cx, cz), g = G(cx, cz);
+    if (kess) { // a cast-iron lamp: a fluted post on its plinth, the ladder bar, a four-paned lantern with its cap
+      const IRON = 0x1c2620, H = 4.6;
+      s.box(cx, 0.35, cz, 0.42, 0.7, 0.42, IRON).box(cx, H / 2, cz, 0.16, H, 0.16, IRON).box(cx, H - 0.9, cz, 0.9, 0.08, 0.08, IRON);
+      const dead = next(rng) < 0.35, broken = next(rng) < 0.4;
+      g.box(cx, H + 0.35, cz, 0.42, 0.6, 0.42, dead ? 0x2a2a2a : lampColor);
+      s.cone(cx, H + 0.65, cz, 0.32, 0.35, 4, IRON);
+      if (!dead) lights.push({ pos: new Vector3(cx, H + 0.2, cz), color: lampColor, kind: 'lamp', broken });
+      return;
+    }
+    if (midtown) { // a modern street light: a tall slim steel column, its arm out over the road, the lantern flat under it
+      const STEEL = 0x7a7c80, H = 8;
+      s.box(cx, H / 2, cz, 0.18, H, 0.18, STEEL, 0x8a8c90);
+      const nb = map.paths?.length ? map.paths.reduce((best, p) => { for (const q of p.pts) { const d = Math.hypot(q.x - cx, q.y - cz); if (d < best.d) best = { d, q }; } return best; }, { d: 1e9, q: { x: cx, y: cz + 1 } }) : { d: 0, q: { x: cx, y: cz + 1 } };
+      const ddx = nb.q.x - cx, ddz = nb.q.y - cz, dl = Math.hypot(ddx, ddz) || 1, ox = (ddx / dl) * 1.8, oz = (ddz / dl) * 1.8;
+      s.box(cx + ox / 2, H, cz + oz / 2, Math.abs(ox) + 0.12, 0.1, Math.abs(oz) + 0.12, STEEL);
+      const dead = next(rng) < 0.3, broken = next(rng) < 0.3;
+      g.box(cx + ox, H - 0.12, cz + oz, 0.9, 0.12, 0.9, dead ? 0x2a2a2a : 0xe8ecf0);
+      if (!dead) lights.push({ pos: new Vector3(cx + ox, H - 0.4, cz + oz), color: lampColor, kind: 'lamp', broken });
+      return;
+    }
     const i = Math.floor((cx - STREET) / PITCH), j = Math.floor((cz - STREET) / PITCH);
     const bcx = STREET + i * PITCH + BLOCK / 2, bcz = STREET + j * PITCH + BLOCK / 2;
     const dx = Math.sign(cx - bcx) || 1, dz = Math.sign(cz - bcz) || 1;
