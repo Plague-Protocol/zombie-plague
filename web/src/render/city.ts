@@ -78,6 +78,8 @@ const PALETTE: Partial<Record<Theme, Palette>> = {
   research: { asphalt: 0x182014, beyond: 0x10150d, top: {}, wall: (t) => new Color().setHSL(0.08 + t * 0.03, 0.2, 0.42 + t * 0.12), burnt: 0.08 },
   // Port Halden's downtown: worn tarmac and grey flags, sandstone and brick offices, the glass towers over them
   midtown: { asphalt: 0x232528, beyond: 0x1a1b1e, top: {}, wall: (t) => new Color().setHSL(0.07 + t * 0.04, 0.16, 0.3 + t * 0.14), burnt: 0.08 },
+  // Port Halden's docks: oily tarmac and granite setts, yellow-grey stock brick gone black with soot and salt
+  harbour: { asphalt: 0x242322, beyond: 0x1b1a19, top: {}, wall: (t) => new Color().setHSL(0.09 + t * 0.03, 0.24, 0.28 + t * 0.12), burnt: 0.06 },
   ruins: { asphalt: 0x222222, beyond: 0x151413, top: { park: 0x2a2826, outskirts: 0x2a2725, residential: 0x2c2a28, industrial: 0x2a2a2a, downtown: 0x34332f }, burnt: 0.6 },
 };
 
@@ -96,8 +98,9 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
   const estate = map.theme === 'pinecrest'; // the gated estate: the drive and its closes, villas, the clubhouse
   const campus = map.theme === 'research'; // the research campus behind its fence, the quad, the landing ground
   const midtown = map.theme === 'midtown'; // Port Halden's downtown: the towers, the El, the park, the harbour
+  const docks = map.theme === 'harbour'; // Port Halden's docks: the piers and basins, the ships, the cranes, the army's wall
   const forest = woods || lakeside || estate || campus; // tall pines and oaks whose crowns open over you
-  const noGrid = woods || dust || drowned || burntMile || zero || redZone || yards || lakeside || estate || campus || midtown;
+  const noGrid = woods || dust || drowned || burntMile || zero || redZone || yards || lakeside || estate || campus || midtown || docks;
   const rng = createRng(seed ^ 0x51ed);
   const n = Math.ceil(map.size / CHUNK);
   const solids = Array.from({ length: n * n }, () => new MeshBuilder());
@@ -480,6 +483,34 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         }
         break;
       }
+      case 'craneway': // the portal cranes' rails, set flush in the quayside's setts
+        for (const x of [d.x + 0.4, d.x + d.w - 0.4]) fb.box(x, 0.05, d.y + d.h / 2, 0.22, 0.1, d.h, 0x4a4c50, 0x7a7c80);
+        break;
+      case 'portal': { // a portal crane: its frame over the rails (the legs are solid), the machinery house turning on it,
+        // the cab, the jib luffed up and out over the water beside it, the hook hanging; a red light at the jib's head
+        const H = 9, cx = d.x + d.w / 2, cz = d.y + d.h / 2, R = 0x7a3226, R2 = 0x8a3c2e;
+        const west = map.buildings.some((o) => o.kind === 'water' && d.x - 4 > o.x && d.x - 4 < o.x + o.w && cz > o.y && cz < o.y + o.h);
+        const out = west ? -1 : 1;
+        for (const z of [d.y + 0.4, d.y + d.h - 0.4]) sb.box(cx, H + 0.4, z, d.w, 0.9, 0.7, R, R2); // the portal's girders
+        for (const x of [d.x + 0.4, d.x + d.w - 0.4]) sb.box(x, H + 0.4, cz, 0.7, 0.9, d.h, R, R2);
+        for (const z of [d.y + 0.4, d.y + d.h - 0.4]) for (let k = 0; k < 4; k++) sb.box(d.x + 0.8 + k * ((d.w - 1.6) / 3), H - 1.2, z, 0.12, 2.2, 0.12, R); // the bracing under them
+        sb.prism(cx, H + 1.1, cz, 2.2, 0.5, 12, 0x3a3a3c); // the slewing ring
+        sb.box(cx - out * 0.6, H + 2.8, cz, 4.2, 2.8, 3.6, R, 0x5a5a58); // the machinery house
+        sb.box(cx - out * 3.1, H + 2.2, cz, 1.4, 1.8, 2.6, 0x4a4a4a); // the counterweight
+        sb.box(cx + out * 1.9, H + 2.2, cz + 1.2, 1.4, 1.6, 1.3, 0xc8c4b8); // the cab
+        G(cx, cz).facade(west ? 'x-' : 'x+', cx + out * 2.62, cz + 0.6, cz + 1.8, H + 2.1, H + 2.8, 0xd8c890);
+        const N = 9, seg = 2;
+        for (let k = 0; k < N; k++) { // the jib, rising as it goes out
+          const x = cx + out * (2.4 + k * seg + seg / 2), y = H + 3.6 + k * 0.62;
+          S(x, cz).box(x, y, cz, seg + 0.1, 0.5, 0.9, R, R2);
+          if (k % 2 === 0) S(x, cz).box(x, y - 0.6, cz, 0.1, 0.9, 0.1, R);
+        }
+        const tipX = cx + out * (2.4 + N * seg), tipY = H + 3.6 + N * 0.62;
+        sb.box(cx - out * 0.4, H + 6.6, cz, 0.5, 4.2, 0.5, R); // the A-frame, the ties to the jib
+        S(tipX, cz).box(tipX, tipY / 2 + 1, cz, 0.05, tipY - 2, 0.05, 0x2a2a2a).box(tipX, 2.4, cz, 0.7, 0.8, 0.7, 0x3a3a3c); // the hook
+        G(tipX, cz).box(tipX, tipY + 0.4, cz, 0.3, 0.3, 0.3, 0xff3a2a);
+        break;
+      }
       case 'checkpoint': { // a floodlight mast, half the lamps dead
         const x = d.x, z = d.y;
         sb.box(x, 3.2, z, 0.2, 6.4, 0.2, 0x2a2b2e);
@@ -645,6 +676,20 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
           if (b.tone === 0) s.box(cx, 0.15, b.y + 0.2, b.w, 0.3, 0.4, 0x4a4a48, 0x6a6862); // the quay's edge
           break;
         }
+        if (docks) { // the basins: black water with the oil on it, granite quay walls round them, the fenders along them
+          const wy = 0.012;
+          s.floor(b.x, b.y, b.x + b.w, b.y + b.h, wy, 0x0a141a);
+          for (let z = b.y + range(rng, 3, 8); z < b.y + b.h - 1; z += range(rng, 6, 14)) if (chance(rng, 0.5)) { const x = b.x + range(rng, 0, Math.max(0.1, b.w - 6)); s.floor(x, z, Math.min(b.x + b.w, x + range(rng, 3, 10)), z + range(rng, 0.12, 0.3), wy + 0.004, chance(rng, 0.3) ? 0x2a2430 : 0x1e3038); }
+          const wall = (x0: number, z0: number, x1: number, z1: number) => s.box((x0 + x1) / 2, 0.12, (z0 + z1) / 2, x1 - x0, 0.3, z1 - z0, 0x4a4844, 0x6a6660);
+          wall(b.x, b.y, b.x + b.w, b.y + 0.4);
+          if (b.tone === 0) {
+            // (down the pier's side as far as its end: the water off its end beyond)
+            const pierEnd = (x: number) => map.buildings.find((o) => o.kind === 'water' && o.tone === 0.5 && Math.abs(x - o.x) < 0.5 || o.kind === 'water' && o.tone === 0.5 && Math.abs(x - o.x - o.w) < 0.5)?.y ?? b.y + b.h;
+            if (b.x > 0) { const e = pierEnd(b.x); wall(b.x, b.y, b.x + 0.4, e); for (let z = b.y + 4; z < e - 2; z += 7) s.box(b.x + 0.45, -0.1, z, 0.3, 0.7, 1.4, 0x141414); }
+            if (b.x + b.w < map.size) { const e = pierEnd(b.x + b.w); wall(b.x + b.w - 0.4, b.y, b.x + b.w, e); for (let z = b.y + 4; z < e - 2; z += 7) s.box(b.x + b.w - 0.45, -0.1, z, 0.3, 0.7, 1.4, 0x141414); }
+          }
+          break;
+        }
         if (lakeside) { // the lake: still, black-green water, the moon on it here and there
           const wy = 0.012;
           s.floor(b.x, b.y, b.x + b.w, b.y + b.h, wy, 0x0a171a);
@@ -664,7 +709,7 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         if (!woods) s.box(cx, -0.2, b.y - 0.15, b.w, 0.7, 0.3, 0x3a3c40); // the quay edge (a river has a bank)
         break;
       }
-      case 'tower': case 'building': if (midtown && b.kind === 'tower') glassTower(b); else if ((redZone || yards || midtown) && b.kind === 'building') cityFront(b, false); else if (lakeside && b.kind === 'building') lodge(b, false); else tower(b, 0.2, 0.12); break;
+      case 'tower': case 'building': if (midtown && b.kind === 'tower') glassTower(b); else if ((redZone || yards || midtown || docks) && b.kind === 'building') cityFront(b, false); else if (lakeside && b.kind === 'building') lodge(b, false); else tower(b, 0.2, 0.12); break;
       case 'boathouse': boathouse(b); break;
       case 'pillar': // a column of the El: riveted steel, flared at its foot, a brace up under the deck
         s.box(cx, b.height / 2, cz, b.w, b.height, b.h, 0x4a3a2e, 0x3a2e26).box(cx, 0.3, cz, b.w + 0.5, 0.6, b.h + 0.5, 0x5a5854);
@@ -727,6 +772,74 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         s.prism(cx, 1.1, cz, 0.3, 1.6, 8, 0x7a7670).prism(cx, 1.95, cz, 1.2, 0.25, 12, 0x7a7670, 0x5a5650);
         break;
       }
+      case 'ship': vessel(b.x, b.y, b.w, b.h, b.tone, -0.3); break;
+      case 'leg': // a portal crane's leg: riveted steel down to its bogie on the rail
+        s.box(cx, b.height / 2, cz, b.w, b.height, b.h, 0x7a3226, 0x8a3c2e).box(cx, 0.35, cz, b.w + 0.3, 0.7, b.h + 1.6, 0x2a2a2c);
+        break;
+      case 'shed': { // a transit shed down the pier: corrugated sides, a sliding door every few yards each side under the
+        // canopy, the roof's ridge along the pier, its number painted on the end
+        const wall = new Color().setHSL(0.3 + b.tone * 0.25, 0.1, 0.3 + b.tone * 0.08).getHex(), dark = new Color(wall).multiplyScalar(0.7).getHex();
+        s.box(cx, b.height / 2, cz, b.w, b.height, b.h, wall, wall).gable(cx, cz, b.w + 0.6, b.h + 0.4, b.height, 1.8, false, 0x2e3034, dark);
+        for (const [face, x, sx] of [['x+', b.x + b.w + 0.02, 1], ['x-', b.x - 0.02, -1]] as const) {
+          for (let z = b.y + 0.8; z < b.y + b.h - 0.4; z += 1.1) s.facade(face, x, z, z + 0.14, 0.2, b.height - 0.3, dark);
+          for (let z = b.y + 2; z < b.y + b.h - 4.4; z += 6) {
+            const open = chance(rng, 0.25);
+            s.facade(face, x + sx * 0.01, z, z + 3.8, 0, 4.4, open ? 0x0c0d0e : 0x4a4038);
+            if (open && chance(rng, 0.4)) g.facade(face, x + sx * 0.02, z + 0.4, z + 3.4, 0.1, 1.2, 0x8a6a3a);
+          }
+          s.box(x + sx * 0.7, 5, cz, 1.4, 0.18, b.h, 0x3a3c40, 0x4a4c50); // the canopy over the doors
+        }
+        for (const [face, z] of [['z+', b.y + b.h + 0.03], ['z-', b.y - 0.03]] as const) s.facade(face, z, cx - 1.6, cx + 1.6, b.height - 2.4, b.height - 1, 0xd8d4c8);
+        break;
+      }
+      case 'drydock': { // the dry dock: its granite altars stepping down into the dark, the keel blocks, the ship up on them
+        // (her red bottom showing, shores against her sides), the caisson shut at the end against the harbour
+        s.box(cx, 0.12, b.y + 0.3, b.w + 0.8, 0.3, 0.6, 0x5a5854, 0x7a7670);
+        for (const x of [b.x - 0.1, b.x + b.w + 0.1]) s.box(x, 0.12, cz, 0.6, 0.3, b.h, 0x5a5854, 0x7a7670);
+        const shades = [0x3a3936, 0x302f2c, 0x262523, 0x1c1b1a];
+        shades.forEach((c, k) => s.floor(b.x + k * 0.7, b.y + 0.6 + k * 0.7, b.x + b.w - k * 0.7, b.y + b.h - 1.6, 0.02 + k * 0.004, c));
+        s.floor(b.x + 2.8, b.y + 3.4, b.x + b.w - 2.8, b.y + b.h - 1.6, 0.04, 0x121212);
+        s.box(cx, 0.8, b.y + b.h - 0.9, b.w, 1.6, 1.4, 0x3a3c40, 0x5a5c60); // the caisson
+        const sw = Math.min(b.w - 4.4, 7), sl = b.h - 14;
+        for (let z = b.y + 6; z < b.y + 6 + sl; z += 3) s.box(cx, 0.3, z, 1.2, 0.5, 1, 0x5a4a36); // the keel blocks
+        vessel(cx - sw / 2, b.y + 6, sw, sl, b.tone, 0.55);
+        for (let z = b.y + 9; z < b.y + 4 + sl; z += 6) for (const sx of [-1, 1]) s.box(cx + sx * (sw / 2 + (b.w / 2 - sw / 2) / 2), 1.6, z, b.w / 2 - sw / 2, 0.16, 0.16, 0x6a5236); // the shores
+        for (let z = b.y + 10; z < b.y + 2 + sl; z += 2.6) s.box(cx + sw / 2 + 0.6, 2.4, z, 0.08, 4.4, 0.08, 0x6a6c70); // a scaffold up one side
+        lights.push({ pos: new Vector3(b.x - 1, 6, b.y + b.h * 0.3), color: 0xe8f0ff, kind: 'flood', broken: false });
+        break;
+      }
+      case 'lighthouse': { // the lighthouse at the pier's end: white and red bands narrowing up, the gallery, the lantern lit
+        const H = b.height, r = b.w / 2, n = 4;
+        for (let k = 0; k < n; k++) s.prism(cx, (k + 0.5) * (H / n), cz, r - k * 0.18, H / n, 14, k % 2 ? 0xa82a22 : 0xd8d4c8, k % 2 ? 0xa82a22 : 0xd8d4c8);
+        s.prism(cx, H + 0.15, cz, r + 0.5, 0.3, 14, 0x2a2a2c).prism(cx, H + 2.6, cz, r - 0.55, 0.3, 12, 0x2a2a2c);
+        g.prism(cx, H + 1.25, cz, r - 0.9, 1.9, 10, 0xfff0b0);
+        s.cone(cx, H + 2.75, cz, r - 0.55, 1.3, 12, 0x2a2a2c);
+        g.facade('z+', b.y + b.h + 0.02, cx - 0.3, cx + 0.3, 3, 3.8, 0xffd890);
+        lights.push({ pos: new Vector3(cx, H + 1.4, cz), color: 0xfff0b0, kind: 'lamp', broken: false });
+        break;
+      }
+      case 'fishmarket': { // the fish market: an open hall on green iron columns under a glazed lantern roof, its stalls and
+        // the boxes of the last catch nobody sold, a lamp or two still lit; its back wall to the street behind
+        const C = 0x2a4034, H = b.height;
+        s.floor(b.x, b.y, b.x + b.w, b.y + b.h, 0.18, 0x4a4c48);
+        s.box(cx, H / 2, b.y + 0.3, b.w, H, 0.6, 0x5a4a3e, 0x5a4a3e);
+        for (let x = b.x + 0.3; x <= b.x + b.w - 0.2; x += (b.w - 0.6) / Math.max(1, Math.round((b.w - 0.6) / 4))) for (const z of [b.y + b.h - 0.3, cz]) s.box(x, H / 2, z, 0.35, H, 0.35, C);
+        for (const x of [b.x + 0.3, b.x + b.w - 0.3]) s.box(x, H / 2, cz, 0.35, H, b.h, C);
+        s.gable(cx, cz, b.w + 0.8, b.h + 0.8, H, 2.2, true, 0x3a4a4e, 0x2a3a34);
+        s.box(cx, H + 1.6, cz, b.w * 0.7, 1, 2.2, 0x3a4a4e, 0x5a7078);
+        g.facade('z+', b.y + b.h + 0.45, cx - b.w * 0.3, cx + b.w * 0.3, H + 1.25, H + 1.9, 0x6a8890);
+        for (let x = b.x + 2; x < b.x + b.w - 2; x += 4) for (const z of [b.y + 3, b.y + 7.5]) {
+          s.box(x, 0.45, z, 2.6, 0.9, 1.4, 0x6a6c68, 0x8a8c88);
+          if (chance(rng, 0.6)) s.box(x + range(rng, -0.6, 0.6), 1.1, z, 0.9, 0.4, 0.6, chance(rng, 0.5) ? 0x2a5a8a : 0xd8d8d0);
+        }
+        for (let k = 0; k < 2; k++) {
+          const x = b.x + b.w * (0.3 + k * 0.4);
+          s.box(x, H - 0.8, cz, 0.05, 1.2, 0.05, 0x1a1a1a);
+          if (chance(rng, 0.6)) { g.box(x, H - 1.5, cz, 0.5, 0.3, 0.5, 0xffd890); lights.push({ pos: new Vector3(x, H - 1.8, cz), color: 0xffd890, kind: 'lamp', broken: false }); }
+        }
+        s.facade('z+', b.y + b.h + 0.42, cx - 3.5, cx + 3.5, H - 0.9, H - 0.1, 0x1a2a3a); // the sign, its letters gone
+        break;
+      }
       case 'hedge': { // a clipped hedge, darker at its foot, uneven along the top
         const along = b.w > b.h, len = along ? b.w : b.h, c = pick(rng, [0x1c3a1e, 0x1f4020, 0x224424]);
         s.box(cx, b.height / 2, cz, b.w, b.height, b.h, c, new Color(c).offsetHSL(0, 0, 0.04).getHex());
@@ -744,7 +857,7 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         break;
       }
       case 'shop': {
-        if (redZone || yards || midtown) { cityFront(b, true); break; }
+        if (redZone || yards || midtown || docks) { cityFront(b, true); break; }
         if (lakeside) { lodge(b, true); break; }
         if (estate) { villa(b, true); break; }
         tower(b, 0.08, 0.3);
@@ -760,6 +873,10 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
       case 'warehouse': {
         const base = new Color().setHSL(0.55 + b.tone * 0.1, 0.06, 0.2 + b.tone * 0.08);
         s.box(cx, b.height / 2, cz, b.w, b.height, b.h, base.getHex(), base.clone().offsetHSL(0, 0, -0.05).getHex());
+        if (docks) { // a dock warehouse: a row of pitched roofs side by side, their gables to the street
+          const n = Math.max(1, Math.round(b.w / 9)), sw = b.w / n;
+          for (let k = 0; k < n; k++) s.gable(b.x + sw * (k + 0.5), cz, sw, b.h + 0.3, b.height, Math.min(2.6, sw * 0.3), false, 0x2e2a28, base.getHex());
+        }
         for (let x = b.x + 0.8; x < b.x + b.w - 0.5; x += 1.2) {
           s.facade('z+', b.y + b.h + 0.02, x, x + 0.12, 0.2, b.height - 0.2, 0x1a1c1f);
           s.facade('z-', b.y - 0.02, x, x + 0.12, 0.2, b.height - 0.2, 0x1a1c1f);
@@ -1553,6 +1670,59 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
     s.box(cx, b.height + 0.25, cz, b.w + 0.2, 0.5, b.h + 0.2, frame, 0x34363a);
     s.box(cx, b.height + 3.2 + 3, cz, 0.16, 6, 0.16, 0x2a2a2a);
     g.box(cx, b.height + 9.3, cz, 0.3, 0.3, 0.3, 0xff2a2a);
+  }
+
+  /** A ship, `w` across her beam and `h` long, her bow to the south: a cargo ship (her bridge and funnel aft, the hatches
+   * and derricks forward), or if she is small a trawler or a tug. `base` is where her keel is: under the water, or up on
+   * the blocks in the dry dock (her red bottom showing). */
+  function vessel(x: number, y: number, w: number, h: number, tone: number, base: number): void {
+    const cx = x + w / 2, cz = y + h / 2, s = S(cx, cz), g = G(cx, cz);
+    const hulls = [0x1a1c20, 0x4a1a14, 0x1a2a44, 0x1f3a2a, 0x2a2a2a];
+    const hull = hulls[Math.floor(tone * hulls.length) % hulls.length]!, deck = 0x4a4642;
+    if (h > 20) {
+      const top = 3.2, bow = 6, L = h - bow;
+      s.box(cx, (base + top) / 2, y + L / 2, w, top - base, L, hull, deck);
+      for (let k = 0; k < bow; k++) { const bw = w * (1 - (k + 0.5) / (bow + 1)); s.box(cx, (base + top + 0.3) / 2, y + L + k + 0.5, bw, top + 0.3 - base, 1, hull, deck); }
+      s.box(cx, base < 0 ? 0.45 : base + 1, y + L / 2, w + 0.02, base < 0 ? 0.5 : 2, L, 0x7a2a1e); // the red below her waterline
+      s.facade('z+', y + h + 0.01, cx - 0.6, cx + 0.6, top - 0.5, top, 0xd8d8d0);
+      // aft: the accommodation block and bridge, its windows, the funnel
+      s.box(cx, top + 3, y + 4.5, w - 1.6, 6, 7, 0xd8d4c8, 0xb8b4a8).box(cx, top + 6.3, y + 6, w + 0.6, 0.6, 2.4, 0xd8d4c8, 0x9a9690);
+      for (let k = 0; k < 3; k++) for (let xx = x + 1.4; xx < x + w - 1.4; xx += 1.2) {
+        if (chance(rng, 0.12)) g.facade('z+', y + 8.02, xx, xx + 0.6, top + 0.8 + k * 1.8, top + 1.6 + k * 1.8, 0xffd890); else s.facade('z+', y + 8.01, xx, xx + 0.6, top + 0.8 + k * 1.8, top + 1.6 + k * 1.8, 0x1a1c22);
+      }
+      g.facade('z+', y + 7.22, x + 0.6, x + w - 0.6, top + 6.65, top + 7.25, 0xa8c8d8);
+      const fc = [0xc8a030, 0x2a2a2a, 0xa82a22, 0x2a4a8a][Math.floor(tone * 7) % 4]!;
+      s.box(cx, top + 8.2, y + 2.4, 2.2, 3.4, 2.6, fc, 0x1a1a1a).box(cx, top + 9.4, y + 2.4, 2.24, 0.5, 2.64, 0x1a1a1a);
+      // forward: the hatches, the masts and derricks between them, the foremast with its light
+      const hatchC = [0x2a4a3a, 0x3a3c40, 0x2a3a5a, 0x5a3a24][Math.floor(tone * 11) % 4]!;
+      for (let z = y + 10; z < y + L - 3; z += 9) {
+        s.box(cx, top + 0.45, z + 3, w - 3, 0.9, 6, hatchC, new Color(hatchC).multiplyScalar(1.2).getHex());
+        s.box(cx, top + 3.2, z - 0.2, 0.4, 6.4, 0.4, 0xd8d4c8).box(cx, top + 5.4, z - 0.2, w - 2.6, 0.25, 0.25, 0xd8d4c8);
+        for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) s.box(cx + sx * 0.9, top + 1.2 + k * 0.6, z + 0.6 + k * 0.9, 0.18, 0.18, 1, 0x8a8680);
+      }
+      s.box(cx, top + 4, y + L - 1, 0.3, 8, 0.3, 0xd8d4c8);
+      g.box(cx, top + 8.1, y + L - 1, 0.25, 0.25, 0.25, 0xfff0d0);
+      if (base < 0) for (const z of [y + 1, y + h - 2]) s.box(x + (tone > 0.5 ? -0.6 : w + 0.6), top - 0.3, z, 1.2, 0.08, 0.08, 0x8a8070); // her mooring lines
+      lights.push({ pos: new Vector3(cx, top + 7, y + 8.5), color: 0xffd890, kind: 'lamp', broken: false });
+      return;
+    }
+    const tug = w < 4.2, top = tug ? 1.8 : 1.6, L = h - 2.4;
+    const small = tug ? 0x1a1a1a : [0x2a4a8a, 0xa82a22, 0x2a5a3a, 0xd8d4c8][Math.floor(tone * 4) % 4]!;
+    s.box(cx, (base + top) / 2, y + L / 2, w, top - base, L, small, 0x5a5048);
+    for (let k = 0; k < 3; k++) s.box(cx, (base + top) / 2, y + L + k * 0.8 + 0.4, w * (1 - (k + 1) / 4), top - base, 0.8, small, 0x5a5048);
+    if (tug) {
+      for (let z = y + 1; z < y + h - 2; z += 1.4) for (const xx of [x - 0.15, x + w + 0.15]) s.box(xx, top - 0.5, z, 0.3, 0.7, 0.9, 0x141414); // the tyres along her side
+      s.box(cx, top + 1, cz, w - 1, 2, 3.6, 0xd8d4c8).box(cx, top + 2.8, cz - 1.8, 1.4, 1.8, 1.4, 0xa82a22, 0x1a1a1a);
+      g.facade('z+', cz + 1.82, x + 0.8, x + w - 0.8, top + 1.2, top + 1.8, 0xd8e8f0);
+    } else { // a trawler: the wheelhouse forward, the gantry over her stern, the nets on their drum
+      s.box(cx, top + 1.1, y + h * 0.62, w - 1.2, 2.2, 2.6, 0xd8d4c8, 0x9a9690);
+      if (chance(rng, 0.4)) g.facade('z+', y + h * 0.62 + 1.32, x + 0.9, x + w - 0.9, top + 1.3, top + 1.9, 0xffd890);
+      for (const xx of [x + 0.4, x + w - 0.4]) s.box(xx, top + 2, y + 1.2, 0.2, 4, 0.2, 0xc8a030);
+      s.box(cx, top + 4, y + 1.2, w - 0.6, 0.25, 0.25, 0xc8a030);
+      s.prism(cx, top + 0.6, y + 3.2, 0.8, 1.2, 8, 0x2a4a3a);
+      s.box(cx, top + 3.4, y + h * 0.62, 0.15, 4.4, 0.15, 0xd8d4c8);
+      g.box(cx, top + 5.7, y + h * 0.62, 0.2, 0.2, 0.2, 0x4aff6a);
+    }
   }
 
   function cityFront(b: Building, shop: boolean): void {

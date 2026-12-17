@@ -111,11 +111,16 @@ export function generateChain(rng: Rng, map: MapData, spawn: Vec2, safehouse: Ve
     if (d.parts) {
       // pieces lie a block or two around it, apart from each other
       const parts: Vec2[] = [];
-      for (const p of shuffle(rng, usable)) {
+      const pool = shuffle(rng, usable);
+      // (if the ring round it has too few places, as a narrow district can, further out; then anywhere it can be reached)
+      for (const [lo, hi, apart] of [[14, 38, 10], [8, 70, 8], [0, Infinity, 4]] as const) {
+        for (const p of pool) {
+          if (parts.length >= d.parts.count) break;
+          const d0 = dhypot(p.x - t.pos.x, p.y - t.pos.y);
+          if (d0 < lo || d0 > hi || parts.some((q) => dhypot(p.x - q.x, p.y - q.y) < apart)) continue;
+          parts.push({ x: p.x, y: p.y });
+        }
         if (parts.length >= d.parts.count) break;
-        const d0 = dhypot(p.x - t.pos.x, p.y - t.pos.y);
-        if (d0 < 14 || d0 > 38 || parts.some((q) => dhypot(p.x - q.x, p.y - q.y) < 10)) continue;
-        parts.push({ x: p.x, y: p.y });
       }
       t.parts = parts;
       t.got = parts.map(() => false);

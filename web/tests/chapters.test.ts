@@ -420,13 +420,15 @@ describe('task content and its mechanics', () => {
 });
 
 describe('each chapter is its own part of the city', () => {
-  it('downtown, then the docks and rail yard, then the edge of town and its woods', () => {
+  it('downtown, then the docks and their piers, then the edge of town and its woods', () => {
     const count = (g: GameState, d: string) => g.map.blocks.filter((b) => b.district === d).length;
     for (const night of [3, 8, 21]) {
       const [a, b, c] = [0, 1, 2].map((chapter) => createGame(chapterSeed(night, chapter), undefined, { night, chapter }));
       expect(count(a!, 'downtown')).toBeGreaterThan(4);
-      expect(count(b!, 'industrial')).toBeGreaterThan(30);
-      expect(b!.map.decor.some((d) => d.kind === 'rails')).toBe(true);
+      // (the docks, since content v19: piers and basins, ships alongside, the dock streets down to the quay)
+      expect(b!.map.theme).toBe('harbour');
+      expect(count(b!, 'water')).toBeGreaterThan(10);
+      expect(b!.map.buildings.some((o) => o.kind === 'ship') && b!.map.buildings.some((o) => o.kind === 'shed')).toBe(true);
       expect(count(c!, 'outskirts')).toBeGreaterThan(25);
       expect(c!.map.blocks.some((x) => x.landmark === 'Halden Woods')).toBe(true);
       for (const g of [a, b, c]) expect(count(g!, 'downtown') > 0).toBe(g === a);

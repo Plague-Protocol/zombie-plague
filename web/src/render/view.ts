@@ -26,7 +26,7 @@ const ELEVATION = (52 * Math.PI) / 180; // camera pitch: steeper than isometric 
 const YAW = Math.PI / 4; // fixed yaw (matches the control mapping)
 const POOL_LIGHTS = Math.max(0, Math.min(6, Number(params.get('lights') ?? 3))); // real lights at nearby lamps/fires
 /** Steps you stand up to work, the thing at chest height: a counter, a desk, a door, a panel, a wheel, a gate, a phone, a talk. The rest is low down, and you kneel to it. */
-const STAND_SCENES = ['subway-board', 'stuck-ambulance', 'mercy-doors', 'el-substation', 'bank-alarm', 'cure-vault', 'pad-tent', 'pad-lights', 'containment-siren', 'drain-grille', 'clubhouse-door', 'club-generator', 'alarm-box', 'marina-pump', 'club-door', 'boat-winch', 'start-cannon', 'signal-levers', 'staging-tent', 'tank-valve', 'loco-horn', 'armoury-cage', 'command-post', 'boom-gate', 'car-alarm', 'cold-room', 'decon-tent', 'floodlight-gen', 'speaker-truck', 'field-radio', 'aid-post', 'gas-wheel', 'siren-pole', 'pump-board', 'bell-rope', 'relief-tent', 'lock-wheel', 'motel-office', 'landing-mark', 'fuel-bowser', 'diner-door', 'strip-radio', 'wellhead-valve', 'trailer-door', 'flare-igniter', 'pump-panel', 'jail-cell', 'windpump-brake', 'rail-signal', 'powder-shed', 'pharmacy', 'butcher', 'radio-shop', 'office-desk', 'map-crate', 'security-door', 'mother', 'shelter-door', 'church',
+const STAND_SCENES = ['customs-cage', 'trawler-deck', 'mission-door', 'crane-cab', 'ship-horn', 'subway-board', 'stuck-ambulance', 'mercy-doors', 'el-substation', 'bank-alarm', 'cure-vault', 'pad-tent', 'pad-lights', 'containment-siren', 'drain-grille', 'clubhouse-door', 'club-generator', 'alarm-box', 'marina-pump', 'club-door', 'boat-winch', 'start-cannon', 'signal-levers', 'staging-tent', 'tank-valve', 'loco-horn', 'armoury-cage', 'command-post', 'boom-gate', 'car-alarm', 'cold-room', 'decon-tent', 'floodlight-gen', 'speaker-truck', 'field-radio', 'aid-post', 'gas-wheel', 'siren-pole', 'pump-board', 'bell-rope', 'relief-tent', 'lock-wheel', 'motel-office', 'landing-mark', 'fuel-bowser', 'diner-door', 'strip-radio', 'wellhead-valve', 'trailer-door', 'flare-igniter', 'pump-panel', 'jail-cell', 'windpump-brake', 'rail-signal', 'powder-shed', 'pharmacy', 'butcher', 'radio-shop', 'office-desk', 'map-crate', 'security-door', 'mother', 'shelter-door', 'church',
   'fuse-box', 'gas-valve', 'gate', 'chained-gate', 'barricade', 'phone-booth', 'survivor-talk', 'loading-dock',
   'fallen-tree', 'ranger-door', 'ranger-radio', 'logging-truck', 'signal-fire'];
 const FOG = 0x0a0e16; // a dark night blue, not black: the far streets fade into it
@@ -918,6 +918,50 @@ export class GameView {
           b.prism(x + 1.4, gy + 3.6, z - 2.0, 0.4, 0.3, 10, 0xc82020, 0xd84030);
           b.box(x + 1.4, gy + 1.3, z - 2.0, 0.5, 0.6, 0.15, 0xc82020).box(x + 1.4, gy + 1.3, z - 1.92, 0.34, 0.34, 0.02, 0xe8e8e0);
           lamps(id, x + 1.4, z - 1.88, gy + 1.3);
+          itemAt = null;
+          break;
+        // ---- Port Halden docks
+        case 'customs-cage': // the seized-goods cage in the customs house: its mesh door, three padlocks on the hasp, the signal lamp inside
+          b.box(x, gy + 1.4, z - 2.4, 4, 2.8, 0.1, 0x6a6f74).box(x - 2, gy + 1.4, z - 1.6, 0.1, 2.8, 1.6, 0x6a6f74).box(x + 2, gy + 1.4, z - 1.6, 0.1, 2.8, 1.6, 0x6a6f74);
+          for (let k = 0; k < 3; k++) b.box(x - 0.4 + k * 0.4, gy + 1.2, z - 2.3, 0.22, 0.3, 0.12, 0xc8a030);
+          b.box(x + 1.1, gy + 0.9, z - 1.9, 0.7, 0.8, 0.6, 0x2a2c30).prism(x + 1.1, gy + 1.5, z - 1.9, 0.25, 0.4, 10, 0x8a8c90);
+          b.box(x - 1.2, gy + 0.3, z - 1.8, 1.2, 0.6, 0.8, 0x5a4a36);
+          lamps(id, x, z - 2.2, gy + 1.8);
+          itemAt = null;
+          break;
+        case 'trawler-deck': // a trawler's deck by the quay: her gunwale, the net piled on it, fish boxes, the man hiding in the wheelhouse
+          b.box(x, gy + 0.4, z - 2.6, 4.4, 0.8, 0.3, 0x2a4a8a).box(x - 1.6, gy + 1.2, z - 3.6, 1.8, 2, 1.6, 0xd8d4c8);
+          b.box(x + 0.8, gy + 0.25, z - 1.6, 1.8, 0.5, 1.2, 0x3a5a4a).box(x - 0.6, gy + 0.2, z - 1.2, 0.9, 0.4, 0.6, 0x2a5a8a);
+          if (t.escort) person(id, t.escort.skin, 'Kneel', { x: x - 0.6, y: z - 2.0 }, 0.3, { leaves: true, scale: t.escort.scale });
+          lamps(id, x - 1.6, z - 2.78, gy + 1.6);
+          itemAt = null;
+          break;
+        case 'mission-door': // the seamen's mission's door: an anchor over it, the hostel's light on, a seaman with a lamp letting you in
+          b.box(x, gy + 1.6, z - 2.6, 5, 3.2, 0.8, 0x5a4a3e, 0x4a3a30).box(x, gy + 1.2, z - 2.18, 1.6, 2.4, 0.04, 0x2a1c14);
+          b.box(x, gy + 3, z - 2.15, 0.12, 0.9, 0.06, 0xc8a030).box(x, gy + 2.6, z - 2.15, 0.7, 0.12, 0.06, 0xc8a030);
+          person(id, 'humanMaleA', 'Talk', { x: x + 1.3, y: z - 1.3 }, 0.4);
+          lamps(id, x, z - 2.1, gy + 2.6);
+          itemAt = null;
+          break;
+        case 'crane-cab': // the foot of a portal crane's leg: the ladder up to the cab, the control box at its foot, the load hanging over you
+          b.box(x - 1.6, gy + 2.5, z - 2.2, 0.8, 5, 0.8, 0x7a3226, 0x8a3c2e);
+          for (let k = 0; k < 8; k++) b.box(x - 1.05, gy + 0.3 + k * 0.6, z - 2.2, 0.06, 0.06, 0.6, 0x3a3c40);
+          b.box(x + 0.2, gy + 0.9, z - 2.1, 1.2, 1.8, 0.6, 0xc8a030, 0xd8b040).box(x + 0.2, gy + 1.4, z - 1.78, 0.3, 0.3, 0.06, 0xc82020);
+          b.box(x + 0.6, gy + 4.6, z - 0.6, 2.6, 1.2, 1.4, 0x2a4a6a).box(x + 0.6, gy + 6.3, z - 0.6, 0.06, 2.2, 0.06, 0x2a2a2a);
+          lamps(id, x + 0.2, z - 1.75, gy + 1.8);
+          itemAt = null;
+          break;
+        case 'fish-stalls': // the fish market's stalls: the slabs knocked over, ice melted on the floor, boxes of fish everywhere
+          for (let k = 0; k < 3; k++) b.box(x - 1.6 + k * 1.6, gy + 0.45, z - 2 + (k % 2) * 0.4, 1.3, 0.9, 0.7, 0x6a6c68, 0x8a8c88);
+          b.box(x + 1.5, gy + 0.2, z - 0.5, 0.9, 0.4, 0.6, 0x2a5a8a).box(x - 1.2, gy + 0.2, z - 0.2, 0.9, 0.4, 0.6, 0xd8d8d0);
+          b.box(x, gy + 0.02, z - 1, 3.2, 0.03, 1.6, 0x5a6a70);
+          itemAt = null;
+          break;
+        case 'ship-horn': // the ship's horn pull at the foot of her gangway: the gangway up her side, the lanyard down to the quay, a bollard
+          b.box(x - 0.6, gy + 1.6, z - 2.6, 1.2, 0.12, 3.6, 0x6a6c70).box(x - 0.6, gy + 3.2, z - 4.2, 1.4, 0.12, 0.4, 0x6a6c70);
+          b.box(x + 1.1, gy + 2.4, z - 2.4, 0.04, 4.8, 0.04, 0xd8d4c8).box(x + 1.1, gy + 0.9, z - 2.4, 0.2, 0.3, 0.2, 0xc82020);
+          b.prism(x - 1.8, gy + 0.4, z - 1.4, 0.4, 0.8, 8, 0x1a1a1a);
+          lamps(id, x + 1.1, z - 2.2, gy + 1.2);
           itemAt = null;
           break;
         // ---- Redwater Research

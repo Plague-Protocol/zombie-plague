@@ -1012,6 +1012,7 @@ function guardCurrent(s: GameState): void {
   const ch = Math.min(s.depth, GUARD_CHANCE.length - 1);
   if (next(s.rng) >= Math.min(GUARD_MOST, GUARD_CHANCE[ch]! + THREAT_GUARD * (s.threat ?? 0))) return;
   const spots = t.parts && t.got ? t.parts.filter((_, i) => !t.got![i]) : [t.pos];
+  if (!spots.length) return;
   let n = 0;
   for (let k = 0; k < GUARDS[ch]!; k++) {
     const at = spots[k % spots.length]!;

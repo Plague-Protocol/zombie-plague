@@ -1,5 +1,5 @@
 {
-  "version": 18,
+  "version": 19,
   "story": {
     "tier": [
       [],
@@ -245,6 +245,16 @@
         ],
         "done": [
           "Sam|The subway map. The open entrance is marked: {way}. Let's go."
+        ]
+      },
+      "harbour": {
+        "objective": "Find the dock plan in the harbour master's office",
+        "short": "the dock plan",
+        "brief": [
+          "Emergency Radio|The harbour master's office has the dock plan. It shows which gate in the army's wall is still manned. Find it."
+        ],
+        "done": [
+          "Sam|The dock plan. The manned gate is marked: {way}. Let's go."
         ]
       }
     }
@@ -2639,6 +2649,136 @@
           "Sam|That'll bring them from every street. Go, now."
         ]
       }
+    ],
+    [
+      {
+        "id": "customs-cage",
+        "kind": "collect",
+        "verb": "OPEN IT",
+        "scene": "customs-cage",
+        "themes": [
+          "harbour"
+        ],
+        "parts": {
+          "count": 3,
+          "item": "key",
+          "name": "keys",
+          "objective": "Find the customs officers' keys ({got}/{of})",
+          "fit": "Open the cage in the customs house",
+          "ready": "Sam|Three keys. Now the cage at the customs house."
+        },
+        "objective": "Get the signal lamp out of the customs cage",
+        "short": "the customs cage",
+        "brief": [
+          "Emergency Radio|The customs house keeps a signal lamp in its cage for seized goods. The soldiers on the wall will answer a lamp. The cage has three padlocks, and each officer had one key. Find them on the docks."
+        ],
+        "done": [
+          "Sam|The lamp. One flash at the wall, and they'll know someone's alive down here."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "trawlerman",
+        "kind": "hold",
+        "verb": "TALK",
+        "effect": "escort-start",
+        "scene": "trawler-deck",
+        "themes": [
+          "harbour"
+        ],
+        "escort": {
+          "name": "Femi",
+          "skin": "humanMaleA",
+          "behind": "Sam|Stay close, Femi. The mission's not far."
+        },
+        "objective": "Find the fisherman hiding on his trawler",
+        "short": "the trawler",
+        "brief": [
+          "Emergency Radio|A fisherman has been hiding in his wheelhouse at the fish quay since the boats stopped. The seamen's mission still has its door barred and its lights on. Get him there."
+        ],
+        "done": [
+          "Femi|They walked up and down the quay all night. I stopped breathing every time.",
+          "Sam|The seamen's mission. Stay behind me."
+        ]
+      },
+      {
+        "id": "mission-door",
+        "kind": "hold",
+        "verb": "BRING IN",
+        "effect": "escort-end",
+        "needsEscort": true,
+        "scene": "mission-door",
+        "objective": "Take the fisherman to the seamen's mission (he follows you)",
+        "short": "the seamen's mission",
+        "brief": [
+          "Sam|The seamen's mission. Keep up, Femi."
+        ],
+        "done": [
+          "Seaman|Femi! In, quick. You too, take this. It's all we've got.",
+          "Sam|Bar the door behind him."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "crane-cab",
+        "kind": "hold",
+        "verb": "LOWER IT",
+        "scene": "crane-cab",
+        "themes": [
+          "harbour"
+        ],
+        "objective": "Set down the load hanging from the crane",
+        "short": "the crane",
+        "brief": [
+          "Emergency Radio|A crane on the quay froze with a load hanging over the road. If it drops, it blocks the way to the wall. Start the crane from the box at its foot and set the load down."
+        ],
+        "done": [
+          "Sam|Down, and nobody under it. The road's clear."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "fish-market",
+        "kind": "clear",
+        "clear": 6,
+        "verb": "FIGHT",
+        "scene": "fish-stalls",
+        "themes": [
+          "harbour"
+        ],
+        "objective": "Kill the infected in the fish market",
+        "short": "the fish market",
+        "brief": [
+          "Emergency Radio|The fish market opened at four this morning like it always does. The traders are still in there, and they've turned. Clear them out before they come down the quay."
+        ],
+        "done": [
+          "Sam|The market's quiet. Just the ice melting off the slabs."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "ship-horn",
+        "kind": "hold",
+        "verb": "SOUND IT",
+        "seconds": 2,
+        "effect": "lure",
+        "scene": "ship-horn",
+        "themes": [
+          "harbour"
+        ],
+        "objective": "Sound the ship's horn",
+        "short": "the ship's horn",
+        "brief": [
+          "Emergency Radio|One of the ships at the piers still has air for her horn. Pull the cord at her gangway and every one of them on the docks will go to the ship."
+        ],
+        "done": [
+          "Sam|They'll hear that across the harbour. Go, now."
+        ]
+      }
     ]
   ],
   "optional": [
@@ -2695,6 +2835,9 @@
         },
         "midtown": {
           "objective": "Extra: get fuel from the taxis (costs time)"
+        },
+        "harbour": {
+          "objective": "Extra: get fuel from the lorries on the quay (costs time)"
         }
       }
     },
@@ -2715,6 +2858,9 @@
       "themed": {
         "midtown": {
           "objective": "Extra: pick up medical supplies from the pharmacy (costs time)"
+        },
+        "harbour": {
+          "objective": "Extra: pick up medical supplies from the ship's sick bay (costs time)"
         }
       }
     },
@@ -2770,6 +2916,9 @@
         },
         "midtown": {
           "objective": "Extra: help the survivor in the office lobby (costs time)"
+        },
+        "harbour": {
+          "objective": "Extra: help the survivor in the dockers' pub (costs time)"
         }
       }
     }
@@ -2810,7 +2959,7 @@
         {
           "card": "CHAPTER TWO",
           "sub": "The docks. Find the way through the army gate.",
-          "theme": "docks",
+          "theme": "harbour",
           "exit": "gate",
           "way": "the gate in the army barricade",
           "light": {
@@ -2840,7 +2989,7 @@
       ],
       "arrive": {
         "other": [
-          "Sam|Second dose. The docks now: cranes, containers, trains. Follow the yellow arrow."
+          "Sam|Second dose. The docks now: the piers, the ships, the army's wall at the top. Follow the yellow arrow."
         ],
         "final": [
           "Sam|My last dose. The helicopter is on the far side of this area. I have to reach it.",

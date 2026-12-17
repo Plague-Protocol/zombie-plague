@@ -42,6 +42,9 @@ export type ObstacleKind =
   /** Port Halden's downtown: the ferry tied up at its pier, a steel column under the El, the stairs up to an El station,
    * a shuttered subway entrance, a tower crane, a tower's bare concrete frame going up, a fountain on a plaza. */
   | 'ferry' | 'pillar' | 'elstair' | 'kiosk' | 'crane' | 'frame' | 'fountain'
+  /** Port Halden's docks: a ship tied up alongside (bow to the south; a fishing boat or a tug if it is small), a leg of a
+   * portal crane, a transit shed down a pier, the dry dock (a ship on its blocks in it), the lighthouse, the fish market. */
+  | 'ship' | 'leg' | 'shed' | 'drydock' | 'lighthouse' | 'fishmarket'
   /** A walk-in building's walls, and the counters and shelving inside it. */
   | 'wall' | 'counter';
 
@@ -75,7 +78,9 @@ export type Theme = 'downtown' | 'docks' | 'edge' | 'woods' | 'dusttown' | 'well
   /** Redwater's lab rebuilt (content v17 on): the research campus behind its fence, the quad, the landing ground. */
   | 'research'
   /** Port Halden's downtown rebuilt (content v18 on): the towers, the El, the park, the harbour and its ferry terminal. */
-  | 'midtown';
+  | 'midtown'
+  /** Port Halden's docks rebuilt (content v19 on): the finger piers and basins, the ships, the cranes, the army's wall. */
+  | 'harbour';
 
 export interface Block {
   i: number;
@@ -121,7 +126,10 @@ export interface Decor {
     | 'court' | 'green' | 'turning'
     /** Port Halden's downtown: a length of the El's deck over its street (overhead: you walk under it), its station's
      * platform and canopy, a train stopped on it. */
-    | 'elevated' | 'elstation' | 'eltrain';
+    | 'elevated' | 'elstation' | 'eltrain'
+    /** Port Halden's docks: a portal crane over its rails (overhead: you walk under it; its jib out over the water beside
+     * it), the crane rails along a pier's quayside. */
+    | 'portal' | 'craneway';
   x: number;
   y: number;
   w: number;
