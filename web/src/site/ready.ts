@@ -51,6 +51,10 @@ export function openReady(slot: Slot, title: string, sub: string, start: () => v
   /** The upgrade levels owned for a weapon, and those switched on in this loadout. */
   const ups = (l: Loadout, w: WeaponKind) => upgradable(w).map((u) => ({ u, own: owned.ups[`${w}.${u}` as UpId] ?? 0, on: l.ups[`${w}.${u}` as UpId] ?? 0 }));
 
+  // the circled plus and minus on a weapon's corner: take it in, leave it out
+  const MINUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><path d="M7 12h10"/></svg>';
+  const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><path d="M7 12h10M12 7v10"/></svg>';
+
   function draw(): void {
     const l = loadouts[slot], hand = l.hand ?? 'pistol', brings = weaponsOf(l);
     const left = owned.kit.concat(borrowed as KitId[]).filter((id, i, all) => all.indexOf(id) === i && isWeapon(id) && !l.kit.includes(id));
@@ -65,7 +69,7 @@ export function openReady(slot: Slot, title: string, sub: string, start: () => v
           ${on ? '<span class="rhand">In hand</span>' : '<span class="rtap">Tap to hold</span>'}
           <img src="${itemArt(w)}" alt="" /><b>${esc(ITEM_NAMES[w] ?? w)}</b>${u.length ? `<span class="rpus">${pips}</span>` : ''}</button>
         ${offUps ? `<button type="button" class="rups" data-r="ups:${w}">Switch on your upgrades</button>` : ''}
-        ${l.kit.includes(w as KitId) ? `<button type="button" class="rdrop" data-r="drop:${w}">Remove from pack</button>` : '<span class="ralways">Always carried</span>'}</div>`;
+        ${l.kit.includes(w as KitId) ? `<button type="button" class="rcirc rdrop" data-r="drop:${w}" aria-label="Remove the ${esc(ITEM_NAMES[w] ?? w)} from your pack" title="Remove from pack">${MINUS}</button>` : '<span class="ralways">Always carried</span>'}</div>`;
     };
     keepImages(el, `<div class="rpanel">
       <header><span class="rtitle">${esc(title)}</span><small>${esc(sub)}</small><button type="button" class="rx" data-r="back" aria-label="Back">&#10005;</button></header>
@@ -75,7 +79,7 @@ export function openReady(slot: Slot, title: string, sub: string, start: () => v
       <div class="rh">Weapons <small>SWAP (or Q) changes weapons in a game</small></div>
       <div class="rws">${brings.map(card).join('')}</div>
       ${left.length ? `<div class="rh warn">Yours, but not packed <small>tap to take it in</small></div>
-        <div class="rws rleft">${left.map((w) => `<div class="rw"><button type="button" class="rwb" data-r="pack:${w}"><span class="rtap">+ Pack it</span><img src="${itemArt(w)}" alt="" /><b>${esc(ITEM_NAMES[w] ?? w)}</b></button></div>`).join('')}</div>` : ''}
+        <div class="rws rleft">${left.map((w) => `<div class="rw"><button type="button" class="rwb" data-r="pack:${w}" aria-label="Pack the ${esc(ITEM_NAMES[w] ?? w)}" title="Pack it"><img src="${itemArt(w)}" alt="" /><b>${esc(ITEM_NAMES[w] ?? w)}</b></button><span class="rcirc radd" aria-hidden="true">${PLUS}</span></div>`).join('')}</div>` : ''}
       ${gear.length ? `<div class="rh">Gear and supplies</div><div class="rgear">${gear.map((id) => `<span><img src="${itemArt(id)}" alt="" />${esc(ITEM_NAMES[id] ?? id)}</span>`).join('')}</div>` : ''}
       ${slot === 'ranked' && pts > RANKED_POINTS ? `<p class="rnote">Over the ${RANKED_POINTS} ranked points: this game would not count. Change your loadout first.</p>` : ''}
       ${note ? `<p class="rnote">${esc(note)}</p>` : ''}

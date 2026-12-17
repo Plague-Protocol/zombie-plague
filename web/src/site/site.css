@@ -1902,8 +1902,14 @@ html.ready-open, html.ready-open body { overflow: hidden; }
 .reflist li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; background: rgba(0,0,0,.3); font-size: 14px; } .reflist li b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .reflist small { color: #8fa785; font-size: 12px; } .refpips { display: flex; gap: 3px; } .refpips i { width: 10px; height: 6px; background: rgba(255,255,255,.12); transform: skewX(-14deg); } .refpips i.on { background: #f2b630; }
 .refcard .btn { width: 100%; }
-.rdrop { font: 12px system-ui, sans-serif; padding: 4px 6px; color: #c98a7a; background: transparent; border: 1px solid rgba(201,138,122,.35); cursor: pointer; }
-.rdrop:hover { color: #ff9a85; border-color: rgba(255,154,133,.6); }
+/* the circled minus (take it out of the pack) and plus (pack it) on a weapon card's top-right corner */
+.rw { position: relative; }
+.rcirc { position: absolute; top: -9px; right: -9px; z-index: 2; display: grid; place-items: center; width: 36px; height: 36px; padding: 4px; background: transparent; border: 0; cursor: pointer; }
+.rcirc svg { width: 28px; height: 28px; fill: #120d0b; stroke-width: 2.2; stroke-linecap: round; filter: drop-shadow(0 1px 3px rgba(0,0,0,.7)); transition: transform .12s, filter .12s; }
+.rdrop svg { stroke: #e0705a; } .rdrop svg circle { fill: #1c0f0c; }
+.rdrop:hover svg, .rdrop:focus-visible svg { transform: scale(1.12); filter: drop-shadow(0 0 6px rgba(224,112,90,.6)); }
+.radd { top: -9px; right: -9px; pointer-events: none; } .radd svg { stroke: #f2b630; } .radd svg circle { fill: #17120a; }
+.rleft .rwb:hover + .radd svg { transform: scale(1.12); filter: drop-shadow(0 0 6px rgba(242,182,48,.6)); }
 .ralways { font: 12px system-ui, sans-serif; padding: 4px 6px; text-align: center; color: #5f7258; }
 
 /* the threat skulls are drawn (pages.ts SKULL): a character turned into a colour emoji on iPhones */
