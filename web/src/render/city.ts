@@ -74,6 +74,8 @@ const PALETTE: Partial<Record<Theme, Palette>> = {
   lakeside: { asphalt: 0x1a1d13, beyond: 0x0f120c, top: {}, wall: (t) => new Color().setHSL(0.06 + t * 0.03, 0.3, 0.2 + t * 0.1), burnt: 0.06 },
   // Pinecrest: lawns and pine needles under everything, the drives' clean tarmac, cream and white villas
   pinecrest: { asphalt: 0x182014, beyond: 0x10150d, top: {}, wall: (t) => new Color().setHSL(0.1 + t * 0.03, 0.22, 0.6 + t * 0.12), burnt: 0.05 },
+  // Redwater Research: mown grass and pine needles, the campus's concrete and tarmac, the staff houses' pale brick
+  research: { asphalt: 0x182014, beyond: 0x10150d, top: {}, wall: (t) => new Color().setHSL(0.08 + t * 0.03, 0.2, 0.42 + t * 0.12), burnt: 0.08 },
   ruins: { asphalt: 0x222222, beyond: 0x151413, top: { park: 0x2a2826, outskirts: 0x2a2725, residential: 0x2c2a28, industrial: 0x2a2a2a, downtown: 0x34332f }, burnt: 0.6 },
 };
 
@@ -90,8 +92,9 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
   const yards = map.theme === 'yards'; // the fan of sidings and its trains, the depot, the container terminal
   const lakeside = map.theme === 'lakeside'; // the shore road, the marina and its jetties, cabins in the trees
   const estate = map.theme === 'pinecrest'; // the gated estate: the drive and its closes, villas, the clubhouse
-  const forest = woods || lakeside || estate; // tall pines and oaks whose crowns open over you
-  const noGrid = woods || dust || drowned || burntMile || zero || redZone || yards || lakeside || estate;
+  const campus = map.theme === 'research'; // the research campus behind its fence, the quad, the landing ground
+  const forest = woods || lakeside || estate || campus; // tall pines and oaks whose crowns open over you
+  const noGrid = woods || dust || drowned || burntMile || zero || redZone || yards || lakeside || estate || campus;
   const rng = createRng(seed ^ 0x51ed);
   const n = Math.ceil(map.size / CHUNK);
   const solids = Array.from({ length: n * n }, () => new MeshBuilder());
@@ -511,6 +514,10 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
       }
       continue;
     }
+    if (p.kind === 'lane' && campus) { // a campus walk: pale concrete flags, their joints
+      fb.ribbon(p.pts, p.w + 0.4, 0.02, 0x4a4a48).ribbon(p.pts, p.w, 0.03, 0x6a6a66);
+      continue;
+    }
     if (p.kind === 'lane') { // a cobbled lane: setts gone dark with the wet, a gutter down the middle
       fb.ribbon(p.pts, p.w + 1.2, 0.02, 0x2c2b28).ribbon(p.pts, p.w, 0.03, 0x3c3934).ribbon(p.pts, 0.5, 0.035, 0x262422);
       for (const o of [-1.4, 1.4]) fb.ribbon(side(o), 0.12, 0.034, 0x2e2c28);
@@ -695,7 +702,14 @@ export function buildCity(map: MapData, seed: number, lampColor = 0xffcf8a): Cit
         s.box(cx, 2.8, cz - 0.5, 0.12, 0.12, 1, 0x2a241e);
         break;
       }
-      case 'fence': if (estate && b.height > 2.5) { // the tennis courts' wire: posts, the mesh between them
+      case 'fence': if (campus && b.height > 3) { // the security fence: concrete posts leaning out at the top, the wire, coils of razor wire
+          const along = b.w > b.h, len = along ? b.w : b.h;
+          for (let k = 0; k <= len; k += 2.5) s.box(along ? b.x + k : cx, b.height / 2, along ? cz : b.y + k, 0.18, b.height, 0.18, 0x8a8a86);
+          s.box(cx, b.height / 2, cz, along ? len : 0.03, b.height - 0.2, along ? 0.03 : len, 0x4a5058);
+          s.box(cx, b.height + 0.2, cz, along ? len : 0.4, 0.4, along ? 0.4 : len, 0x8a8e94, 0x9a9ea4); // the razor wire's coil along the top
+          break;
+        }
+        if (estate && b.height > 2.5) { // the tennis courts' wire: posts, the mesh between them
           const along = b.w > b.h, len = along ? b.w : b.h;
           for (let k = 0; k <= len; k += 3) s.box(along ? b.x + k : cx, b.height / 2, along ? cz : b.y + k, 0.1, b.height, 0.1, 0x2a2c30);
           s.box(cx, b.height / 2, cz, along ? len : 0.03, b.height - 0.1, along ? 0.03 : len, 0x3a4048);

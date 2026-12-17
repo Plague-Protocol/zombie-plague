@@ -26,7 +26,7 @@ const ELEVATION = (52 * Math.PI) / 180; // camera pitch: steeper than isometric 
 const YAW = Math.PI / 4; // fixed yaw (matches the control mapping)
 const POOL_LIGHTS = Math.max(0, Math.min(6, Number(params.get('lights') ?? 3))); // real lights at nearby lamps/fires
 /** Steps you stand up to work, the thing at chest height: a counter, a desk, a door, a panel, a wheel, a gate, a phone, a talk. The rest is low down, and you kneel to it. */
-const STAND_SCENES = ['drain-grille', 'clubhouse-door', 'club-generator', 'alarm-box', 'marina-pump', 'club-door', 'boat-winch', 'start-cannon', 'signal-levers', 'staging-tent', 'tank-valve', 'loco-horn', 'armoury-cage', 'command-post', 'boom-gate', 'car-alarm', 'cold-room', 'decon-tent', 'floodlight-gen', 'speaker-truck', 'field-radio', 'aid-post', 'gas-wheel', 'siren-pole', 'pump-board', 'bell-rope', 'relief-tent', 'lock-wheel', 'motel-office', 'landing-mark', 'fuel-bowser', 'diner-door', 'strip-radio', 'wellhead-valve', 'trailer-door', 'flare-igniter', 'pump-panel', 'jail-cell', 'windpump-brake', 'rail-signal', 'powder-shed', 'pharmacy', 'butcher', 'radio-shop', 'office-desk', 'map-crate', 'security-door', 'mother', 'shelter-door', 'church',
+const STAND_SCENES = ['cure-vault', 'pad-tent', 'pad-lights', 'containment-siren', 'drain-grille', 'clubhouse-door', 'club-generator', 'alarm-box', 'marina-pump', 'club-door', 'boat-winch', 'start-cannon', 'signal-levers', 'staging-tent', 'tank-valve', 'loco-horn', 'armoury-cage', 'command-post', 'boom-gate', 'car-alarm', 'cold-room', 'decon-tent', 'floodlight-gen', 'speaker-truck', 'field-radio', 'aid-post', 'gas-wheel', 'siren-pole', 'pump-board', 'bell-rope', 'relief-tent', 'lock-wheel', 'motel-office', 'landing-mark', 'fuel-bowser', 'diner-door', 'strip-radio', 'wellhead-valve', 'trailer-door', 'flare-igniter', 'pump-panel', 'jail-cell', 'windpump-brake', 'rail-signal', 'powder-shed', 'pharmacy', 'butcher', 'radio-shop', 'office-desk', 'map-crate', 'security-door', 'mother', 'shelter-door', 'church',
   'fuse-box', 'gas-valve', 'gate', 'chained-gate', 'barricade', 'phone-booth', 'survivor-talk', 'loading-dock',
   'fallen-tree', 'ranger-door', 'ranger-radio', 'logging-truck', 'signal-fire'];
 const FOG = 0x0a0e16; // a dark night blue, not black: the far streets fade into it
@@ -875,6 +875,50 @@ export class GameView {
           b.box(x, gy + 0.9, z, 1.4, 1.8, 0.5, 0x4a5a6a, 0x5a6a7a).box(x - 0.9, gy + 0.05, z + 0.6, 0.9, 0.05, 1.2, 0x4a5a6a);
           for (const [k, c] of [[0, 0xe8443a], [1, 0x3f8fe8], [2, 0xf2c230], [3, 0x4cc46a]] as const) b.box(x - 0.36 + k * 0.24, gy + 0.8, z + 0.27, 0.05, 0.6, 0.05, c);
           lamps(id, x + 0.5, z + 0.27, gy + 1.6);
+          itemAt = null;
+          break;
+        // ---- Redwater Research
+        case 'cure-vault': // the cold store's steel door, frost round its seal, the keycard reader, the racks of vials inside
+          b.box(x, gy + 1.5, z - 2.4, 4.4, 3, 0.8, 0xc8ccd0, 0xa8acb0).box(x - 0.3, gy + 1.2, z - 1.98, 1.8, 2.4, 0.06, 0x8a9098);
+          b.box(x - 0.3, gy + 1.2, z - 1.94, 1.9, 0.08, 0.04, 0xe8f4ff).box(x + 1.1, gy + 1.3, z - 1.95, 0.3, 0.45, 0.06, 0x1a1a1a);
+          b.box(x + 1.1, gy + 1.42, z - 1.9, 0.12, 0.08, 0.04, 0x4cc46a);
+          for (let k = 0; k < 5; k++) b.prism(x - 1.6 + k * 0.18, gy + 0.85, z - 1.2, 0.04, 0.16, 6, 0x6ad0ff);
+          b.box(x - 1.24, gy + 0.75, z - 1.2, 1, 0.06, 0.3, 0xd8d8d0);
+          lamps(id, x + 1.1, z - 1.88, gy + 1.4);
+          itemAt = null;
+          break;
+        case 'lab-bench': // a lab with its door barricaded by a filing cabinet, the benches, a fume cupboard, the scientist behind them
+          b.box(x - 0.6, gy + 0.45, z - 2, 4, 0.9, 1, 0xd8d8d0, 0x2a2c30).box(x + 2, gy + 1.2, z - 2.4, 1.2, 2.4, 0.9, 0xc8ccd0);
+          b.box(x + 2, gy + 1.4, z - 1.94, 1, 0.9, 0.04, 0x8ad0c0);
+          b.box(x - 2.4, gy + 0.65, z - 0.6, 0.6, 1.3, 0.8, 0x5a5c60);
+          for (const ox of [-1.4, -0.6, 0.4]) b.prism(x + ox, gy + 1.0, z - 2, 0.06, 0.2, 6, 0x6ad0ff);
+          if (t.escort) person(id, t.escort.skin, 'Kneel', { x: x - 0.4, y: z - 2.9 }, 0.4, { leaves: true, scale: t.escort.scale });
+          itemAt = null;
+          break;
+        case 'pad-tent': // the army's tent at the landing ground: its flap tied back, crates, a soldier with the radio
+          b.box(x, gy + 1.2, z - 2.3, 4, 2.4, 2.6, 0x4a5230, 0x3f4628).box(x, gy + 1.1, z - 0.98, 1.6, 2.1, 0.04, 0x141410);
+          for (const [ox, oz] of [[-2.4, -0.4], [-2.4, 0.4]] as const) b.box(x + ox, gy + 0.3, z + oz, 0.8, 0.6, 0.7, 0x3f4628, 0x4a5230);
+          person(id, 'humanMaleA', 'Talk', { x: x + 1.6, y: z - 0.6 }, -0.6);
+          lamps(id, x, z - 0.94, gy + 2.2);
+          itemAt = null;
+          break;
+        case 'pad-lights': // the landing lights' generator at the pad's edge, its panel open, a light on its stand, cables across
+          b.box(x - 0.6, gy + 0.7, z - 1.6, 2.4, 1.4, 1.2, 0x4a5230, 0x3f4628).box(x + 0.4, gy + 0.95, z - 0.98, 0.6, 0.6, 0.04, 0x1a1a1a);
+          b.box(x + 2, gy + 1.5, z - 1.6, 0.1, 3, 0.1, 0x3a3c40).box(x + 2, gy + 3.1, z - 1.4, 0.9, 0.5, 0.4, 0x2a2c30).box(x + 2, gy + 3.1, z - 1.18, 0.8, 0.4, 0.04, 0xe8f0ff);
+          b.box(x + 1.2, gy + 0.03, z - 1, 1.8, 0.05, 0.08, 0x111111);
+          lamps(id, x + 0.4, z - 0.94, gy + 1);
+          itemAt = null;
+          break;
+        case 'ward-door': // the isolation ward's airlock doors forced open, the plastic sheeting torn, a trolley overturned
+          b.box(x, gy + 1.5, z - 2.6, 5, 3, 0.8, 0xc8ccd0, 0xa8acb0).box(x, gy + 1.2, z - 2.18, 2.2, 2.4, 0.04, 0x0a0a0b);
+          b.box(x - 0.6, gy + 1.2, z - 2.1, 0.8, 2.3, 0.02, 0xd8e8e8).box(x + 0.9, gy + 0.9, z - 2.1, 0.5, 1.6, 0.02, 0xd8e8e8);
+          b.box(x + 1.2, gy + 0.3, z - 0.6, 1.8, 0.6, 0.8, 0xc8ccd0).box(x - 1.4, gy + 0.03, z, 1.2, 0.04, 0.9, 0x5a1010);
+          itemAt = null;
+          break;
+        case 'containment-siren': // the containment siren on its mast by a lab block, the red alarm box at its foot, the glass to break
+          b.box(x + 1, gy + 2.5, z - 2, 0.2, 5, 0.2, 0x8a8a86).prism(x + 1, gy + 5.2, z - 2, 0.45, 0.6, 8, 0xc82020, 0xd84030);
+          b.box(x, gy + 1.3, z - 1.95, 0.6, 0.7, 0.2, 0xc82020).box(x, gy + 1.3, z - 1.84, 0.4, 0.4, 0.02, 0xe8e8e0);
+          lamps(id, x, z - 1.8, gy + 1.3);
           itemAt = null;
           break;
         // ---- Pinecrest Estate

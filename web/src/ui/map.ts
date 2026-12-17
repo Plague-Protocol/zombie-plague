@@ -43,8 +43,8 @@ export function drawBase(map: MapData, fallen: number[] = []): HTMLCanvasElement
   c.width = c.height = Math.ceil(map.size * PX);
   const g = c.getContext('2d')!;
   g.scale(PX, PX);
-  const woods = map.theme === 'woods' || map.theme === 'dusttown' || map.theme === 'wellfield' || map.theme === 'saltpan' || map.theme === 'drowned' || map.theme === 'burnt' || map.theme === 'zero' || map.theme === 'redzone' || map.theme === 'yards' || map.theme === 'lakeside' || map.theme === 'pinecrest'; // no grid: the ground everywhere, roads and trails drawn on it
-  g.fillStyle = map.theme === 'saltpan' ? '#a8a498' : map.theme === 'dusttown' || map.theme === 'wellfield' ? '#6a5638' : map.theme === 'drowned' ? '#262b24' : map.theme === 'burnt' ? '#2a2624' : map.theme === 'zero' ? '#2e2d2b' : map.theme === 'redzone' ? '#2a2b2e' : map.theme === 'yards' ? '#2a2928' : map.theme === 'pinecrest' ? '#1c2818' : woods ? '#1d2a1a' : '#5a5d63'; // roads
+  const woods = map.theme === 'woods' || map.theme === 'dusttown' || map.theme === 'wellfield' || map.theme === 'saltpan' || map.theme === 'drowned' || map.theme === 'burnt' || map.theme === 'zero' || map.theme === 'redzone' || map.theme === 'yards' || map.theme === 'lakeside' || map.theme === 'pinecrest' || map.theme === 'research'; // no grid: the ground everywhere, roads and trails drawn on it
+  g.fillStyle = map.theme === 'saltpan' ? '#a8a498' : map.theme === 'dusttown' || map.theme === 'wellfield' ? '#6a5638' : map.theme === 'drowned' ? '#262b24' : map.theme === 'burnt' ? '#2a2624' : map.theme === 'zero' ? '#2e2d2b' : map.theme === 'redzone' ? '#2a2b2e' : map.theme === 'yards' ? '#2a2928' : map.theme === 'pinecrest' || map.theme === 'research' ? '#1c2818' : woods ? '#1d2a1a' : '#5a5d63'; // roads
   g.fillRect(0, 0, map.size, map.size);
   for (const b of woods ? [] : map.blocks) {
     g.fillStyle = (map.theme && THEME_DISTRICTS[map.theme]?.[b.district]) ?? DISTRICT_COLORS[b.district] ?? '#333';
@@ -78,12 +78,12 @@ export function drawBase(map: MapData, fallen: number[] = []): HTMLCanvasElement
     if (d.kind === 'rails' && map.theme === 'yards') { g.fillStyle = '#3e3630'; g.fillRect(d.x, d.y, d.w, d.h); }
     if (d.kind === 'turntable') { g.fillStyle = '#4a3c30'; g.beginPath(); g.arc(d.x + d.w / 2, d.y + d.h / 2, d.w / 2, 0, Math.PI * 2); g.fill(); }
     if (d.kind === 'sand' && map.theme === 'lakeside') { g.fillStyle = '#6e5e42'; g.fillRect(d.x, d.y, d.w, d.h); }
-    if (map.theme === 'pinecrest' && (d.kind === 'grass' || d.kind === 'green' || d.kind === 'court' || d.kind === 'pool' || d.kind === 'plaza')) { g.fillStyle = d.kind === 'grass' ? '#263a22' : d.kind === 'green' ? '#3a5a30' : d.kind === 'court' ? '#2e5a44' : d.kind === 'pool' ? '#2a6a7a' : '#4e4c48'; g.fillRect(d.x, d.y, d.w, d.h); }
+    if ((map.theme === 'pinecrest' || map.theme === 'research') && (d.kind === 'grass' || d.kind === 'green' || d.kind === 'court' || d.kind === 'pool' || d.kind === 'plaza')) { g.fillStyle = d.kind === 'grass' ? '#263a22' : d.kind === 'green' ? '#3a5a30' : d.kind === 'court' ? '#2e5a44' : d.kind === 'pool' ? '#2a6a7a' : '#4e4c48'; g.fillRect(d.x, d.y, d.w, d.h); }
     if (d.kind === 'turning') { g.fillStyle = '#4a4a4c'; g.beginPath(); g.arc(d.x + d.w / 2, d.y + d.h / 2, d.w / 2, 0, Math.PI * 2); g.fill(); }
     if (d.kind === 'pitch') { g.fillStyle = '#2e5a2a'; g.fillRect(d.x, d.y, d.w, d.h); }
     if (d.kind === 'scraped') { g.fillStyle = '#4a3e30'; g.fillRect(d.x, d.y, d.w, d.h); }
     if (d.kind === 'pier') { g.fillStyle = '#5a4a35'; g.fillRect(d.x, d.y, d.w, d.h); }
-    if (d.kind === 'strip' || (d.kind === 'lot' && map.theme === 'saltpan')) { g.fillStyle = '#7a776f'; g.fillRect(d.x, d.y, d.w, d.h); }
+    if (d.kind === 'strip' || (d.kind === 'lot' && (map.theme === 'saltpan' || map.theme === 'research'))) { g.fillStyle = '#7a776f'; g.fillRect(d.x, d.y, d.w, d.h); }
     if (d.kind === 'pad') { g.fillStyle = '#7a7266'; g.fillRect(d.x, d.y, d.w, d.h); }
     if (d.kind === 'boardwalk') { g.fillStyle = '#7a5e3e'; g.fillRect(d.x, d.y, d.w, d.h); }
     if (d.kind === 'rails') { g.fillStyle = '#3a3430'; g.fillRect(d.x, d.y, d.w, d.h); }

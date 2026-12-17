@@ -68,7 +68,9 @@ export type Theme = 'downtown' | 'docks' | 'edge' | 'woods' | 'dusttown' | 'well
   /** Redwater's lake rebuilt (content v15 on): the lake and its shore, the road round it, the pines above. */
   | 'lakeside'
   /** Redwater's estate rebuilt (content v16 on): Pinecrest, the gated estate, its drive, closes and villas. */
-  | 'pinecrest';
+  | 'pinecrest'
+  /** Redwater's lab rebuilt (content v17 on): the research campus behind its fence, the quad, the landing ground. */
+  | 'research';
 
 export interface Block {
   i: number;

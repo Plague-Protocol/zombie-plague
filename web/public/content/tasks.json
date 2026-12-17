@@ -1,5 +1,5 @@
 {
-  "version": 16,
+  "version": 17,
   "story": {
     "tier": [
       [],
@@ -225,6 +225,16 @@
         ],
         "done": [
           "Sam|The drainage plan. The way down is marked: {way}. Let's go."
+        ]
+      },
+      "research": {
+        "objective": "Find the landing plan in the security office",
+        "short": "the landing plan",
+        "brief": [
+          "Emergency Radio|The security office by the main gate has the landing plan. It shows where the army marked out the pad. Find it, and the helicopter will know where to come down."
+        ],
+        "done": [
+          "Sam|The landing plan. The helicopter is coming down at {way}. Let's go."
         ]
       }
     }
@@ -2357,6 +2367,137 @@
           "Sam|That'll ring till the battery dies. Move, now."
         ]
       }
+    ],
+    [
+      {
+        "id": "cure-store",
+        "kind": "collect",
+        "verb": "OPEN IT",
+        "scene": "cure-vault",
+        "themes": [
+          "research"
+        ],
+        "parts": {
+          "count": 3,
+          "item": "keycard",
+          "name": "keycards",
+          "objective": "Find the cold store's keycards ({got}/{of})",
+          "fit": "Open the cold store and take the cure",
+          "ready": "Sam|Three keycards. Now the cold store."
+        },
+        "objective": "Get the cure out of the cold store",
+        "short": "the cold store",
+        "brief": [
+          "Emergency Radio|The cure is in the cold store in the main building. It takes three keycards to open, and the staff took them when they ran. Find them on the campus."
+        ],
+        "done": [
+          "Sam|Racks of it. Cold in my hands. This is what all of it was for."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "lab-scientist",
+        "kind": "hold",
+        "verb": "TALK",
+        "effect": "escort-start",
+        "scene": "lab-bench",
+        "themes": [
+          "research"
+        ],
+        "escort": {
+          "name": "Dr Adebayo",
+          "skin": "humanMaleA",
+          "behind": "Sam|Stay behind me, Doctor. Not far now."
+        },
+        "objective": "Find the scientist barricaded in a lab",
+        "short": "the lab",
+        "brief": [
+          "Emergency Radio|One of the scientists who made the cure is still on the campus, locked in a lab. Nobody else knows how to make more. Get him to the army's tent at the landing ground."
+        ],
+        "done": [
+          "Dr Adebayo|I kept working. What else was there to do? The notes are all in here.",
+          "Sam|The army's at the landing ground. Let's go."
+        ]
+      },
+      {
+        "id": "pad-tent",
+        "kind": "hold",
+        "verb": "BRING IN",
+        "effect": "escort-end",
+        "needsEscort": true,
+        "scene": "pad-tent",
+        "objective": "Take the scientist to the army's tent (he follows you)",
+        "short": "the army's tent",
+        "brief": [
+          "Sam|The landing ground. Keep him close."
+        ],
+        "done": [
+          "Soldier|Doctor! Get him on the first lift. You, take this, it's the last of our ammunition.",
+          "Sam|Keep a seat for me."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "pad-lights",
+        "kind": "hold",
+        "verb": "SWITCH ON",
+        "seconds": 4,
+        "scene": "pad-lights",
+        "themes": [
+          "research"
+        ],
+        "objective": "Switch on the landing ground's lights",
+        "short": "the landing lights",
+        "brief": [
+          "Emergency Radio|The pilot can't put down in the dark. The landing lights run off a generator at the edge of the pad. Get it started."
+        ],
+        "done": [
+          "Sam|The pad's lit up like a stadium. They can see it from the lake. So can they."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "isolation-ward",
+        "kind": "clear",
+        "clear": 6,
+        "verb": "FIGHT",
+        "scene": "ward-door",
+        "themes": [
+          "research"
+        ],
+        "objective": "Kill the infected at the isolation ward",
+        "short": "the isolation ward",
+        "brief": [
+          "Emergency Radio|The isolation ward's doors have failed. The first ones they treated are coming out. Put them down before they reach the pad."
+        ],
+        "done": [
+          "Sam|The ward's quiet. Don't look in."
+        ]
+      }
+    ],
+    [
+      {
+        "id": "containment-siren",
+        "kind": "hold",
+        "verb": "SOUND IT",
+        "seconds": 2,
+        "effect": "lure",
+        "scene": "containment-siren",
+        "themes": [
+          "research"
+        ],
+        "objective": "Sound the lab's containment siren",
+        "short": "the containment siren",
+        "brief": [
+          "Emergency Radio|The campus has a containment siren for a spill. Set it off and every one of them on the campus will go to it."
+        ],
+        "done": [
+          "Sam|They'll hear that across the lake. Move, now."
+        ]
+      }
     ]
   ],
   "optional": [
@@ -2407,6 +2548,9 @@
         },
         "pinecrest": {
           "objective": "Extra: get fuel from the cars on the drives (costs time)"
+        },
+        "research": {
+          "objective": "Extra: get fuel from the cars in the car park (costs time)"
         }
       }
     },
@@ -2471,6 +2615,9 @@
         },
         "pinecrest": {
           "objective": "Extra: help the survivor in the villa (costs time)"
+        },
+        "research": {
+          "objective": "Extra: help the survivor in the canteen (costs time)"
         }
       }
     }
@@ -2630,7 +2777,7 @@
         {
           "card": "CHAPTER FOUR",
           "sub": "Redwater Research. Get the cure to the helicopter.",
-          "theme": "lab",
+          "theme": "research",
           "exit": "heli",
           "way": "the helicopter pad",
           "steps": 3,
