@@ -157,6 +157,27 @@
   body.talking .pad, body.talking #minimap, body.talking #arrow, body.talking #stick { opacity: 0; pointer-events: none; }
   body.talking #subs { opacity: 0; }
 
+  /* the night's story, bold across the whole screen; its button waits until there has been time to read it */
+  #brief { position: fixed; inset: 0; z-index: 9; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    padding: calc(env(safe-area-inset-top, 0px) + 20px) 22px calc(env(safe-area-inset-bottom, 0px) + 20px); overflow-y: auto;
+    background: radial-gradient(ellipse at 50% 40%, rgba(40,6,6,.9), rgba(0,0,0,.97) 75%); pointer-events: auto; }
+  body.briefing .pad, body.briefing #stick, body.briefing #minimap, body.briefing #arrow, body.briefing #skip { display: none !important; }
+  #brief-city { font-size: 13px; letter-spacing: .4em; text-indent: .4em; text-transform: uppercase; color: #a3c47a; margin-bottom: 10px; }
+  #brief-head { margin: 0 0 18px; font-size: clamp(26px, 7.5vw, 52px); line-height: 1.08; font-weight: 900; letter-spacing: .06em; text-transform: uppercase;
+    color: #ff4a3d; text-shadow: 0 0 22px rgba(255,40,30,.55), 0 2px 0 #000; max-width: 15em; }
+  #brief-body { width: min(94vw, 640px); }
+  #brief-body p { margin: 0 0 14px; font-size: clamp(17px, 4.6vw, 24px); line-height: 1.35; font-weight: 800; color: #f4f1e8; text-shadow: 0 2px 6px #000;
+    opacity: 0; animation: briefIn .7s forwards; }
+  #brief-body p.narr { color: #d7dbe2; } #brief-body p.radio { color: #9be3a4; }
+  @keyframes briefIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  #brief-go { position: relative; overflow: hidden; margin-top: 12px; min-width: 190px; padding: 12px 34px; font: 700 22px/1 'VT323', monospace; letter-spacing: .12em; text-transform: uppercase;
+    color: #cfd6c4; background: rgba(255,255,255,.06); border: 2px solid #4a5a3a; border-radius: 6px; }
+  #brief-go::before { content: ''; position: absolute; inset: 0; z-index: -1; background: rgba(132,204,22,.35); transform-origin: left; transform: scaleX(0); }
+  #brief-go.filling::before { animation: briefFill var(--wait, 6s) linear forwards; }
+  #brief-go.ready { color: #14210a; background: #84cc16; border-color: #a3e635; animation: pulse 1.4s infinite; }
+  #brief-go.ready::before { display: none; }
+  @keyframes briefFill { to { transform: scaleX(1); } }
+
   #card { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none;
     opacity: 0; transition: opacity 1.2s; z-index: 6; text-align: center; }
   #card.on { opacity: 1; }
@@ -791,6 +812,7 @@
 <div id="mission" role="status" aria-live="polite"><small id="mission-step"></small><b id="mission-title"></b><span id="mission-sub"></span></div>
 <div id="subs"><div class="who" id="subs-who"></div><div class="text" id="subs-text"></div></div>
 <div id="tap-catcher"></div>
+<div id="brief" role="dialog" aria-live="polite"><div id="brief-city"></div><h1 id="brief-head"></h1><div id="brief-body"></div><button id="brief-go" type="button" disabled></button></div>
 <div id="talk"><div class="panel"><div id="talk-who"></div><div id="talk-text"></div><div id="talk-hint"></div></div></div>
 <button id="skip">Skip &rsaquo;</button>
 <div id="stick"><div id="knob"></div></div>

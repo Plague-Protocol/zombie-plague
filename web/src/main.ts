@@ -22,6 +22,7 @@ import { loadModels } from './render/models';
 import { Controls } from './input/controls';
 import { Hud } from './ui/hud';
 import { Dialogue } from './ui/dialogue';
+import { Brief } from './ui/brief';
 import { Talk, type NextUp } from './ui/talk';
 import type { Sound } from './audio/sound';
 import { CityMap } from './ui/map';
@@ -135,6 +136,7 @@ const [assets] = await Promise.all([loadCharacterAssets(), loadModels()]); // a 
 const view = new GameView($('game'), assets);
 const controls = new Controls($('game'), $('stick'), $('knob'));
 const dialogue = new Dialogue();
+const brief = new Brief();
 const talk = new Talk();
 /** Story lines to show in the Talk panel at the end of this frame (the game waits while it is open). */
 const convo: Line[] = [];
@@ -251,7 +253,7 @@ const roomHost: Host = {
   enter(shadow, driver, survivor) {
     coach?.stop(); coach = null;
     // a solo night played while waiting may be anywhere (its intro, a talk, the store, its ending): drop it all first
-    clearTimeout(introTimer); dialogue.abort(); if (talk.open) talk.close(); storePage?.hide(); if (cityMap.open) cityMap.toggle();
+    clearTimeout(introTimer); dialogue.abort(); brief.abort(); if (talk.open) talk.close(); storePage?.hide(); if (cityMap.open) cityMap.toggle();
     document.body.classList.remove('fade'); endTimer = -1;
     state = shadow; roomDriver = driver; mode = 'room';
     playing(); wear(survivor ? { kit: [], ups: {}, survivor: survivor as SurvivorId } : undefined); // who you brought into the room
@@ -390,8 +392,7 @@ function begin(fresh: GameState, withIntro: boolean): void {
     mode = 'intro';
     hud.cinema(true);
     view.cinematic = 0;
-    hud.showCard(intro().card, intro().sub, 3.2);
-    introTimer = window.setTimeout(() => dialogue.playCutscene(intro().lines, startPlay), 3400);
+    brief.show(fresh.city ?? FIRST_CITY, intro().card, intro().lines, startPlay);
   } else {
     const c = chapterCard(state.chapter);
     hud.showCard(c.card, c.sub, 2.2);
