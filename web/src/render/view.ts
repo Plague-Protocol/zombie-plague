@@ -74,7 +74,7 @@ function blobTexture(): CanvasTexture {
 export class GameView {
   readonly renderer: WebGLRenderer;
   readonly scene = new Scene();
-  private camera = new PerspectiveCamera(FOV, 1, 1, 600);
+  private camera = new PerspectiveCamera(FOV, 1, 4, 600) /* near 4: the ground marks 0.012 over it must not fight in a phone's shallow depth buffer */;
   private city: CityMeshes | null = null;
   private lightSources: LightSource[] = [];
   private player: Actor;
@@ -1735,11 +1735,11 @@ export class GameView {
     const gutter = dread && Math.sin(this.time * 41) + Math.sin(this.time * 17.3) > 0.9 ? 0.15 : 1;
     this.flashlight.intensity = caught || !lit ? 0 : (car ? 130 : 160) * (0.96 + Math.sin(this.time * 31) * 0.02) * gutter;
     this.fill.position.set(p.x - fx * 0.8, 3, p.y - fz * 0.8);
-    this.fill.intensity = lit ? 9 : 5;
+    this.fill.intensity = lit ? 9 : 0; // off, nothing of you shines: the glow on a wall beside you was this
     const ease = 1 - Math.exp(-1.6 * dt);
     this.night += ((lit ? 0 : 1) - this.night) * ease;
     const wide = (1 - this.cinematic) * 2.2; // the establishing shot is not played in: show the city
-    this.hemi.intensity = SKY * (1 + this.night * 0.12) + wide;
+    this.hemi.intensity = SKY * (1 + this.night * 0.35) + wide; // off, the sky does what the fill light did
     this.moon.intensity = MOON * (1 + this.night * 0.12) + wide * 0.6;
     // the air goes sick where the district has fallen, and in your own eyes as you turn
     const inf2 = infection(s);
