@@ -167,8 +167,14 @@
     color: #ff4a3d; text-shadow: 0 0 22px rgba(255,40,30,.55), 0 2px 0 #000; max-width: 15em; }
   #brief-body { width: min(94vw, 640px); }
   #brief-body p { margin: 0 0 14px; font-size: clamp(17px, 4.6vw, 24px); line-height: 1.35; font-weight: 800; color: #f4f1e8; text-shadow: 0 2px 6px #000;
-    opacity: 0; animation: briefIn .7s forwards; }
+    opacity: 0; animation: briefIn .5s forwards; }
   #brief-body p.narr { color: #d7dbe2; } #brief-body p.radio { color: #9be3a4; }
+  #brief-body { min-height: 30vh; display: flex; align-items: center; justify-content: center; }
+  #brief-body p { font-size: clamp(22px, 6vw, 32px); }
+  #brief-dots { display: flex; gap: 8px; margin: 6px 0 14px; }
+  #brief-dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.2); }
+  #brief-dots i.past { background: #4a5a3a; } #brief-dots i.on { background: #ff4a3d; }
+  #brief-skip { display: none; margin-top: 14px; background: none; border: 1px solid #555; color: #aaa; border-radius: 6px; padding: 5px 14px; font-size: 13px; }
   @keyframes briefIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   #brief-go { position: relative; overflow: hidden; margin-top: 12px; min-width: 190px; padding: 12px 34px; font: 700 22px/1 'VT323', monospace; letter-spacing: .12em; text-transform: uppercase;
     color: #cfd6c4; background: rgba(255,255,255,.06); border: 2px solid #4a5a3a; border-radius: 6px; }
@@ -812,7 +818,7 @@
 <div id="mission" role="status" aria-live="polite"><small id="mission-step"></small><b id="mission-title"></b><span id="mission-sub"></span></div>
 <div id="subs"><div class="who" id="subs-who"></div><div class="text" id="subs-text"></div></div>
 <div id="tap-catcher"></div>
-<div id="brief" role="dialog" aria-live="polite"><div id="brief-city"></div><h1 id="brief-head"></h1><div id="brief-body"></div><button id="brief-go" type="button" disabled></button></div>
+<div id="brief" role="dialog" aria-live="polite"><div id="brief-city"></div><h1 id="brief-head"></h1><div id="brief-body"></div><div id="brief-dots"></div><button id="brief-go" type="button" disabled></button><button id="brief-skip" type="button">Skip</button></div>
 <div id="talk"><div class="panel"><div id="talk-who"></div><div id="talk-text"></div><div id="talk-hint"></div></div></div>
 <button id="skip">Skip &rsaquo;</button>
 <div id="stick"><div id="knob"></div></div>
