@@ -14,26 +14,27 @@ interface Pages { head: string; pages: string[] }
  */
 const BRIEFS: Record<string, Pages> = {
   halden: { head: 'YOU HAVE JUST BEEN INFECTED', pages: [
-    'One of them bit you an hour ago.',
-    'The clock at the top is your infection. At zero, you become one of them. Every bite makes it jump.',
-    'The army has the cure. A helicopter takes it out tonight, from the far side of the city. You have 3 doses, and each one holds the infection back for one part of the city.',
-    'In each part: follow the yellow arrow to do the jobs, find the map, and take the way out.',
+    'A zombie bit you an hour ago.',
+    'The timer at the top says {r:YOU TURN IN}. When it reaches zero, you become a zombie and the game is over. Every zombie bite takes time off it.',
+    'The army has a cure. A helicopter flies it out of the city tonight, from the far side. You have to get on it.',
+    'Each part of the city gives you a fresh timer. {g:Green lights} on the ground are extra medicine: walk over one for more time.',
+    'Each part has a few jobs. Follow the {y:yellow arrow} to each one. When they are done, take the way out to the next part.',
   ] },
   redwater: { head: 'THE BITE IS BURNING AGAIN', pages: [
-    'Your helicopter crashed in the forest outside Redwater. The cure broke in the crash, and the infection is back.',
-    'Redwater Research, the lab past the lake, made the cure and has more. Cross the woods, the lake and the estate, then reach the lab roof.',
+    'Your helicopter crashed in the forest outside Redwater. The cure broke in the crash, and your infection is back.',
+    'The cure was made at the lab past the lake, and there is more there. Cross the woods, the lake and the estate to reach it.',
   ] },
-  kessington: { head: 'THE CITY HAS FALLEN. YOU ARE STILL INFECTED', pages: [
-    'The walls of Kessington have broken. The army sealed the city centre with you inside.',
-    'The cure must reach the helicopter in the freight yards at dawn. Cross the red zone, then the yards. Keep the cure safe.',
+  kessington: { head: 'THE CITY HAS FALLEN', pages: [
+    'Zombies broke into Kessington. The army locked the city centre, with you still inside. You are still infected.',
+    'Get the cure to the helicopter in the freight yards before dawn. First you have to cross the red zone the army lost.',
   ] },
-  dustwater: { head: 'YOU ARE STILL INFECTED. THE CURE IS WITH YOU', pages: [
-    'The helicopter ran out of fuel and came down outside Dustwater. The pilot is dead. The cure is not.',
-    'A rescue helicopter lands on the salt flats at dawn. Three parts of town lie between you and it.',
+  dustwater: { head: 'YOU CRASHED IN THE DESERT', pages: [
+    'The helicopter ran out of fuel and came down outside Dustwater. The pilot did not make it, but the cure did.',
+    'A rescue helicopter lands on the salt flats at dawn. Cross the town and the oil field to reach it.',
   ] },
-  ashmoor: { head: 'THE LAST CITY. YOU ARE STILL INFECTED', pages: [
-    'The hospital ship waits off Ashmoor, where the plague began. You jumped into the floodwater with the cure case.',
-    'Cross the flooded quarter and the burnt mile to the army camp at ground zero. Get the cure there.',
+  ashmoor: { head: 'THE CITY WHERE IT STARTED', pages: [
+    'The hospital ship that can make more cure waits off Ashmoor. You jumped into the floodwater with the cure case.',
+    'Get the cure to the army camp where the plague began. First cross the flooded streets, then the part that burned.',
   ] },
 };
 
@@ -58,7 +59,7 @@ export class Brief {
 
   constructor() {
     this.go.addEventListener('click', () => this.next());
-    this.skipBtn.addEventListener('click', () => this.finish());
+    this.skipBtn.addEventListener('click', () => { if (this.onDone) this.finish(); });
     window.addEventListener('keydown', (e) => {
       if (this.onDone && !this.go.disabled && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); this.next(); }
     });
@@ -92,10 +93,18 @@ export class Brief {
     this.head.style.display = this.page === 0 ? 'block' : 'none';
     this.body.textContent = '';
     const p = document.createElement('p');
-    p.textContent = text;
+    // {y:words} marks what the player will see on screen, in its own colour (y yellow, g green, r red)
+    for (const part of text.split(/(\{[ygr]:[^}]+\})/)) {
+      const m = /^\{([ygr]):([^}]+)\}$/.exec(part);
+      if (!m) { p.append(part); continue; }
+      const em = document.createElement('em');
+      em.className = m[1]!;
+      em.textContent = m[2]!;
+      p.append(em);
+    }
     this.body.append(p);
     [...this.dots.children].forEach((d, i) => d.className = i === this.page ? 'on' : i < this.page ? 'past' : '');
-    let left = Math.max(MIN_SECONDS, text.split(/\s+/).length / WORDS_PER_SEC);
+    let left = Math.max(MIN_SECONDS, text.replace(/[{}]|[ygr]:/g, '').split(/\s+/).length / WORDS_PER_SEC);
     const label = last ? 'Start ▸' : 'Next ▸';
     this.go.disabled = true;
     this.go.classList.remove('ready', 'filling');
@@ -108,6 +117,7 @@ export class Brief {
   }
 
   private next(): void {
+    if (!this.onDone || this.go.disabled) return;
     if (this.page < this.pages.length - 1) { this.page++; this.render(); return; }
     this.finish();
   }

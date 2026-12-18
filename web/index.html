@@ -158,7 +158,7 @@
   body.talking #subs { opacity: 0; }
 
   /* the night's story, bold across the whole screen; its button waits until there has been time to read it */
-  #brief { position: fixed; inset: 0; z-index: 9; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  #brief { position: fixed; inset: 0; z-index: 9; display: none; flex-direction: column; align-items: center; justify-content: safe center; text-align: center;
     padding: calc(env(safe-area-inset-top, 0px) + 20px) 22px calc(env(safe-area-inset-bottom, 0px) + 20px); overflow-y: auto;
     background: radial-gradient(ellipse at 50% 40%, rgba(40,6,6,.9), rgba(0,0,0,.97) 75%); pointer-events: auto; }
   body.briefing .pad, body.briefing #stick, body.briefing #minimap, body.briefing #arrow, body.briefing #skip { display: none !important; }
@@ -169,12 +169,24 @@
   #brief-body p { margin: 0 0 14px; font-size: clamp(17px, 4.6vw, 24px); line-height: 1.35; font-weight: 800; color: #f4f1e8; text-shadow: 0 2px 6px #000;
     opacity: 0; animation: briefIn .5s forwards; }
   #brief-body p.narr { color: #d7dbe2; } #brief-body p.radio { color: #9be3a4; }
-  #brief-body { min-height: 30vh; display: flex; align-items: center; justify-content: center; }
+  #brief-body { min-height: 22vh; display: flex; align-items: center; justify-content: center; }
   #brief-body p { font-size: clamp(22px, 6vw, 32px); }
+  #brief-body em { font-style: normal; }
+  #brief-body em.y { color: #ffd23f; } #brief-body em.g { color: #7fe08a; }
+  #brief-body em.r { color: #ff4a3d; font-family: 'VT323', monospace; font-size: 1.15em; letter-spacing: .06em; }
   #brief-dots { display: flex; gap: 8px; margin: 6px 0 14px; }
   #brief-dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.2); }
   #brief-dots i.past { background: #4a5a3a; } #brief-dots i.on { background: #ff4a3d; }
   #brief-skip { display: none; margin-top: 14px; background: none; border: 1px solid #555; color: #aaa; border-radius: 6px; padding: 5px 14px; font-size: 13px; }
+  @media (max-height: 560px) {
+    #brief { padding-top: 10px; padding-bottom: 10px; }
+    #brief-city { margin-bottom: 4px; font-size: 11px; }
+    #brief-head { font-size: min(7vw, 11vh); margin-bottom: 8px; }
+    #brief-body { min-height: 0; }
+    #brief-body p { font-size: min(5.2vw, 8.5vh); margin-bottom: 8px; }
+    #brief-dots { margin: 4px 0 8px; }
+    #brief-go { margin-top: 4px; padding: 8px 30px; font-size: 20px; }
+  }
   @keyframes briefIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   #brief-go { position: relative; overflow: hidden; margin-top: 12px; min-width: 190px; padding: 12px 34px; font: 700 22px/1 'VT323', monospace; letter-spacing: .12em; text-transform: uppercase;
     color: #cfd6c4; background: rgba(255,255,255,.06); border: 2px solid #4a5a3a; border-radius: 6px; }
