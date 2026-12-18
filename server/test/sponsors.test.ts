@@ -38,11 +38,15 @@ describe('sponsor pools', () => {
     const last = await payBoxes(st, a.id, 'r2', log(2), stats(2), now);
     expect(last.map((w) => w.cents)).toEqual([10]); // what was left
     expect(await payBoxes(st, a.id, 'r3', log(2), stats(2), now)).toEqual([]); // spent
+    // the store stamps each prize with its own clock: held to the test's day, or the day's cap counts against the real date
+    let clock = now;
     const st2 = new MemoryStore(), b = await st2.upsertAccount('0x3333333333333333333333333333333333333333');
+    st2.now = () => clock;
     await st2.addSponsorPool(boxPool({ minCents: 30, maxCents: 30, dailyCapCents: 50 }));
     expect((await payBoxes(st2, b.id, 'r1', log(2), stats(2), now)).map((w) => w.cents)).toEqual([30, 20]);
     expect(await payBoxes(st2, b.id, 'r2', log(2), stats(2), now)).toEqual([]);
-    expect((await payBoxes(st2, b.id, 'r3', log(2), stats(1), new Date(now.getTime() + 86400_000))).map((w) => w.cents)).toEqual([30]); // a new day
+    clock = new Date(now.getTime() + 86400_000);
+    expect((await payBoxes(st2, b.id, 'r3', log(2), stats(1), clock)).map((w) => w.cents)).toEqual([30]); // a new day
   });
 
   it('an ended pool pays for a few hours more, then not', async () => {
