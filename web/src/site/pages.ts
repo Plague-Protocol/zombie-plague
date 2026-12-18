@@ -2,6 +2,7 @@
 // Buttons that start the game carry data-play (app.ts wires them, and keeps them disabled until the city has loaded).
 import { referrals, shareLink } from '../net/account';
 import { forgetOffline, isSaved, offlineSupported, saveOffline, toDownload } from '../net/offline';
+import { waiting } from '../net/queue';
 import { CITY_CARDS, cityOpen, citiesDone, pickCity, pickedCity, syncCities } from '../seams/cities';
 import { SURVIVORS, type SurvivorId } from '../../../core/survivors';
 import {
@@ -178,13 +179,17 @@ export const home: Page = {
 
 // ---------------------------------------------------------------- play
 
-const offlineCard = () => offlineSupported() ? `<div class="mode offline-card" data-k="offline"><span class="ico g">${ICON.shield}</span><span class="body"><h3>Play offline <span class="tag m">Not ranked</span></h3><p data-k="off-text">Save the game on this phone once, then play with no connection and no data: a new city every time. Offline games are not ranked and bank no ZP.</p><p class="off-row"><button class="btn sm" type="button" data-offline="save">Save for offline</button><button class="btn sm" type="button" data-play="offline" disabled hidden>Play offline</button><button class="linkish" type="button" data-offline="forget" hidden>Remove from this phone</button></p></span></div>` : '';
+const offlineCard = () => offlineSupported() ? `<div class="mode offline-card" data-k="offline"><span class="ico g">${ICON.shield}</span><span class="body"><h3>Play offline <span class="tag m">Not ranked</span></h3><p data-k="off-text">Save the game on this phone once, then play with no connection and no data: a new city every time. ${OFFLINE_COUNTS()}</p><p class="fine" data-k="off-queue" hidden></p><p class="off-row"><button class="btn sm" type="button" data-offline="save">Save for offline</button><button class="btn sm" type="button" data-play="offline" disabled hidden>Play offline</button><button class="linkish" type="button" data-offline="forget" hidden>Remove from this phone</button></p></span></div>` : '';
 /** On an Android phone's browser (not in the app, nor saved to the home screen): the app, for full screen. */
 const getAndroidApp = (): boolean => {
   if (!/Android/i.test(navigator.userAgent)) return false;
   try { if (document.referrer.startsWith('android-app://')) sessionStorage.setItem('zp.inapp', '1'); if (sessionStorage.getItem('zp.inapp')) return false; } catch { /* fine */ }
   return !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
 };
+/** What happens to an offline game's score: sent when back online if signed in (not on the daily board, which is played online). */
+const OFFLINE_COUNTS = () => account()
+  ? 'Your offline games are sent when you are back online and count like any campaign game: score and ZP.'
+  : 'Sign in before you go offline and your offline games count when you are back: score and ZP.';
 const appCard = () => getAndroidApp() ? `<div class="mode app-card"><span class="ico g">${ICON.play}</span><span class="body"><h3>Get the Android app</h3><p>The game full screen, with no browser bar: one tap from your home screen, always the latest version. About 3 MB.</p><p class="off-row"><a class="btn sm" href="/download/ZombiePlague.apk" download data-external>Download the app</a></p><p class="fine">Open it once downloaded and tap Install (or Update, if you have it already: no need to remove the old one). Android may ask you to allow installs from your browser: allow it, then switch it back off if you like. If tapping it does nothing, open your Files app, go to Downloads and tap ZombiePlague.apk there.</p></span></div>` : '';
 /** The run a "beat my score" link asks you to race (/play?race=<run id>). */
 const raceId = (): string | null => { const r = new URLSearchParams(location.search).get('race'); return r && /^[0-9a-f-]{36}$/.test(r) ? r : null; };
@@ -201,7 +206,10 @@ function mountOffline(root: HTMLElement): void {
     playBtn.hidden = !saved;
     forget.hidden = !saved;
     save.hidden = saved || !navigator.onLine;
-    if (saved) { text.textContent = 'Saved on this phone: it plays with no connection and no data, a new city every time. Offline games are not ranked and bank no ZP.'; return; }
+    const acc = account(), queued = acc ? (await waiting(acc.address)).length : 0, qEl = card.querySelector<HTMLElement>('[data-k=off-queue]')!;
+    qEl.hidden = !queued;
+    qEl.textContent = queued ? `${queued} game${queued > 1 ? 's' : ''} played offline waiting to be sent. ${queued > 1 ? 'They go' : 'It goes'} up by ${queued > 1 ? 'themselves' : 'itself'} once you are online.` : '';
+    if (saved) { text.textContent = `Saved on this phone: it plays with no connection and no data, a new city every time. ${OFFLINE_COUNTS()}`; return; }
     if (!navigator.onLine) { text.textContent = 'Not saved on this phone yet. Connect once and save it here, then it plays anywhere.'; return; }
     const d = await toDownload();
     if (d && card.isConnected) save.textContent = `Save for offline (${mb(d.bytes)})`;

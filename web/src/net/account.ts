@@ -147,7 +147,8 @@ async function proveAddress(api: string, address: string, sign: (message: string
 }
 
 async function post<T>(api: string, path: string, body: unknown, token?: string): Promise<T> {
-  const r = await fetch(`${api}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
+  // a weak connection never leaves it hanging (a game waiting to be sent would hold up the ones behind it)
+  const r = await fetch(`${api}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body), signal: AbortSignal.timeout(45_000) });
   if (!r.ok) throw new Error(expired(token, r.status) ? EXPIRED : r.status === 401 ? (path === '/auth/tx' ? 'That did not sign you in. Try again.' : 'Signature not accepted.') : r.status === 429 ? 'Slow down.' : `Server said ${r.status}.`);
   return (await r.json()) as T;
 }
@@ -158,20 +159,31 @@ export const apiBase = (): string => {
   return ws.replace(/^ws/, 'http');
 };
 
-/** Send a finished night to the server, which replays it before believing it. Fire and forget: a failure only means it is not on the board. */
 /** What a verified night banked (its pay, the day's ration, loan fees taken) and the balance after. */
 export interface Banked { earned: number; diamonds?: number; ration: number; fees: number; cash: number; capped: boolean }
 /** A sponsor's prize a checked night won (a box it found). */
 export interface Prize { sponsor: string; symbol: string; cents: number }
-export async function uploadRun(r: RunResult, race?: string): Promise<{ replayOk: boolean; reason?: string; id?: string; score?: number; parts?: Record<string, number>; bank?: Banked; prizes?: Prize[]; referral?: { welcome?: number; beat?: number } } | null> {
+/** What the server said of a night it was sent: checked (or not, and why), its score and what it banked. */
+export interface Uploaded { replayOk: boolean; reason?: string; id?: string; score?: number; parts?: Record<string, number>; bank?: Banked; prizes?: Prize[]; referral?: { welcome?: number; beat?: number } }
+/**
+ * Send a finished night to the server, which replays it before believing it. `later`: it could not be taken just now
+ * (no connection, the server busy or down, the sign-in run out): keep it and send it again. Anything else is final,
+ * a refusal included (sending it again would be refused again).
+ */
+export async function uploadRun(r: RunResult, race?: string): Promise<Uploaded | { later: true; reason?: string }> {
   const acc = account();
-  if (!acc) return null;
+  if (!acc) return { later: true };
   await claimReferral(); // signed in from inside the game: a link that brought them is claimed before the game counts
   try {
-    return await post<{ replayOk: boolean; reason?: string; id?: string; score?: number; parts?: Record<string, number>; bank?: Banked; prizes?: Prize[]; referral?: { welcome?: number; beat?: number } }>(apiBase(), '/runs', {
+    return await post<Uploaded>(apiBase(), '/runs', {
       result: { seed: r.seed, chapter: r.chapter, outcome: r.outcome, lossReason: r.lossReason, secondsLeft: r.secondsLeft, replay: r.replay }, ...(race ? { race } : {}),
     }, acc.token);
-  } catch (e) { return e instanceof Error && e.message === EXPIRED ? { replayOk: false, reason: EXPIRED } : null; }
+  } catch (e) {
+    const m = e instanceof Error ? e.message : '';
+    // turned away for what it is (a bad log, 400): final. Everything else (offline, 429, 5xx, expired) waits.
+    if (/^Server said 4\d\d\.$/.test(m) && m !== 'Server said 408.') return { replayOk: false, reason: 'the server could not read this game' };
+    return { later: true, ...(m === EXPIRED ? { reason: EXPIRED } : {}) };
+  }
 }
 
 /** A run to race: whose, how it went, and (unless `meta`) its route. Null: no such ghost, or no server. */
@@ -183,16 +195,17 @@ export async function fetchGhost(id: string, meta = false): Promise<GhostRun | n
   } catch { return null; }
 }
 
-/** Where this account's last self is waiting in a chapter (the server's word, not the device's). */
-export async function lastSelfFromServer(chapter: number): Promise<Husk | null> {
+/** Where this account's last self is waiting in a chapter (the server's word, not the device's). Undefined: the server
+ * could not be asked (offline, or it failed), so nothing is known: not the same as null, nothing waiting. */
+export async function lastSelfFromServer(chapter: number): Promise<Husk | null | undefined> {
   const acc = account();
-  if (!acc) return null;
+  if (!acc) return undefined;
   try {
-    const r = await fetch(`${apiBase()}/last-self?chapter=${chapter}`, { headers: { authorization: `Bearer ${acc.token}` } });
-    if (!r.ok) { expired(acc.token, r.status); return null; }
+    const r = await fetch(`${apiBase()}/last-self?chapter=${chapter}`, { headers: { authorization: `Bearer ${acc.token}` }, signal: AbortSignal.timeout(8000) });
+    if (!r.ok) { expired(acc.token, r.status); return undefined; }
     const j = (await r.json()) as { husk: { pos: { x: number; y: number }; weapon: Husk['weapon'] } | null };
     return j.husk;
-  } catch { return null; }
+  } catch { return undefined; }
 }
 
 /**

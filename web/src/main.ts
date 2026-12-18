@@ -23,6 +23,7 @@ import { Controls } from './input/controls';
 import { Hud } from './ui/hud';
 import { Dialogue } from './ui/dialogue';
 import { Brief } from './ui/brief';
+import { applyEnds, endOf, type End } from './net/selves';
 import { Talk, type NextUp } from './ui/talk';
 import type { Sound } from './audio/sound';
 import { CityMap } from './ui/map';
@@ -87,6 +88,34 @@ setContent(await fetch('/content/tasks.json').then((r) => r.json() as Promise<Co
 const HUSK_KEY = 'zp.husk';
 /** What the server says of your last selves, when you are signed in (it, not this device, is believed). */
 const serverSelves = new Map<number, Husk | null>();
+/** Who is signed in on this device (their address), or null. */
+const me = (): string | null => {
+  try { return (JSON.parse(localStorage.getItem('zp.account') ?? 'null') as { address?: string } | null)?.address?.toLowerCase() ?? null; } catch { return null; }
+};
+// The server's last selves are kept on the device too, so a night played with no connection starts from the same
+// ones the server will check it with (it puts its own in, not the device's: a different one and the check fails).
+const SELVES_KEY = 'zp.selves';
+function saveSelves(): void {
+  const owner = me();
+  if (owner) try { localStorage.setItem(SELVES_KEY, JSON.stringify({ owner, slots: [...serverSelves] })); } catch { /* no storage: asked again online */ }
+}
+try {
+  const j = JSON.parse(localStorage.getItem(SELVES_KEY) ?? 'null') as { owner: string; slots: Array<[number, Husk | null]> } | null;
+  if (j && j.owner === me()) for (const [k, v] of j.slots) serverSelves.set(k, v);
+} catch { /* nothing kept */ }
+/** A ghost raced tonight (a "beat my score" link): whose, their score, their route. */
+type Race = { run: string; name: string; score: number; outcome: 'won' | 'lost'; chapters: Array<Array<{ x: number; y: number }>> };
+/** Games just played on this page, told in full when they go up (the race they ran, if any). */
+const playedHere = new Map<string, Race | null>();
+/** Senders run one after another, never side by side (two at once could send the same game twice). */
+let sendChain: Promise<void> = Promise.resolve();
+/** The chapters of tonight already behind you (a retry takes its chapter, and any after it, off again). */
+let nightEnds: End[] = [];
+/** What the server will do to your last selves once it has checked a night (net/selves.ts), done here first. */
+function applyNight(city: string | undefined, ends: End[]): void {
+  applyEnds(serverSelves, ends, (ch) => selfSlot(city, ch));
+  saveSelves();
+}
 function lastSelf(chapter: number): Husk | null {
   const slot = selfSlot(nightCity, chapter); // each city's chapters keep their own
   if (serverSelves.has(slot)) return serverSelves.get(slot)!;
@@ -158,7 +187,7 @@ let coach: Coach | null = null;
 /** This night began as the guided one: it is never sent to be ranked (its clock was held). */
 let trainingNight = false;
 /** The run being raced ("beat my score" links, Race on the board): whose, its score, its route per chapter. Steps into this chapter. */
-let race: { run: string; name: string; score: number; outcome: 'won' | 'lost'; chapters: Array<Array<{ x: number; y: number }>> } | null = null;
+let race: Race | null = null;
 let raceSteps = 0;
 /** This night's checked run on the server (to share as a challenge). */
 let lastRunId: string | null = null;
@@ -274,7 +303,11 @@ export function openRooms(opts: { join?: string; act?: 'quick' | 'create' | 'sta
 // an invite link (?join=CODE, or ?staked=USDT:5 for a staked room) opens the lobby straight away
 if (params.has('join') || params.has('staked')) void import('./net/room').then((m) => { document.addEventListener('pointerdown', startSound, { once: true }); m.openLobby(roomHost, { join: params.get('join') ?? undefined, staked: params.get('staked') ?? undefined }); });
 // signed in on this device: ask the server where your last selves are waiting
-if (localStorage.getItem('zp.account')) void import('./net/account').then(async (m) => { const city = state.city; for (let c = 0; c < chapterCount(city); c++) { const slot = selfSlot(city, c); serverSelves.set(slot, await m.lastSelfFromServer(slot)); } });
+// (games waiting to be sent go first: until the server has them, what it says is behind what happened)
+if (me()) void sendGames(undefined, true);
+// back online, or back in the app: send what is waiting
+window.addEventListener('online', () => void sendGames());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && navigator.onLine) void sendGames(); });
 // Phones play in landscape. Where the browser allows it (Android, from a tap), go full screen and
 // lock the orientation; everywhere else a "turn your phone" screen covers portrait and the game waits.
 const touch = document.documentElement.classList.contains('mobile'); // set in index.html
@@ -378,6 +411,7 @@ function begin(fresh: GameState, withIntro: boolean): void {
   setCity(fresh.city);
   setChapter(fresh.chapter);
   if (fresh.chapter === 0) { warned.clear(); told.clear(); }
+  nightEnds = nightEnds.filter((e) => e.chapter < fresh.chapter); // a new night, or a chapter again: what came after it is gone
   paT = 25;
   paused = false;
   controls.enabled = true;
@@ -450,9 +484,82 @@ function openTalk(objectiveChanged: boolean): void {
   });
 }
 
+/** The night just played, as the server took it: its score and pay, prizes, an invite paid off, a race won or lost. */
+function tellRun(up: import('./net/account').Uploaded, r: Race | null): void {
+  if (up.id) { lastRunId = up.id; hud.challenge(true); }
+  if (up.referral?.welcome) setTimeout(() => hud.toast(`Your invite paid off: +${up.referral!.welcome} ZP welcome bonus, and the friend who sent it got theirs.`, 6000, 'good'), 8800);
+  if (up.referral?.beat) setTimeout(() => hud.toast(`You beat the friend who invited you: +${up.referral!.beat} ZP each!`, 6000, 'good'), 13000);
+  if (up.score !== undefined) {
+    hud.toast(`Score ${up.score.toLocaleString()}${up.bank ? ` · +${up.bank.earned + (up.bank.diamonds ?? 0) + up.bank.ration} ZP${up.bank.diamonds ? ` (${up.bank.diamonds} from diamonds)` : ''}${up.bank.fees ? `, ${up.bank.fees} ZP loan fee` : ''}` : ''}`, 4000, 'good');
+    if (up.prizes?.length) { const total = up.prizes.reduce((a, p) => a + p.cents, 0), p0 = up.prizes[0]!; setTimeout(() => hud.toast(`Prize${up.prizes!.length > 1 ? `s from ${up.prizes!.length} boxes` : ''}: ${(total / 100).toFixed(2)} ${p0.symbol} from ${p0.sponsor}! See it on your profile.`, 6000, 'good'), 4200); }
+    if (r) setTimeout(() => hud.toast(up.score! > r.score ? `You beat ${r.name}'s ${r.score.toLocaleString()}!` : up.score === r.score ? `Level with ${r.name}: ${r.score.toLocaleString()} each.` : `${r.name} is still ahead: ${r.score.toLocaleString()}. Try again?`, 4500, up.score! > r.score ? 'good' : 'warn'), 4200);
+  } else if (!up.replayOk && up.reason) hud.toast(`Not counted: ${notCounted(up.reason)}`, 4500, 'warn');
+}
+/** A refusal in the player's words (a game kept while the site was updated cannot be checked under the new rules). */
+const notCounted = (reason: string): string => /^the game was updated/.test(reason) ? 'it was played on an older version of the game, so it could not be checked' : reason;
+
+/** Ask the server where your last selves are in a city's chapters (kept as they were if it cannot be reached). */
+async function askSelves(city: string | undefined): Promise<void> {
+  const m = await import('./net/account');
+  for (let c = 0; c < chapterCount(city); c++) {
+    const slot = selfSlot(city, c), h = await m.lastSelfFromServer(slot);
+    if (h !== undefined) serverSelves.set(slot, h);
+  }
+  saveSelves();
+}
+
+/**
+ * Keep a finished night (if given) and send every game waiting, oldest first, one at a time: the server checks each with
+ * the last selves the ones before it left. Stops at the first that cannot go yet (no connection, the server busy, the
+ * sign-in run out) and tries again later: back online, back in the app, the next night's end, the next visit. `ask`: and
+ * then (if nothing is left waiting) ask the server where your last selves are in the city on screen.
+ */
+async function sendGames(now?: { result: RunResult; race: Race | null }, ask = false): Promise<void> {
+  const owner = me();
+  if (!owner) return;
+  const [q, m] = await Promise.all([import('./net/queue'), import('./net/account')]);
+  let nowId: string | null = null;
+  if (now) {
+    nowId = await q.keep(owner, now.result, now.race?.run);
+    if (!nowId) { // this device cannot keep it (no IndexedDB): one try, as before
+      const up = await m.uploadRun(now.result, now.race?.run);
+      if (!('later' in up)) tellRun(up, now.race);
+      else hud.toast('No connection, and this browser cannot keep the game to send later: it does not count.', 5000, 'warn');
+      return;
+    }
+    playedHere.set(nowId, now.race);
+  }
+  const job = sendChain.then(async () => {
+    let late = 0, best = 0, zp = 0, refused = 0, why = '', stopped: string | undefined, city: string | undefined, sent = 0;
+    for (;;) {
+      const next = (await q.waiting(owner))[0];
+      if (!next) break;
+      if (sent >= 5) await new Promise((r) => setTimeout(r, 5200)); // the server takes a few at once, then about one in five seconds
+      const up = await m.uploadRun(next.result, next.race);
+      if ('later' in up) { stopped = up.reason ?? ''; break; }
+      await q.drop(next.id);
+      sent++; city = next.result.replay.city;
+      if (playedHere.has(next.id)) { tellRun(up, playedHere.get(next.id) ?? null); playedHere.delete(next.id); continue; }
+      if (up.replayOk && up.score !== undefined) { late++; best = Math.max(best, up.score); zp += up.bank ? up.bank.earned + (up.bank.diamonds ?? 0) + up.bank.ration : 0; }
+      else { refused++; why = notCounted(up.reason ?? 'it could not be checked'); }
+    }
+    if (late) hud.toast(`${late} game${late > 1 ? 's' : ''} played offline sent: best score ${best.toLocaleString()}${zp ? ` · +${zp} ZP` : ''}`, 5000, 'good');
+    if (refused) setTimeout(() => hud.toast(`${refused} game${refused > 1 ? 's' : ''} played offline not counted: ${why}`, 5000, 'warn'), late ? 5200 : 0);
+    if (stopped !== undefined && nowId && playedHere.has(nowId)) {
+      hud.toast(stopped ? `${stopped} Your game is kept on this phone and goes up once you do.` : 'No connection. Your game is kept on this phone and will be sent when you are back online.', 5500);
+    }
+    // all in: the server's word on your last selves is whole again (and right for the cities just played)
+    // (only then: with games still waiting, the server's word is behind what was played, and the device's is right)
+    if (stopped === undefined && (sent || ask)) { if (sent) await askSelves(city); if (!sent || city !== state.city) await askSelves(state.city); }
+  });
+  sendChain = job.catch(() => { /* tried again next time */ });
+  await job;
+}
+
 /** Down the subway stairs and up into the next district. */
 function advance(): void {
   const bonus = chapterBonus(state);
+  nightEnds.push(endOf(state));
   begin(fresh((husk) => nextChapter(state, husk), state.chapter + 1), false);
   if (bonus > 0) hud.toast(`+${bonus} diamonds for time to spare`, 1800, 'good');
 }
@@ -510,7 +617,10 @@ function finish(): void {
   };
   void noopProgress.saveRun(anonymousSession, result);
   // (the guided night and story nights are not sent: one's clock was held, the other's rules are gentler)
-  if (!trainingNight && !state.story && localStorage.getItem('zp.account')) void import('./net/account').then(async (m) => { const up = await m.uploadRun(result, race?.run); if (up?.id) { lastRunId = up.id; hud.challenge(true); } if (up?.referral?.welcome) setTimeout(() => hud.toast(`Your invite paid off: +${up.referral!.welcome} ZP welcome bonus, and the friend who sent it got theirs.`, 6000, 'good'), 8800); if (up?.referral?.beat) setTimeout(() => hud.toast(`You beat the friend who invited you: +${up.referral!.beat} ZP each!`, 6000, 'good'), 13000); if (up?.score !== undefined) { hud.toast(`Score ${up.score.toLocaleString()}${up.bank ? ` · +${up.bank.earned + (up.bank.diamonds ?? 0) + up.bank.ration} ZP${up.bank.diamonds ? ` (${up.bank.diamonds} from diamonds)` : ''}${up.bank.fees ? `, ${up.bank.fees} ZP loan fee` : ''}` : ''}`, 4000, 'good'); if (up.prizes?.length) { const total = up.prizes.reduce((a, p) => a + p.cents, 0), p0 = up.prizes[0]!; setTimeout(() => hud.toast(`Prize${up.prizes!.length > 1 ? `s from ${up.prizes!.length} boxes` : ''}: ${(total / 100).toFixed(2)} ${p0.symbol} from ${p0.sponsor}! See it on your profile.`, 6000, 'good'), 4200); } if (race) { const r = race; setTimeout(() => hud.toast(up.score! > r.score ? `You beat ${r.name}'s ${r.score.toLocaleString()}!` : up.score === r.score ? `Level with ${r.name}: ${r.score.toLocaleString()} each.` : `${r.name} is still ahead: ${r.score.toLocaleString()}. Try again?`, 4500, up.score! > r.score ? 'good' : 'warn'), 4200); } } else if (up && !up.replayOk && up.reason) hud.toast(`Not counted: ${up.reason}`, 4500, 'warn'); for (let c = 0; c < 3; c++) serverSelves.set(c, await m.lastSelfFromServer(c)); });
+  if (!trainingNight && !state.story && me()) {
+    applyNight(state.city, [...nightEnds, endOf(state)]);
+    void sendGames({ result, race });
+  }
   hud.challenge(false); // until the server has it
   // gone down on foot: the film of what gets up, then the ending over that face
   if (GameView.turns(state)) hud.playFilm(() => hud.showEnd(state), () => sound?.turned());
